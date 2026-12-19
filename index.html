@@ -3,17 +3,17 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>CampusGrid — Multi-Tenant School SaaS</title>
-  <meta name="description" content="Multi-tenant school SaaS platform with dedicated Staff, Teacher, Parent, and Student dashboards, modeled on a 26-schema, 203-table PostgreSQL architecture." />
-  <meta property="og:title" content="CampusGrid — Multi-Tenant School SaaS" />
-  <meta property="og:description" content="Multi-tenant school SaaS platform with dedicated Staff, Teacher, Parent, and Student dashboards, modeled on a 26-schema, 203-table PostgreSQL architecture." />
+  <title>Keyline Auth — Central Identity & OAuth Server</title>
+  <meta name="description" content="Central multi-tenant OAuth 2.0 and OIDC identity server console managing applications, tenants, web/native/API clients, users, policies, keys, and cross-platform Flutter export." />
+  <meta property="og:title" content="Keyline Auth — Central Identity & OAuth Server" />
+  <meta property="og:description" content="Central multi-tenant OAuth 2.0 and OIDC identity server console managing applications, tenants, web/native/API clients, users, policies, keys, and cross-platform Flutter export." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script>
     (function () {
       try {
-        var t = localStorage.getItem('campusgrid.theme');
+        var t = localStorage.getItem('keyline.auth.theme');
         document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
       } catch (e) {
         document.documentElement.setAttribute('data-theme', 'light');
@@ -24,32 +24,31 @@
   <link rel="stylesheet" href="./css/app.css" />
 </head>
 <body>
-  <div id="cg-shell" class="cg-shell">
-    <div id="cg-sidebar-scrim" class="cg-sidebar-scrim"></div>
-    <aside id="cg-sidebar-host" class="cg-sidebar" aria-label="School navigation"></aside>
-    <div class="cg-main-col">
-      <div id="cg-topbar-host"></div>
-      <main id="cg-main" class="cg-main" tabindex="-1"></main>
-      <div id="cg-bottom-nav-host"></div>
+  <div id="ka-shell" class="ka-shell">
+    <div id="ka-scrim" class="ka-scrim"></div>
+    <aside id="ka-sidebar-host" class="ka-sidebar" aria-label="Identity server navigation"></aside>
+    <div class="ka-main-col">
+      <div id="ka-topbar-host"></div>
+      <main id="ka-main" class="ka-main" tabindex="-1"></main>
+      <div id="ka-bottom-nav-host"></div>
     </div>
   </div>
 
-  <div id="cg-popover-host"></div>
-  <div id="cg-modal-root" aria-hidden="true"></div>
-  <div id="cg-toast-host" class="cg-toast-host"></div>
+  <div id="ka-popover-host"></div>
+  <div id="ka-modal-root" aria-hidden="true"></div>
+  <div id="ka-toast-host" class="ka-toast-host"></div>
 
-  <script src="./js/school_rules.js"></script>
-  <script src="./js/school_schema_catalog.js"></script>
-  <script src="./js/school_store.js"></script>
-  <script src="./js/school_ui.js"></script>
-  <script src="./js/views_school_dashboards.js"></script>
-  <script src="./js/views_school_academics.js"></script>
-  <script src="./js/views_school_operations.js"></script>
-  <script src="./js/views_school_campus.js"></script>
+  <script src="./js/auth_rules.js"></script>
+  <script src="./js/auth_schema_catalog.js"></script>
+  <script src="./js/auth_store.js"></script>
+  <script src="./js/auth_ui.js"></script>
+  <script src="./js/views_auth_overview.js"></script>
+  <script src="./js/views_auth_oauth.js"></script>
+  <script src="./js/views_auth_identity.js"></script>
+  <script src="./js/views_auth_ops.js"></script>
   <script src="./js/zip_export.js"></script>
-  <script src="./js/campusgrid_flutter_files.js"></script>
-  <script src="./js/views_school_flutter.js"></script>
-  <script src="./js/views_school_schema.js"></script>
-  <script src="./js/school_app.js"></script>
+  <script src="./js/auth_server_flutter_files.js"></script>
+  <script src="./js/views_auth_flutter.js"></script>
+  <script src="./js/auth_app.js"></script>
 </body>
 </html>

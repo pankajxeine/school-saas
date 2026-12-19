@@ -1,0 +1,9 @@
+{
+  "name": "Keyline Auth Server",
+  "short_name": "Keyline Auth",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#F5F7FA",
+  "theme_color": "#1B4E6B",
+  "description": "Central OAuth 2.0 / OIDC identity server for applications, tenants, clients, and users."
+}

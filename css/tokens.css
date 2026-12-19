@@ -1,89 +1,89 @@
-/* CampusGrid — Academic SaaS Design Tokens (Light & Dark) */
+/* Keyline Auth — Central Identity Server Design Tokens (Light & Dark) */
 :root {
   color-scheme: light;
 
-  /* Surfaces */
-  --bg-canvas: #F6F7F9;
+  /* 60% Neutral Canvas */
+  --bg-canvas: #F5F7FA;
   --bg-surface: #FFFFFF;
-  --bg-surface-alt: #F0F2F5;
-  --bg-surface-hover: #EBEEF3;
+  --bg-surface-alt: #EFF2F6;
+  --bg-surface-hover: #E8ECF2;
   --bg-sidebar: #FFFFFF;
-  --bg-topbar: rgba(255, 255, 255, 0.94);
+  --bg-topbar: rgba(255, 255, 255, 0.96);
 
   /* Ink */
-  --ink: #111827;
-  --ink-secondary: #4B5563;
-  --ink-muted: #667085;
+  --ink: #0F172A;
+  --ink-secondary: #3E4C5E;
+  --ink-muted: #64748B;
   --ink-inverse: #FFFFFF;
 
   /* Borders */
-  --border: #E2E6EC;
-  --border-strong: #CBD2DC;
-  --border-subtle: #EDF0F4;
+  --border: #E2E7EE;
+  --border-strong: #CBD3DE;
+  --border-subtle: #ECF0F4;
 
-  /* Academic Indigo Accent */
-  --accent: #2B4C7E;
-  --accent-hover: #1E3A63;
-  --accent-soft: #EEF3FA;
-  --accent-ink: #1E3A63;
+  /* 10% Accent — Steel Teal */
+  --accent: #1B4E6B;
+  --accent-hover: #143B52;
+  --accent-soft: #ECF4F8;
+  --accent-ink: #16445E;
 
-  /* Semantic Text & Soft Accents */
-  --ok: #156F4B;
-  --ok-soft: #EDF7F2;
-  --warn: #9A5B13;
-  --warn-soft: #FDF5E8;
-  --danger: #B4232C;
-  --danger-soft: #FCEEEF;
-  --info: #2B568A;
-  --info-soft: #EEF4FB;
+  /* Semantic Status (always paired with explicit text labels) */
+  --ok: #15803D;
+  --ok-soft: #EDF8F1;
+  --warn: #B45309;
+  --warn-soft: #FEF5E7;
+  --danger: #B91C1C;
+  --danger-soft: #FDEEEF;
+  --info: #1D4ED8;
+  --info-soft: #EEF3FE;
 
-  /* Typography */
+  /* Typography (2+1 rule: Plus Jakarta Sans + DM Sans + IBM Plex Mono) */
   --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-body: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* Layout */
   --sidebar-w: 248px;
-  --topbar-h: 60px;
-  --bottom-nav-h: 60px;
+  --topbar-h: 58px;
+  --bottom-nav-h: 58px;
   --radius-sm: 6px;
   --radius-md: 8px;
   --radius-lg: 10px;
-  --shadow-popover: 0 10px 30px rgba(17, 24, 39, 0.12), 0 2px 6px rgba(17, 24, 39, 0.06);
+  --shadow-popover: 0 12px 28px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.05);
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  --bg-canvas: #0D1117;
-  --bg-surface: #141B24;
-  --bg-surface-alt: #1B2431;
-  --bg-surface-hover: #212C3C;
-  --bg-sidebar: #11161E;
-  --bg-topbar: rgba(17, 22, 30, 0.94);
+  --bg-canvas: #0B1016;
+  --bg-surface: #121922;
+  --bg-surface-alt: #18222E;
+  --bg-surface-hover: #1F2B3B;
+  --bg-sidebar: #0E141C;
+  --bg-topbar: rgba(14, 20, 28, 0.96);
 
-  --ink: #F2F5F8;
-  --ink-secondary: #B4BECB;
-  --ink-muted: #8492A6;
-  --ink-inverse: #0D1117;
+  --ink: #F1F5F9;
+  --ink-secondary: #B4C0CE;
+  --ink-muted: #8493A7;
+  --ink-inverse: #0B1016;
 
-  --border: #243040;
-  --border-strong: #35445A;
-  --border-subtle: #1C2533;
+  --border: #212D3C;
+  --border-strong: #324256;
+  --border-subtle: #18222E;
 
-  --accent: #7BA3E0;
-  --accent-hover: #9ABBF0;
-  --accent-soft: #1B2B42;
-  --accent-ink: #A8C5F4;
+  --accent: #6EB4DB;
+  --accent-hover: #8DC6E6;
+  --accent-soft: #152B3B;
+  --accent-ink: #8EC9E9;
 
-  --ok: #63C79A;
-  --ok-soft: #132820;
-  --warn: #E8B165;
-  --warn-soft: #2B2113;
-  --danger: #F08A8F;
-  --danger-soft: #2C1618;
-  --info: #89B2E6;
-  --info-soft: #182538;
+  --ok: #5BD187;
+  --ok-soft: #11261A;
+  --warn: #F0B45A;
+  --warn-soft: #2A1F10;
+  --danger: #F28B8B;
+  --danger-soft: #2C1517;
+  --info: #8BB4FA;
+  --info-soft: #16233B;
 
-  --shadow-popover: 0 12px 32px rgba(0, 0, 0, 0.52), 0 2px 8px rgba(0, 0, 0, 0.35);
+  --shadow-popover: 0 14px 36px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.35);
 }
