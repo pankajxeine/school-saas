@@ -1,0 +1,335 @@
+lib/screens/academics_screen.dart:15:16: Error: The getter 'schemaRef' isn't defined for the type 'AcademicsScreen'.
+ - 'AcademicsScreen' is from 'package:campusgrid_flutter/screens/academics_screen.dart'
+ ('lib/screens/academics_screen.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'schemaRef'.
+        Text('$schemaRef', style: Theme.of(context).textTheme.bodySmall),
+               ^^^^^^^^^
+lib/screens/academics_screen.dart:17:16: Error: The getter 'title' isn't defined for the type 'AcademicsScreen'.
+ - 'AcademicsScreen' is from 'package:campusgrid_flutter/screens/academics_screen.dart'
+ ('lib/screens/academics_screen.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'title'.
+        Text('$title', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
+               ^^^^^
+lib/screens/academics_screen.dart:19:16: Error: The getter 'subtitle' isn't defined for the type 'AcademicsScreen'.
+ - 'AcademicsScreen' is from 'package:campusgrid_flutter/screens/academics_screen.dart'
+ ('lib/screens/academics_screen.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'subtitle'.
+        Text('$subtitle', style: Theme.of(context).textTheme.bodyMedium),
+               ^^^^^^^^
+lib/screens/admissions_screen.dart:15:16: Error: The getter 'schemaRef' isn't defined for the type 'AdmissionsScreen'.
+ - 'AdmissionsScreen' is from 'package:campusgrid_flutter/screens/admissions_screen.dart'
+ ('lib/screens/admissions_screen.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'schemaRef'.
+        Text('$schemaRef', style: Theme.of(context).textTheme.bodySmall),
+               ^^^^^^^^^
+lib/screens/admissions_screen.dart:17:16: Error: The getter 'title' isn't defined for the type 'AdmissionsScreen'.
+ - 'AdmissionsScreen' is from 'package:campusgrid_flutter/screens/admissions_screen.dart'
+ ('lib/screens/admissions_screen.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'title'.
+        Text('$title', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
+               ^^^^^
+lib/screens/admissions_screen.dart:19:16: Error: The getter 'subtitle' isn't defined for the type 'AdmissionsScreen'.
+ - 'AdmissionsScreen' is from 'package:campusgrid_flutter/screens/admissions_screen.dart'
+ ('lib/screens/admissions_screen.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'subtitle'.
+        Text('$subtitle', style: Theme.of(context).textTheme.bodyMedium),
+               ^^^^^^^^
+lib/screens/attendance_screen.dart:15:16: Error: The getter 'schemaRef' isn't defined for the type 'AttendanceScreen'.
+ - 'AttendanceScreen' is from 'package:campusgrid_flutter/screens/attendance_screen.dart'
+ ('lib/screens/attendance_screen.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'schemaRef'.
+        Text('$schemaRef', style: Theme.of(context).textTheme.bodySmall),
+               ^^^^^^^^^
+lib/screens/attendance_screen.dart:17:16: Error: The getter 'title' isn't defined for the type 'AttendanceScreen'.
+ - 'AttendanceScreen' is from 'package:campusgrid_flutter/screens/attendance_screen.dart'
+ ('lib/screens/attendance_screen.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'title'.
+        Text('$title', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
+               ^^^^^
+lib/screens/attendance_screen.dart:19:16: Error: The getter 'subtitle' isn't defined for the type 'AttendanceScreen'.
+ - 'AttendanceScreen' is from 'package:campusgrid_flutter/screens/attendance_screen.dart'
+ ('lib/screens/attendance_screen.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'subtitle'.
+        Text('$subtitle', style: Theme.of(context).textTheme.bodyMedium),
+               ^^^^^^^^
+lib/screens/canteen_screen.dart:15:16: Error: The getter 'schemaRef' isn't defined for the type 'CanteenScreen'.
+ - 'CanteenScreen' is from 'package:campusgrid_flutter/screens/canteen_screen.dart' ('lib/screens/canteen_screen.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'schemaRef'.
+        Text('$schemaRef', style: Theme.of(context).textTheme.bodySmall),
+               ^^^^^^^^^
+lib/screens/canteen_screen.dart:17:16: Error: The getter 'title' isn't defined for the type 'CanteenScreen'.
+ - 'CanteenScreen' is from 'package:campusgrid_flutter/screens/canteen_screen.dart' ('lib/screens/canteen_screen.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'title'.
+        Text('$title', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
+               ^^^^^
+lib/screens/canteen_screen.dart:19:16: Error: The getter 'subtitle' isn't defined for the type 'CanteenScreen'.
+ - 'CanteenScreen' is from 'package:campusgrid_flutter/screens/canteen_screen.dart' ('lib/screens/canteen_screen.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'subtitle'.
+        Text('$subtitle', style: Theme.of(context).textTheme.bodyMedium),
+               ^^^^^^^^
+lib/screens/comms_events_screen.dart:15:16: Error: The getter 'schemaRef' isn't defined for the type
+'CommsEventsScreen'.
+ - 'CommsEventsScreen' is from 'package:campusgrid_flutter/screens/comms_events_screen.dart'
+ ('lib/screens/comms_events_screen.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'schemaRef'.
+        Text('$schemaRef', style: Theme.of(context).textTheme.bodySmall),
+               ^^^^^^^^^
+lib/screens/comms_events_screen.dart:17:16: Error: The getter 'title' isn't defined for the type 'CommsEventsScreen'.
+ - 'CommsEventsScreen' is from 'package:campusgrid_flutter/screens/comms_events_screen.dart'
+ ('lib/screens/comms_events_screen.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'title'.
+        Text('$title', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
+               ^^^^^
+lib/screens/comms_events_screen.dart:19:16: Error: The getter 'subtitle' isn't defined for the type 'CommsEventsScreen'.
+ - 'CommsEventsScreen' is from 'package:campusgrid_flutter/screens/comms_events_screen.dart'
+ ('lib/screens/comms_events_screen.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'subtitle'.
+        Text('$subtitle', style: Theme.of(context).textTheme.bodyMedium),
+               ^^^^^^^^
+lib/screens/dashboard_screen.dart:15:16: Error: The getter 'schemaRef' isn't defined for the type 'DashboardScreen'.
+ - 'DashboardScreen' is from 'package:campusgrid_flutter/screens/dashboard_screen.dart'
+ ('lib/screens/dashboard_screen.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'schemaRef'.
+        Text('$schemaRef', style: Theme.of(context).textTheme.bodySmall),
+               ^^^^^^^^^
+lib/screens/dashboard_screen.dart:17:16: Error: The getter 'title' isn't defined for the type 'DashboardScreen'.
+ - 'DashboardScreen' is from 'package:campusgrid_flutter/screens/dashboard_screen.dart'
+ ('lib/screens/dashboard_screen.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'title'.
+        Text('$title', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
+               ^^^^^
+lib/screens/dashboard_screen.dart:19:16: Error: The getter 'subtitle' isn't defined for the type 'DashboardScreen'.
+ - 'DashboardScreen' is from 'package:campusgrid_flutter/screens/dashboard_screen.dart'
+ ('lib/screens/dashboard_screen.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'subtitle'.
+        Text('$subtitle', style: Theme.of(context).textTheme.bodyMedium),
+               ^^^^^^^^
+lib/screens/discipline_screen.dart:15:16: Error: The getter 'schemaRef' isn't defined for the type 'DisciplineScreen'.
+ - 'DisciplineScreen' is from 'package:campusgrid_flutter/screens/discipline_screen.dart'
+ ('lib/screens/discipline_screen.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'schemaRef'.
+        Text('$schemaRef', style: Theme.of(context).textTheme.bodySmall),
+               ^^^^^^^^^
+lib/screens/discipline_screen.dart:17:16: Error: The getter 'title' isn't defined for the type 'DisciplineScreen'.
+ - 'DisciplineScreen' is from 'package:campusgrid_flutter/screens/discipline_screen.dart'
+ ('lib/screens/discipline_screen.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'title'.
+        Text('$title', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
+               ^^^^^
+lib/screens/discipline_screen.dart:19:16: Error: The getter 'subtitle' isn't defined for the type 'DisciplineScreen'.
+ - 'DisciplineScreen' is from 'package:campusgrid_flutter/screens/discipline_screen.dart'
+ ('lib/screens/discipline_screen.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'subtitle'.
+        Text('$subtitle', style: Theme.of(context).textTheme.bodyMedium),
+               ^^^^^^^^
+lib/screens/exams_screen.dart:15:16: Error: The getter 'schemaRef' isn't defined for the type 'ExamsScreen'.
+ - 'ExamsScreen' is from 'package:campusgrid_flutter/screens/exams_screen.dart' ('lib/screens/exams_screen.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'schemaRef'.
+        Text('$schemaRef', style: Theme.of(context).textTheme.bodySmall),
+               ^^^^^^^^^
+lib/screens/exams_screen.dart:17:16: Error: The getter 'title' isn't defined for the type 'ExamsScreen'.
+ - 'ExamsScreen' is from 'package:campusgrid_flutter/screens/exams_screen.dart' ('lib/screens/exams_screen.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'title'.
+        Text('$title', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
+               ^^^^^
+lib/screens/exams_screen.dart:19:16: Error: The getter 'subtitle' isn't defined for the type 'ExamsScreen'.
+ - 'ExamsScreen' is from 'package:campusgrid_flutter/screens/exams_screen.dart' ('lib/screens/exams_screen.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'subtitle'.
+        Text('$subtitle', style: Theme.of(context).textTheme.bodyMedium),
+               ^^^^^^^^
+lib/screens/finance_screen.dart:15:16: Error: The getter 'schemaRef' isn't defined for the type 'FinanceScreen'.
+ - 'FinanceScreen' is from 'package:campusgrid_flutter/screens/finance_screen.dart' ('lib/screens/finance_screen.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'schemaRef'.
+        Text('$schemaRef', style: Theme.of(context).textTheme.bodySmall),
+               ^^^^^^^^^
+lib/screens/finance_screen.dart:17:16: Error: The getter 'title' isn't defined for the type 'FinanceScreen'.
+ - 'FinanceScreen' is from 'package:campusgrid_flutter/screens/finance_screen.dart' ('lib/screens/finance_screen.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'title'.
+        Text('$title', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
+               ^^^^^
+lib/screens/finance_screen.dart:19:16: Error: The getter 'subtitle' isn't defined for the type 'FinanceScreen'.
+ - 'FinanceScreen' is from 'package:campusgrid_flutter/screens/finance_screen.dart' ('lib/screens/finance_screen.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'subtitle'.
+        Text('$subtitle', style: Theme.of(context).textTheme.bodyMedium),
+               ^^^^^^^^
+lib/screens/health_screen.dart:15:16: Error: The getter 'schemaRef' isn't defined for the type 'HealthScreen'.
+ - 'HealthScreen' is from 'package:campusgrid_flutter/screens/health_screen.dart' ('lib/screens/health_screen.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'schemaRef'.
+        Text('$schemaRef', style: Theme.of(context).textTheme.bodySmall),
+               ^^^^^^^^^
+lib/screens/health_screen.dart:17:16: Error: The getter 'title' isn't defined for the type 'HealthScreen'.
+ - 'HealthScreen' is from 'package:campusgrid_flutter/screens/health_screen.dart' ('lib/screens/health_screen.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'title'.
+        Text('$title', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
+               ^^^^^
+lib/screens/health_screen.dart:19:16: Error: The getter 'subtitle' isn't defined for the type 'HealthScreen'.
+ - 'HealthScreen' is from 'package:campusgrid_flutter/screens/health_screen.dart' ('lib/screens/health_screen.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'subtitle'.
+        Text('$subtitle', style: Theme.of(context).textTheme.bodyMedium),
+               ^^^^^^^^
+lib/screens/hostel_screen.dart:15:16: Error: The getter 'schemaRef' isn't defined for the type 'HostelScreen'.
+ - 'HostelScreen' is from 'package:campusgrid_flutter/screens/hostel_screen.dart' ('lib/screens/hostel_screen.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'schemaRef'.
+        Text('$schemaRef', style: Theme.of(context).textTheme.bodySmall),
+               ^^^^^^^^^
+lib/screens/hostel_screen.dart:17:16: Error: The getter 'title' isn't defined for the type 'HostelScreen'.
+ - 'HostelScreen' is from 'package:campusgrid_flutter/screens/hostel_screen.dart' ('lib/screens/hostel_screen.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'title'.
+        Text('$title', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
+               ^^^^^
+lib/screens/hostel_screen.dart:19:16: Error: The getter 'subtitle' isn't defined for the type 'HostelScreen'.
+ - 'HostelScreen' is from 'package:campusgrid_flutter/screens/hostel_screen.dart' ('lib/screens/hostel_screen.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'subtitle'.
+        Text('$subtitle', style: Theme.of(context).textTheme.bodyMedium),
+               ^^^^^^^^
+lib/screens/iam_schema_screen.dart:15:16: Error: The getter 'schemaRef' isn't defined for the type 'IamSchemaScreen'.
+ - 'IamSchemaScreen' is from 'package:campusgrid_flutter/screens/iam_schema_screen.dart'
+ ('lib/screens/iam_schema_screen.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'schemaRef'.
+        Text('$schemaRef', style: Theme.of(context).textTheme.bodySmall),
+               ^^^^^^^^^
+lib/screens/iam_schema_screen.dart:17:16: Error: The getter 'title' isn't defined for the type 'IamSchemaScreen'.
+ - 'IamSchemaScreen' is from 'package:campusgrid_flutter/screens/iam_schema_screen.dart'
+ ('lib/screens/iam_schema_screen.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'title'.
+        Text('$title', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
+               ^^^^^
+lib/screens/iam_schema_screen.dart:19:16: Error: The getter 'subtitle' isn't defined for the type 'IamSchemaScreen'.
+ - 'IamSchemaScreen' is from 'package:campusgrid_flutter/screens/iam_schema_screen.dart'
+ ('lib/screens/iam_schema_screen.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'subtitle'.
+        Text('$subtitle', style: Theme.of(context).textTheme.bodyMedium),
+               ^^^^^^^^
+lib/screens/inventory_screen.dart:15:16: Error: The getter 'schemaRef' isn't defined for the type 'InventoryScreen'.
+ - 'InventoryScreen' is from 'package:campusgrid_flutter/screens/inventory_screen.dart'
+ ('lib/screens/inventory_screen.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'schemaRef'.
+        Text('$schemaRef', style: Theme.of(context).textTheme.bodySmall),
+               ^^^^^^^^^
+lib/screens/inventory_screen.dart:17:16: Error: The getter 'title' isn't defined for the type 'InventoryScreen'.
+ - 'InventoryScreen' is from 'package:campusgrid_flutter/screens/inventory_screen.dart'
+ ('lib/screens/inventory_screen.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'title'.
+        Text('$title', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
+               ^^^^^
+lib/screens/inventory_screen.dart:19:16: Error: The getter 'subtitle' isn't defined for the type 'InventoryScreen'.
+ - 'InventoryScreen' is from 'package:campusgrid_flutter/screens/inventory_screen.dart'
+ ('lib/screens/inventory_screen.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'subtitle'.
+        Text('$subtitle', style: Theme.of(context).textTheme.bodyMedium),
+               ^^^^^^^^
+lib/screens/library_screen.dart:15:16: Error: The getter 'schemaRef' isn't defined for the type 'LibraryScreen'.
+ - 'LibraryScreen' is from 'package:campusgrid_flutter/screens/library_screen.dart' ('lib/screens/library_screen.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'schemaRef'.
+        Text('$schemaRef', style: Theme.of(context).textTheme.bodySmall),
+               ^^^^^^^^^
+lib/screens/library_screen.dart:17:16: Error: The getter 'title' isn't defined for the type 'LibraryScreen'.
+ - 'LibraryScreen' is from 'package:campusgrid_flutter/screens/library_screen.dart' ('lib/screens/library_screen.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'title'.
+        Text('$title', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
+               ^^^^^
+lib/screens/library_screen.dart:19:16: Error: The getter 'subtitle' isn't defined for the type 'LibraryScreen'.
+ - 'LibraryScreen' is from 'package:campusgrid_flutter/screens/library_screen.dart' ('lib/screens/library_screen.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'subtitle'.
+        Text('$subtitle', style: Theme.of(context).textTheme.bodyMedium),
+               ^^^^^^^^
+lib/screens/lms_screen.dart:15:16: Error: The getter 'schemaRef' isn't defined for the type 'LmsScreen'.
+ - 'LmsScreen' is from 'package:campusgrid_flutter/screens/lms_screen.dart' ('lib/screens/lms_screen.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'schemaRef'.
+        Text('$schemaRef', style: Theme.of(context).textTheme.bodySmall),
+               ^^^^^^^^^
+lib/screens/lms_screen.dart:17:16: Error: The getter 'title' isn't defined for the type 'LmsScreen'.
+ - 'LmsScreen' is from 'package:campusgrid_flutter/screens/lms_screen.dart' ('lib/screens/lms_screen.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'title'.
+        Text('$title', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
+               ^^^^^
+lib/screens/lms_screen.dart:19:16: Error: The getter 'subtitle' isn't defined for the type 'LmsScreen'.
+ - 'LmsScreen' is from 'package:campusgrid_flutter/screens/lms_screen.dart' ('lib/screens/lms_screen.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'subtitle'.
+        Text('$subtitle', style: Theme.of(context).textTheme.bodyMedium),
+               ^^^^^^^^
+lib/screens/staff_hr_screen.dart:15:16: Error: The getter 'schemaRef' isn't defined for the type 'StaffHrScreen'.
+ - 'StaffHrScreen' is from 'package:campusgrid_flutter/screens/staff_hr_screen.dart'
+ ('lib/screens/staff_hr_screen.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'schemaRef'.
+        Text('$schemaRef', style: Theme.of(context).textTheme.bodySmall),
+               ^^^^^^^^^
+lib/screens/staff_hr_screen.dart:17:16: Error: The getter 'title' isn't defined for the type 'StaffHrScreen'.
+ - 'StaffHrScreen' is from 'package:campusgrid_flutter/screens/staff_hr_screen.dart'
+ ('lib/screens/staff_hr_screen.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'title'.
+        Text('$title', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
+               ^^^^^
+lib/screens/staff_hr_screen.dart:19:16: Error: The getter 'subtitle' isn't defined for the type 'StaffHrScreen'.
+ - 'StaffHrScreen' is from 'package:campusgrid_flutter/screens/staff_hr_screen.dart'
+ ('lib/screens/staff_hr_screen.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'subtitle'.
+        Text('$subtitle', style: Theme.of(context).textTheme.bodyMedium),
+               ^^^^^^^^
+lib/screens/timetable_screen.dart:15:16: Error: The getter 'schemaRef' isn't defined for the type 'TimetableScreen'.
+ - 'TimetableScreen' is from 'package:campusgrid_flutter/screens/timetable_screen.dart'
+ ('lib/screens/timetable_screen.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'schemaRef'.
+        Text('$schemaRef', style: Theme.of(context).textTheme.bodySmall),
+               ^^^^^^^^^
+lib/screens/timetable_screen.dart:17:16: Error: The getter 'title' isn't defined for the type 'TimetableScreen'.
+ - 'TimetableScreen' is from 'package:campusgrid_flutter/screens/timetable_screen.dart'
+ ('lib/screens/timetable_screen.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'title'.
+        Text('$title', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
+               ^^^^^
+lib/screens/timetable_screen.dart:19:16: Error: The getter 'subtitle' isn't defined for the type 'TimetableScreen'.
+ - 'TimetableScreen' is from 'package:campusgrid_flutter/screens/timetable_screen.dart'
+ ('lib/screens/timetable_screen.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'subtitle'.
+        Text('$subtitle', style: Theme.of(context).textTheme.bodyMedium),
+               ^^^^^^^^
+lib/screens/transport_screen.dart:15:16: Error: The getter 'schemaRef' isn't defined for the type 'TransportScreen'.
+ - 'TransportScreen' is from 'package:campusgrid_flutter/screens/transport_screen.dart'
+ ('lib/screens/transport_screen.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'schemaRef'.
+        Text('$schemaRef', style: Theme.of(context).textTheme.bodySmall),
+               ^^^^^^^^^
+lib/screens/transport_screen.dart:17:16: Error: The getter 'title' isn't defined for the type 'TransportScreen'.
+ - 'TransportScreen' is from 'package:campusgrid_flutter/screens/transport_screen.dart'
+ ('lib/screens/transport_screen.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'title'.
+        Text('$title', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
+               ^^^^^
+lib/screens/transport_screen.dart:19:16: Error: The getter 'subtitle' isn't defined for the type 'TransportScreen'.
+ - 'TransportScreen' is from 'package:campusgrid_flutter/screens/transport_screen.dart'
+ ('lib/screens/transport_screen.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'subtitle'.
+        Text('$subtitle', style: Theme.of(context).textTheme.bodyMedium),
+               ^^^^^^^^
+lib/screens/visitor_screen.dart:15:16: Error: The getter 'schemaRef' isn't defined for the type 'VisitorScreen'.
+ - 'VisitorScreen' is from 'package:campusgrid_flutter/screens/visitor_screen.dart' ('lib/screens/visitor_screen.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'schemaRef'.
+        Text('$schemaRef', style: Theme.of(context).textTheme.bodySmall),
+               ^^^^^^^^^
+lib/screens/visitor_screen.dart:17:16: Error: The getter 'title' isn't defined for the type 'VisitorScreen'.
+ - 'VisitorScreen' is from 'package:campusgrid_flutter/screens/visitor_screen.dart' ('lib/screens/visitor_screen.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'title'.
+        Text('$title', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
+               ^^^^^
+lib/screens/visitor_screen.dart:19:16: Error: The getter 'subtitle' isn't defined for the type 'VisitorScreen'.
+ - 'VisitorScreen' is from 'package:campusgrid_flutter/screens/visitor_screen.dart' ('lib/screens/visitor_screen.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'subtitle'.
+        Text('$subtitle', style: Theme.of(context).textTheme.bodyMedium),
+               ^^^^^^^^
+lib/theme/campus_theme.dart:42:18: Error: The argument type 'CardTheme' can't be assigned to the parameter type
+'CardThemeData?'.
+ - 'CardTheme' is from 'package:flutter/src/material/card_theme.dart'
+ ('/C:/tools/flutter/packages/flutter/lib/src/material/card_theme.dart').
+ - 'CardThemeData' is from 'package:flutter/src/material/card_theme.dart'
+ ('/C:/tools/flutter/packages/flutter/lib/src/material/card_theme.dart').
+      cardTheme: CardTheme(
+                 ^
+lib/theme/campus_theme.dart:83:18: Error: The argument type 'CardTheme' can't be assigned to the parameter type
+'CardThemeData?'.
+ - 'CardTheme' is from 'package:flutter/src/material/card_theme.dart'
+ ('/C:/tools/flutter/packages/flutter/lib/src/material/card_theme.dart').
+ - 'CardThemeData' is from 'package:flutter/src/material/card_theme.dart'
+ ('/C:/tools/flutter/packages/flutter/lib/src/material/card_theme.dart').
+      cardTheme: CardTheme(
+                 ^

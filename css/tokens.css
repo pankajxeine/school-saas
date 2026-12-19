@@ -1,0 +1,89 @@
+/* CampusGrid — Academic SaaS Design Tokens (Light & Dark) */
+:root {
+  color-scheme: light;
+
+  /* Surfaces */
+  --bg-canvas: #F6F7F9;
+  --bg-surface: #FFFFFF;
+  --bg-surface-alt: #F0F2F5;
+  --bg-surface-hover: #EBEEF3;
+  --bg-sidebar: #FFFFFF;
+  --bg-topbar: rgba(255, 255, 255, 0.94);
+
+  /* Ink */
+  --ink: #111827;
+  --ink-secondary: #4B5563;
+  --ink-muted: #667085;
+  --ink-inverse: #FFFFFF;
+
+  /* Borders */
+  --border: #E2E6EC;
+  --border-strong: #CBD2DC;
+  --border-subtle: #EDF0F4;
+
+  /* Academic Indigo Accent */
+  --accent: #2B4C7E;
+  --accent-hover: #1E3A63;
+  --accent-soft: #EEF3FA;
+  --accent-ink: #1E3A63;
+
+  /* Semantic Text & Soft Accents */
+  --ok: #156F4B;
+  --ok-soft: #EDF7F2;
+  --warn: #9A5B13;
+  --warn-soft: #FDF5E8;
+  --danger: #B4232C;
+  --danger-soft: #FCEEEF;
+  --info: #2B568A;
+  --info-soft: #EEF4FB;
+
+  /* Typography */
+  --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-body: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Layout */
+  --sidebar-w: 248px;
+  --topbar-h: 60px;
+  --bottom-nav-h: 60px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --shadow-popover: 0 10px 30px rgba(17, 24, 39, 0.12), 0 2px 6px rgba(17, 24, 39, 0.06);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg-canvas: #0D1117;
+  --bg-surface: #141B24;
+  --bg-surface-alt: #1B2431;
+  --bg-surface-hover: #212C3C;
+  --bg-sidebar: #11161E;
+  --bg-topbar: rgba(17, 22, 30, 0.94);
+
+  --ink: #F2F5F8;
+  --ink-secondary: #B4BECB;
+  --ink-muted: #8492A6;
+  --ink-inverse: #0D1117;
+
+  --border: #243040;
+  --border-strong: #35445A;
+  --border-subtle: #1C2533;
+
+  --accent: #7BA3E0;
+  --accent-hover: #9ABBF0;
+  --accent-soft: #1B2B42;
+  --accent-ink: #A8C5F4;
+
+  --ok: #63C79A;
+  --ok-soft: #132820;
+  --warn: #E8B165;
+  --warn-soft: #2B2113;
+  --danger: #F08A8F;
+  --danger-soft: #2C1618;
+  --info: #89B2E6;
+  --info-soft: #182538;
+
+  --shadow-popover: 0 12px 32px rgba(0, 0, 0, 0.52), 0 2px 8px rgba(0, 0, 0, 0.35);
+}

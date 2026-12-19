@@ -1,0 +1,11 @@
+{
+  "name": "SaaS Admin & Workspace",
+  "short_name": "SaaS Admin",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#F7F9FC",
+  "theme_color": "#0B57D0",
+  "description": "Multi-tenant B2B SaaS administration console built with Flutter Material 3.",
+  "orientation": "any",
+  "prefer_related_applications": false
+}
