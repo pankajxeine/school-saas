@@ -1,0 +1,9 @@
+{
+  "name": "Auric Athletics",
+  "short_name": "Auric",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#080808",
+  "theme_color": "#D4AF37",
+  "description": "Black and gold multi-channel fitness coaching and performance studio."
+}

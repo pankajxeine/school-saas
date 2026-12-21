@@ -3,52 +3,39 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Keyline Auth — Central Identity & OAuth Server</title>
-  <meta name="description" content="Central multi-tenant OAuth 2.0 and OIDC identity server console managing applications, tenants, web/native/API clients, users, policies, keys, and cross-platform Flutter export." />
-  <meta property="og:title" content="Keyline Auth — Central Identity & OAuth Server" />
-  <meta property="og:description" content="Central multi-tenant OAuth 2.0 and OIDC identity server console managing applications, tenants, web/native/API clients, users, policies, keys, and cross-platform Flutter export." />
+  <title>Auric Athletics — Black &amp; Gold Performance Studio</title>
+  <meta name="description" content="Multi-channel obsidian black and gold fitness platform featuring trainer and trainee portfolios, daily goals, weight training, cardio, HIIT timer, nutrition, health biometrics, daily trainer workout track, and Flutter export." />
+  <meta property="og:title" content="Auric Athletics — Black &amp; Gold Performance Studio" />
+  <meta property="og:description" content="Multi-channel obsidian black and gold fitness platform featuring trainer and trainee portfolios, daily goals, weight training, cardio, HIIT timer, nutrition, health biometrics, daily trainer workout track, and Flutter export." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <script>
-    (function () {
-      try {
-        var t = localStorage.getItem('keyline.auth.theme');
-        document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
-      } catch (e) {
-        document.documentElement.setAttribute('data-theme', 'light');
-      }
-    })();
-  </script>
-  <link rel="stylesheet" href="./css/tokens.css" />
-  <link rel="stylesheet" href="./css/app.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/auric_tokens.css" />
+  <link rel="stylesheet" href="./css/auric_app.css" />
 </head>
 <body>
-  <div id="ka-shell" class="ka-shell">
-    <div id="ka-scrim" class="ka-scrim"></div>
-    <aside id="ka-sidebar-host" class="ka-sidebar" aria-label="Identity server navigation"></aside>
-    <div class="ka-main-col">
-      <div id="ka-topbar-host"></div>
-      <main id="ka-main" class="ka-main" tabindex="-1"></main>
-      <div id="ka-bottom-nav-host"></div>
+  <div id="aa-shell" class="aa-shell">
+    <div id="aa-scrim" class="aa-scrim"></div>
+    <aside id="aa-sidebar-host" class="aa-sidebar" aria-label="Auric Athletics navigation"></aside>
+    <div class="aa-main-col">
+      <div id="aa-topbar-host"></div>
+      <main id="aa-main" class="aa-main" tabindex="-1"></main>
+      <div id="aa-bottom-nav-host"></div>
     </div>
   </div>
 
-  <div id="ka-popover-host"></div>
-  <div id="ka-modal-root" aria-hidden="true"></div>
-  <div id="ka-toast-host" class="ka-toast-host"></div>
+  <div id="aa-modal-root" aria-hidden="true"></div>
+  <div id="aa-toast-host" class="aa-toast-host"></div>
 
-  <script src="./js/auth_rules.js"></script>
-  <script src="./js/auth_schema_catalog.js"></script>
-  <script src="./js/auth_store.js"></script>
-  <script src="./js/auth_ui.js"></script>
-  <script src="./js/views_auth_overview.js"></script>
-  <script src="./js/views_auth_oauth.js"></script>
-  <script src="./js/views_auth_identity.js"></script>
-  <script src="./js/views_auth_ops.js"></script>
+  <script src="./js/fit_rules.js"></script>
+  <script src="./js/fit_store.js"></script>
+  <script src="./js/fit_ui.js"></script>
+  <script src="./js/views_fit_overview.js"></script>
+  <script src="./js/views_fit_training.js"></script>
+  <script src="./js/views_fit_wellness.js"></script>
   <script src="./js/zip_export.js"></script>
-  <script src="./js/auth_server_flutter_files.js"></script>
-  <script src="./js/views_auth_flutter.js"></script>
-  <script src="./js/auth_app.js"></script>
+  <script src="./js/auric_flutter_files.js"></script>
+  <script src="./js/views_fit_flutter.js"></script>
+  <script src="./js/fit_app.js"></script>
 </body>
 </html>

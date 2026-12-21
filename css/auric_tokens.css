@@ -1,0 +1,48 @@
+/* Auric Athletics — Obsidian Black & Brushed Champagne Gold Design Tokens */
+:root {
+  --bg-canvas: #080808;
+  --bg-sidebar: #0c0c0e;
+  --bg-surface: #121215;
+  --bg-surface-alt: #18181c;
+  --bg-surface-hover: #1f1f24;
+  --bg-topbar: rgba(10, 10, 12, 0.86);
+
+  --border: #2b2720;
+  --border-subtle: #1e1c18;
+  --border-strong: #3e372a;
+
+  --ink: #f5f2eb;
+  --ink-secondary: #cac3b6;
+  --ink-muted: #8f8779;
+  --ink-inverse: #09090a;
+
+  --gold: #d4af37;
+  --gold-hover: #e5c355;
+  --gold-deep: #b38e22;
+  --gold-soft: rgba(212, 175, 55, 0.14);
+  --gold-border: rgba(212, 175, 55, 0.36);
+  --gold-ink: #ebcb68;
+
+  --ok: #4ade80;
+  --ok-soft: rgba(74, 222, 128, 0.12);
+  --warn: #f59e0b;
+  --warn-soft: rgba(245, 158, 11, 0.12);
+  --danger: #f87171;
+  --danger-soft: rgba(248, 113, 113, 0.12);
+  --info: #7ab8f5;
+  --info-soft: rgba(122, 184, 245, 0.12);
+
+  --font-display: 'Barlow Condensed', 'DM Sans', system-ui, sans-serif;
+  --font-body: 'DM Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  --sidebar-w: 248px;
+  --topbar-h: 58px;
+  --bottom-nav-h: 62px;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+
+  --shadow-popover: 0 20px 50px rgba(0, 0, 0, 0.65);
+}
