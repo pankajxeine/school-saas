@@ -25,6 +25,13 @@ class AuricAthleticsApp extends StatefulWidget {
 
 class _AuricAthleticsAppState extends State<AuricAthleticsApp> {
   final FitnessController _controller = FitnessController();
+  int _index = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.initialize();
+  }
 
   @override
   void dispose() {
@@ -32,26 +39,19 @@ class _AuricAthleticsAppState extends State<AuricAthleticsApp> {
     super.dispose();
   }
 
-  Widget _buildScreen() {
-    switch (_controller.activeIndex) {
-      case 1:
-        return TrainersScreen(controller: _controller);
-      case 2:
-        return TraineesScreen(controller: _controller);
-      case 3:
-        return TrainingScreen(controller: _controller);
-      case 4:
-        return DailyTrackScreen(controller: _controller);
-      case 5:
-        return GoalsScreen(controller: _controller);
-      case 6:
-        return NutritionScreen(controller: _controller);
-      case 7:
-        return HealthScreen(controller: _controller);
-      default:
-        return OverviewScreen(controller: _controller);
-    }
-  }
+  void _go(int idx) => setState(() => _index = idx);
+
+  Widget _screen() => switch (_index) {
+        0 => OverviewScreen(controller: _controller, onNavigate: _go),
+        1 => TrainersScreen(controller: _controller, onOpenTrack: () => _go(4)),
+        2 => TraineesScreen(controller: _controller),
+        3 => TrainingScreen(controller: _controller),
+        4 => DailyTrackScreen(controller: _controller),
+        5 => GoalsScreen(controller: _controller),
+        6 => NutritionScreen(controller: _controller),
+        7 => HealthScreen(controller: _controller),
+        _ => OverviewScreen(controller: _controller, onNavigate: _go),
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -61,13 +61,28 @@ class _AuricAthleticsAppState extends State<AuricAthleticsApp> {
         return MaterialApp(
           title: 'Auric Athletics',
           debugShowCheckedModeBanner: false,
-          themeMode: ThemeMode.dark,
-          darkTheme: AuricTheme.dark(),
           theme: AuricTheme.dark(),
-          home: AdaptiveAuricShell(
-            controller: _controller,
-            child: _buildScreen(),
-          ),
+          darkTheme: AuricTheme.dark(),
+          themeMode: ThemeMode.dark,
+          home: !_controller.loaded
+              ? const Scaffold(
+                  body: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        CircularProgressIndicator(color: AuricColors.gold),
+                        SizedBox(height: 14),
+                        Text('Loading Auric Athletics...', style: TextStyle(color: AuricColors.goldInk, fontWeight: FontWeight.w600)),
+                      ],
+                    ),
+                  ),
+                )
+              : AdaptiveAuricShell(
+                  controller: _controller,
+                  currentIndex: _index,
+                  onSelect: _go,
+                  body: _screen(),
+                ),
         );
       },
     );

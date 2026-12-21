@@ -1,5 +1,5 @@
 name: auric_fitness_flutter
-description: Auric Athletics black and gold fitness platform supporting Web, Android, iOS, and Windows.
+description: Auric Athletics black and gold fitness platform supporting Web, Android, iOS, and Windows with full preview parity and bundled mock JSON API.
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -19,3 +19,5 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/data/

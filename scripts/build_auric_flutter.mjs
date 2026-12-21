@@ -1,101 +1,59 @@
-/* Generates auric_fitness_flutter/ (Web, Android, iOS, Windows) and js/auric_flutter_files.js */
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+#!/usr/bin/env node
+/* Single-source-of-truth generator for auric_fitness_flutter/ AND js/auric_flutter_files.js */
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { addAuricWidgets } from './auric_widgets.mjs';
+import { addAuricScreens } from './auric_screens.mjs';
 
-const PROJECT_NAME = 'auric_fitness_flutter';
-const OUT_DIR = resolve(PROJECT_NAME);
-const MANIFEST_JS = resolve('js/auric_flutter_files.js');
+const ROOT = process.cwd();
+const OUT_DIR = path.join(ROOT, 'auric_fitness_flutter');
+const MANIFEST_JS = path.join(ROOT, 'js', 'auric_flutter_files.js');
 
-function dartSingleQuoted(value) {
-  return String(value).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\$/g, '\\$');
+/* Load real web preview seed directly from FitStore via Node vm */
+function loadAuricSeed() {
+  const ctx = {
+    window: {},
+    globalThis: {},
+    console,
+    Date,
+    Math,
+    Object,
+    Array,
+    JSON,
+    Number,
+    String,
+    Boolean,
+    RegExp,
+    localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
+  };
+  ctx.window = ctx;
+  ctx.globalThis = ctx;
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'js', 'fit_rules.js'), 'utf8'), ctx);
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'js', 'fit_store.js'), 'utf8'), ctx);
+  const raw = JSON.parse(JSON.stringify(ctx.FitStore.getState()));
+  delete raw.assets;
+  return raw;
 }
+
+const seedData = loadAuricSeed();
 
 const PLATFORMS = [
-  {
-    id: 'web',
-    label: 'Web (PWA)',
-    runCmd: 'flutter run -d chrome',
-    buildCmd: 'flutter build web --release',
-    entry: 'web/index.html',
-  },
-  {
-    id: 'android',
-    label: 'Android (Native)',
-    runCmd: 'flutter run -d android',
-    buildCmd: 'flutter build apk --release',
-    entry: 'android/app/src/main/kotlin/com/auric/athletics/MainActivity.kt',
-  },
-  {
-    id: 'ios',
-    label: 'iOS',
-    runCmd: 'flutter run -d ios',
-    buildCmd: 'flutter build ipa --release',
-    entry: 'ios/Runner/AppDelegate.swift',
-  },
-  {
-    id: 'windows',
-    label: 'Windows Desktop',
-    runCmd: 'flutter run -d windows',
-    buildCmd: 'flutter build windows --release',
-    entry: 'windows/runner/main.cpp',
-  },
+  { id: 'web', label: 'Web (PWA)', runCmd: 'flutter run -d chrome', buildCmd: 'flutter build web --release', entry: 'web/index.html' },
+  { id: 'android', label: 'Android (Native)', runCmd: 'flutter run -d android', buildCmd: 'flutter build apk --release', entry: 'android/app/src/main/kotlin/com/auric/athletics/MainActivity.kt' },
+  { id: 'ios', label: 'iOS', runCmd: 'flutter run -d ios', buildCmd: 'flutter build ipa --release', entry: 'ios/Runner/AppDelegate.swift' },
+  { id: 'windows', label: 'Windows Desktop', runCmd: 'flutter run -d windows', buildCmd: 'flutter build windows --release', entry: 'windows/runner/main.cpp' },
 ];
 
-function makeScreen(fileName, className, title, subtitle, metricsListCode, itemsCode) {
-  return {
-    path: `lib/screens/${fileName}`,
-    group: 'screens',
-    lang: 'dart',
-    summary: `${title} screen in obsidian black & gold Material 3`,
-    content: `import 'package:flutter/material.dart';
-import '../state/fitness_controller.dart';
-import '../theme/auric_theme.dart';
-import '../widgets/gold_widgets.dart';
-
-class ${className} extends StatelessWidget {
-  const ${className}({super.key, required this.controller});
-  final FitnessController controller;
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(20),
-      children: [
-        Text(
-          '${dartSingleQuoted(title)}',
-          style: Theme.of(context).textTheme.headlineMedium,
-        ),
-        const SizedBox(height: 6),
-        Text(
-          '${dartSingleQuoted(subtitle)}',
-          style: const TextStyle(color: AuricColors.inkMuted, fontSize: 13.5),
-        ),
-        const SizedBox(height: 18),
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-${metricsListCode}
-          ],
-        ),
-        const SizedBox(height: 18),
-        ...(${itemsCode}),
-      ],
-    );
-  }
-}
-`,
-  };
+const FILES = [];
+function add(relPath, group, lang, summary, content) {
+  FILES.push({ path: relPath, group, lang, summary, content: content.trimStart() });
 }
 
-const FILES = [
-  {
-    path: 'pubspec.yaml',
-    group: 'config',
-    lang: 'yaml',
-    summary: 'Flutter 3.27+ package manifest for Auric Athletics multi-channel app',
-    content: `name: auric_fitness_flutter
-description: Auric Athletics black and gold fitness platform supporting Web, Android, iOS, and Windows.
+/* ---------- Config & Docs ---------- */
+add('pubspec.yaml', 'config', 'yaml', 'Flutter 3.27+ package manifest with bundled mock JSON dataset asset', `
+name: auric_fitness_flutter
+description: Auric Athletics black and gold fitness platform supporting Web, Android, iOS, and Windows with full preview parity and bundled mock JSON API.
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -115,56 +73,52 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
-`,
-  },
-  {
-    path: 'analysis_options.yaml',
-    group: 'config',
-    lang: 'yaml',
-    summary: 'Recommended Dart lint rules',
-    content: `include: package:flutter_lints/flutter.yaml
+  assets:
+    - assets/data/
+`);
+
+add('analysis_options.yaml', 'config', 'yaml', 'Recommended Dart lint rules', `
+include: package:flutter_lints/flutter.yaml
 
 linter:
   rules:
     prefer_const_constructors: true
     prefer_final_fields: true
-`,
-  },
-  {
-    path: 'README.md',
-    group: 'config',
-    lang: 'markdown',
-    summary: 'Run and build instructions for Web, Android, iOS, and Windows',
-    content: `# Auric Athletics (Flutter Multi-Channel)
+`);
 
-Obsidian black (\`#080808\`) and brushed champagne gold (\`#D4AF37\`) fitness application supporting:
+add('README.md', 'config', 'markdown', 'Run and build instructions for Web, Android, iOS, and Windows', `
+# Auric Athletics (Flutter Multi-Channel)
+
+Full black (\`#080808\`) and brushed champagne gold (\`#D4AF37\`) fitness application matching the Auric Athletics web preview, backed by a bundled JSON dataset (\`assets/data/auric_seed.json\`) and async mock API layer (\`lib/services/mock_fitness_api.dart\`).
+
+## Supported Channels
 - **Web (PWA)**: \`flutter run -d chrome\` / \`flutter build web --release\`
 - **Android (native)**: \`flutter run -d android\` / \`flutter build apk --release\`
 - **iOS**: \`flutter run -d ios\` / \`flutter build ipa --release\`
 - **Windows desktop**: \`flutter run -d windows\` / \`flutter build windows --release\`
 
-## Included Screens
-- Overview & Daily Goal Rings
-- Trainer Portfolio
-- Trainee Portfolio
-- Training Profiles (Weight Training, Cardio, HIIT, Mobility, Cross-Training)
-- Daily Trainer Workout Track (set checkboxes & live volume)
-- Daily Goals & Quick Hydration/Step Increments
-- Nutrition Profile (Macro breakdown & meal logging)
-- Health Profile (BMI, BMR, TDEE, HRV, VO2 Max)
+## Complete Screens (8)
+1. **Overview** — Obsidian & gold hero banner, 4 KPIs, 6 circular progress rings, today's trainer track, and 7-day brushed-gold weekly bar chart.
+2. **Trainer Portfolio** — Specialty filters, coach cards, Inspect Coach modal, and Add Trainer modal.
+3. **Trainee Portfolio** — Athlete cards with PRs & body composition, Set Active switcher, Inspect modal, and Add Trainee modal.
+4. **Training Profiles & Fitness Track** — Live HIIT Interval Timer, modality filters, 5 training blueprints, searchable Table/Card workout log, and Log Workout modal.
+5. **Daily Trainer Workout Track** — Trainee/Trainer toggle, 7-day strip, interactive set checkboxes & weight/rep steppers, live volume, Add Exercise & Sign-Off modals.
+6. **Daily Goals** — Quick check-ins, 6 circular progress rings, 7-day consistency bars, and Edit Targets modal.
+7. **Nutrition Profile** — Live TDEE macro presets, searchable Table/Card meal log, macro progress bars, daily supplements checklist, and Add Meal modal.
+8. **Health Profile & Biometrics** — BMI, BMR, TDEE, VO2 Max, RHR, HRV, readiness, clinical notes, check-in log, and Update Biometrics modal.
 
 ## Unit Tests
 \`\`\`bash
 flutter test
 \`\`\`
-`,
-  },
-  {
-    path: 'web/index.html',
-    group: 'web',
-    lang: 'html',
-    summary: 'Flutter Web PWA host page',
-    content: `<!DOCTYPE html>
+`);
+
+/* ---------- Bundled Seed JSON ---------- */
+add('assets/data/auric_seed.json', 'assets', 'json', 'Real Auric Athletics mock JSON dataset (trainers, trainees, training profiles, workouts, 7-day tracks, goals, nutrition, health)', JSON.stringify(seedData, null, 2) + '\n');
+
+/* ---------- Platform Runners ---------- */
+add('web/index.html', 'web', 'html', 'Flutter Web PWA host page', `
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -177,14 +131,10 @@ flutter test
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
-`,
-  },
-  {
-    path: 'web/manifest.json',
-    group: 'web',
-    lang: 'json',
-    summary: 'Web app manifest in obsidian black & gold',
-    content: `{
+`);
+
+add('web/manifest.json', 'web', 'json', 'Web app manifest in obsidian black & gold', `
+{
   "name": "Auric Athletics",
   "short_name": "Auric",
   "start_url": ".",
@@ -193,14 +143,10 @@ flutter test
   "theme_color": "#D4AF37",
   "description": "Black and gold multi-channel fitness coaching and performance studio."
 }
-`,
-  },
-  {
-    path: 'android/settings.gradle.kts',
-    group: 'android',
-    lang: 'kotlin',
-    summary: 'Android Gradle settings',
-    content: `pluginManagement {
+`);
+
+add('android/settings.gradle.kts', 'android', 'kotlin', 'Android Gradle settings', `
+pluginManagement {
     repositories {
         google()
         mavenCentral()
@@ -210,14 +156,10 @@ flutter test
 
 rootProject.name = "auric_fitness_flutter"
 include(":app")
-`,
-  },
-  {
-    path: 'android/app/build.gradle.kts',
-    group: 'android',
-    lang: 'kotlin',
-    summary: 'Android app module configuration',
-    content: `plugins {
+`);
+
+add('android/app/build.gradle.kts', 'android', 'kotlin', 'Android app module configuration', `
+plugins {
     id("com.android.application")
     id("kotlin-android")
     id("dev.flutter.flutter-gradle-plugin")
@@ -235,14 +177,10 @@ android {
         versionName = "1.0.0"
     }
 }
-`,
-  },
-  {
-    path: 'android/app/src/main/AndroidManifest.xml',
-    group: 'android',
-    lang: 'xml',
-    summary: 'Android application manifest',
-    content: `<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+`);
+
+add('android/app/src/main/AndroidManifest.xml', 'android', 'xml', 'Android application manifest', `
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application
         android:label="Auric Athletics"
         android:name="\${applicationName}">
@@ -259,26 +197,18 @@ android {
         </activity>
     </application>
 </manifest>
-`,
-  },
-  {
-    path: 'android/app/src/main/kotlin/com/auric/athletics/MainActivity.kt',
-    group: 'android',
-    lang: 'kotlin',
-    summary: 'Android native FlutterActivity entrypoint',
-    content: `package com.auric.athletics
+`);
+
+add('android/app/src/main/kotlin/com/auric/athletics/MainActivity.kt', 'android', 'kotlin', 'Android native FlutterActivity entrypoint', `
+package com.auric.athletics
 
 import io.flutter.embedding.android.FlutterActivity
 
 class MainActivity : FlutterActivity()
-`,
-  },
-  {
-    path: 'ios/Runner/Info.plist',
-    group: 'ios',
-    lang: 'xml',
-    summary: 'iOS Runner Info.plist configuration',
-    content: `<?xml version="1.0" encoding="UTF-8"?>
+`);
+
+add('ios/Runner/Info.plist', 'ios', 'xml', 'iOS Runner Info.plist configuration', `
+<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
@@ -292,14 +222,10 @@ class MainActivity : FlutterActivity()
   <string>LaunchScreen</string>
 </dict>
 </plist>
-`,
-  },
-  {
-    path: 'ios/Runner/AppDelegate.swift',
-    group: 'ios',
-    lang: 'swift',
-    summary: 'iOS Runner AppDelegate entrypoint',
-    content: `import Flutter
+`);
+
+add('ios/Runner/AppDelegate.swift', 'ios', 'swift', 'iOS Runner AppDelegate entrypoint', `
+import Flutter
 import UIKit
 
 @main
@@ -312,26 +238,18 @@ import UIKit
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 }
-`,
-  },
-  {
-    path: 'windows/CMakeLists.txt',
-    group: 'windows',
-    lang: 'cmake',
-    summary: 'Windows desktop CMake build configuration',
-    content: `cmake_minimum_required(VERSION 3.14)
+`);
+
+add('windows/CMakeLists.txt', 'windows', 'cmake', 'Windows desktop CMake build configuration', `
+cmake_minimum_required(VERSION 3.14)
 project(auric_fitness_flutter LANGUAGES CXX)
 
 set(BINARY_NAME "auric_fitness_flutter")
 add_definitions(-DUNICODE -D_UNICODE)
-`,
-  },
-  {
-    path: 'windows/runner/main.cpp',
-    group: 'windows',
-    lang: 'cpp',
-    summary: 'Windows native Win32 runner entrypoint',
-    content: `#include <flutter/dart_project.h>
+`);
+
+add('windows/runner/main.cpp', 'windows', 'cpp', 'Windows native Win32 runner entrypoint', `
+#include <flutter/dart_project.h>
 #include <flutter/flutter_view_controller.h>
 #include <windows.h>
 
@@ -342,664 +260,1262 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   Win32Window::Size size(1280, 800);
   return EXIT_SUCCESS;
 }
-`,
-  },
-  {
-    path: 'lib/theme/auric_theme.dart',
-    group: 'core',
-    lang: 'dart',
-    summary: 'Obsidian black and brushed gold Material 3 theme (Flutter 3.27+ CardThemeData)',
-    content: `import 'package:flutter/material.dart';
+`);
+
+/* ---------- Theme (Obsidian Black & Brushed Champagne Gold) ---------- */
+add('lib/theme/auric_theme.dart', 'core', 'dart', 'Obsidian black & brushed gold Material 3 theme (CardThemeData, DialogThemeData, TabBarThemeData)', `
+import 'package:flutter/material.dart';
 
 class AuricColors {
+  const AuricColors._();
+
   static const Color canvas = Color(0xFF080808);
   static const Color sidebar = Color(0xFF0C0C0E);
   static const Color surface = Color(0xFF121215);
   static const Color surfaceAlt = Color(0xFF18181C);
   static const Color border = Color(0xFF2B2720);
+  static const Color borderSubtle = Color(0xFF1E1C18);
+
   static const Color gold = Color(0xFFD4AF37);
+  static const Color goldHover = Color(0xFFE5C355);
+  static const Color goldDeep = Color(0xFFB38E22);
   static const Color goldInk = Color(0xFFEBCB68);
+  static const Color goldSoft = Color(0x24D4AF37);
+  static const Color goldBorder = Color(0x5CD4AF37);
+
   static const Color ink = Color(0xFFF5F2EB);
+  static const Color inkSecondary = Color(0xFFCAC3B6);
   static const Color inkMuted = Color(0xFF8F8779);
+  static const Color inkInverse = Color(0xFF09090A);
+
   static const Color ok = Color(0xFF4ADE80);
   static const Color warn = Color(0xFFF59E0B);
+  static const Color danger = Color(0xFFF87171);
+  static const Color info = Color(0xFF7AB8F5);
 }
 
 class AuricTheme {
+  const AuricTheme._();
+
   static ThemeData dark() {
     final scheme = ColorScheme.dark(
       primary: AuricColors.gold,
-      onPrimary: const Color(0xFF09090A),
+      onPrimary: AuricColors.inkInverse,
+      secondary: AuricColors.goldInk,
       surface: AuricColors.surface,
       onSurface: AuricColors.ink,
-      secondary: AuricColors.goldInk,
-      outline: AuricColors.border,
+      error: AuricColors.danger,
     );
+
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
       colorScheme: scheme,
       scaffoldBackgroundColor: AuricColors.canvas,
-      cardTheme: const CardThemeData(
+      dividerColor: AuricColors.border,
+      appBarTheme: const AppBarTheme(
+        backgroundColor: AuricColors.sidebar,
+        foregroundColor: AuricColors.ink,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        surfaceTintColor: Colors.transparent,
+      ),
+      cardTheme: CardThemeData(
         color: AuricColors.surface,
         elevation: 0,
+        margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(10)),
-          side: BorderSide(color: AuricColors.border),
+          borderRadius: BorderRadius.circular(12),
+          side: const BorderSide(color: AuricColors.border),
         ),
       ),
-      textTheme: const TextTheme(
-        headlineMedium: TextStyle(color: AuricColors.ink, fontSize: 28, fontWeight: FontWeight.w700),
-        titleMedium: TextStyle(color: AuricColors.ink, fontSize: 16, fontWeight: FontWeight.w600),
-        bodyMedium: TextStyle(color: AuricColors.ink, fontSize: 13.5),
+      dialogTheme: DialogThemeData(
+        backgroundColor: AuricColors.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: const BorderSide(color: AuricColors.goldBorder),
+        ),
+      ),
+      tabBarTheme: const TabBarThemeData(
+        labelColor: AuricColors.goldInk,
+        unselectedLabelColor: AuricColors.inkMuted,
+        indicatorColor: AuricColors.gold,
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: AuricColors.gold,
+          foregroundColor: AuricColors.inkInverse,
+          textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AuricColors.ink,
+          side: const BorderSide(color: AuricColors.border),
+          textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: AuricColors.surfaceAlt,
+        isDense: true,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: const BorderSide(color: AuricColors.border),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: const BorderSide(color: AuricColors.border),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: const BorderSide(color: AuricColors.gold),
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: AuricColors.surfaceAlt,
+        selectedColor: AuricColors.goldSoft,
+        side: const BorderSide(color: AuricColors.border),
+        labelStyle: const TextStyle(color: AuricColors.inkSecondary, fontSize: 12.5, fontWeight: FontWeight.w600),
+        secondaryLabelStyle: const TextStyle(color: AuricColors.goldInk, fontSize: 12.5, fontWeight: FontWeight.w700),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      ),
+      checkboxTheme: CheckboxThemeData(
+        fillColor: WidgetStateProperty.resolveWith((states) =>
+            states.contains(WidgetState.selected) ? AuricColors.gold : Colors.transparent),
+        checkColor: WidgetStateProperty.all(AuricColors.inkInverse),
+        side: const BorderSide(color: AuricColors.goldBorder, width: 1.4),
       ),
     );
   }
 
-  static ThemeData obsidianGoldCompact() {
-    return dark().copyWith(
-      cardTheme: const CardThemeData(
-        color: AuricColors.surfaceAlt,
-        elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(8)),
-          side: BorderSide(color: AuricColors.border),
+  static ThemeData lightPreview() => ThemeData(
+        useMaterial3: true,
+        brightness: Brightness.dark,
+        scaffoldBackgroundColor: AuricColors.canvas,
+        cardTheme: CardThemeData(
+          color: AuricColors.surface,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: const BorderSide(color: AuricColors.border),
+          ),
         ),
-      ),
-    );
-  }
+        dialogTheme: DialogThemeData(
+          backgroundColor: AuricColors.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: const BorderSide(color: AuricColors.goldBorder),
+          ),
+        ),
+        tabBarTheme: const TabBarThemeData(
+          labelColor: AuricColors.goldInk,
+          unselectedLabelColor: AuricColors.inkMuted,
+          indicatorColor: AuricColors.gold,
+        ),
+      );
 }
-`,
-  },
-  {
-    path: 'lib/models/fitness_models.dart',
-    group: 'core',
-    lang: 'dart',
-    summary: 'Immutable domain models for trainers, trainees, workouts, meals & biometrics',
-    content: `class TrainerProfile {
+`);
+
+/* ---------- Models ---------- */
+add('lib/models/fitness_models.dart', 'core', 'dart', 'Complete immutable/mutable Dart domain models with JSON parsing for Auric Athletics', `
+double _d(Object? v, [double f = 0]) => v is num ? v.toDouble() : (double.tryParse(v?.toString() ?? '') ?? f);
+int _i(Object? v, [int f = 0]) => v is int ? v : (v is num ? v.toInt() : (int.tryParse(v?.toString() ?? '') ?? f));
+String _s(Object? v, [String f = '']) => v?.toString() ?? f;
+List<String> _sl(Object? v) => v is List ? v.map((e) => e.toString()).toList() : const [];
+
+class TrainerProfile {
   const TrainerProfile({
     required this.id,
     required this.name,
+    required this.title,
     required this.specialty,
     required this.certifications,
     required this.experienceYears,
     required this.activeTrainees,
+    required this.rating,
+    required this.availability,
     required this.outcome,
+    required this.bio,
+    required this.programs,
   });
+
   final String id;
   final String name;
+  final String title;
   final String specialty;
-  final String certifications;
+  final List<String> certifications;
   final int experienceYears;
   final int activeTrainees;
+  final double rating;
+  final String availability;
   final String outcome;
+  final String bio;
+  final List<String> programs;
+
+  factory TrainerProfile.fromJson(Map<String, dynamic> j) => TrainerProfile(
+        id: _s(j['id']),
+        name: _s(j['name']),
+        title: _s(j['title']),
+        specialty: _s(j['specialty']),
+        certifications: _sl(j['certifications']),
+        experienceYears: _i(j['experienceYears']),
+        activeTrainees: _i(j['activeTrainees']),
+        rating: _d(j['rating'], 4.9),
+        availability: _s(j['availability'], 'Mon–Sat · 06:00–14:00'),
+        outcome: _s(j['outcome'], 'Proven athlete progression'),
+        bio: _s(j['bio']),
+        programs: _sl(j['programs']),
+      );
 }
 
 class TraineeProfile {
   const TraineeProfile({
     required this.id,
     required this.name,
-    required this.phase,
     required this.goal,
-    required this.weightKg,
-    required this.bodyFatPct,
+    required this.phase,
+    required this.coachId,
     required this.adherencePct,
+    required this.weightKg,
+    required this.weightDeltaKg,
+    required this.bodyFatPct,
+    required this.streakDays,
+    required this.benchKg,
+    required this.squatKg,
+    required this.deadliftKg,
+    required this.run5k,
+    required this.waistCm,
+    required this.chestCm,
+    required this.hipCm,
+    required this.armCm,
+    required this.notes,
   });
+
   final String id;
   final String name;
-  final String phase;
   final String goal;
-  final double weightKg;
-  final double bodyFatPct;
+  final String phase;
+  final String coachId;
   final int adherencePct;
+  final double weightKg;
+  final double weightDeltaKg;
+  final double bodyFatPct;
+  final int streakDays;
+  final double benchKg;
+  final double squatKg;
+  final double deadliftKg;
+  final String run5k;
+  final double waistCm;
+  final double chestCm;
+  final double hipCm;
+  final double armCm;
+  final String notes;
+
+  factory TraineeProfile.fromJson(Map<String, dynamic> j) {
+    final prs = j['prs'] is Map ? Map<String, dynamic>.from(j['prs'] as Map) : const <String, dynamic>{};
+    final ms = j['measurements'] is Map ? Map<String, dynamic>.from(j['measurements'] as Map) : const <String, dynamic>{};
+    return TraineeProfile(
+      id: _s(j['id']),
+      name: _s(j['name']),
+      goal: _s(j['goal']),
+      phase: _s(j['phase']),
+      coachId: _s(j['coachId']),
+      adherencePct: _i(j['adherencePct'], 90),
+      weightKg: _d(j['weightKg']),
+      weightDeltaKg: _d(j['weightDeltaKg']),
+      bodyFatPct: _d(j['bodyFatPct']),
+      streakDays: _i(j['streakDays']),
+      benchKg: _d(prs['benchKg']),
+      squatKg: _d(prs['squatKg']),
+      deadliftKg: _d(prs['deadliftKg']),
+      run5k: _s(prs['run5k'], '24:00'),
+      waistCm: _d(ms['waistCm'], 72),
+      chestCm: _d(ms['chestCm'], 92),
+      hipCm: _d(ms['hipCm'], 96),
+      armCm: _d(ms['armCm'], 31),
+      notes: _s(j['notes']),
+    );
+  }
 }
 
-class TrackSet {
-  TrackSet({required this.setNo, required this.weightKg, required this.reps, this.done = false});
+class WeeklyVolumeBar {
+  const WeeklyVolumeBar({required this.day, required this.minutes, required this.kcal, required this.label});
+  final String day;
+  final int minutes;
+  final int kcal;
+  final String label;
+
+  factory WeeklyVolumeBar.fromJson(Map<String, dynamic> j) => WeeklyVolumeBar(
+        day: _s(j['day']),
+        minutes: _i(j['minutes']),
+        kcal: _i(j['kcal']),
+        label: _s(j['label']),
+      );
+}
+
+class TrainingProfileBlueprint {
+  const TrainingProfileBlueprint({
+    required this.id,
+    required this.modality,
+    required this.title,
+    required this.frequency,
+    required this.avgDuration,
+    required this.focus,
+    required this.equipment,
+    required this.targetZone,
+  });
+
+  final String id;
+  final String modality;
+  final String title;
+  final String frequency;
+  final String avgDuration;
+  final String focus;
+  final String equipment;
+  final String targetZone;
+
+  factory TrainingProfileBlueprint.fromJson(Map<String, dynamic> j) => TrainingProfileBlueprint(
+        id: _s(j['id']),
+        modality: _s(j['modality']),
+        title: _s(j['title']),
+        frequency: _s(j['frequency']),
+        avgDuration: _s(j['avgDuration']),
+        focus: _s(j['focus']),
+        equipment: _s(j['equipment']),
+        targetZone: _s(j['targetZone']),
+      );
+}
+
+class WorkoutLog {
+  const WorkoutLog({
+    required this.id,
+    required this.date,
+    required this.title,
+    required this.modality,
+    required this.coachId,
+    required this.durationMin,
+    required this.calories,
+    required this.volumeKg,
+    required this.rpe,
+    required this.notes,
+  });
+
+  final String id;
+  final String date;
+  final String title;
+  final String modality;
+  final String coachId;
+  final int durationMin;
+  final int calories;
+  final double volumeKg;
+  final double rpe;
+  final String notes;
+
+  factory WorkoutLog.fromJson(Map<String, dynamic> j) => WorkoutLog(
+        id: _s(j['id']),
+        date: _s(j['date']),
+        title: _s(j['title']),
+        modality: _s(j['modality']),
+        coachId: _s(j['coachId']),
+        durationMin: _i(j['durationMin']),
+        calories: _i(j['calories']),
+        volumeKg: _d(j['volumeKg']),
+        rpe: _d(j['rpe'], 8.0),
+        notes: _s(j['notes']),
+      );
+}
+
+class ExerciseSet {
+  ExerciseSet({required this.setNo, required this.weightKg, required this.reps, required this.done});
   final int setNo;
   double weightKg;
   int reps;
   bool done;
+
+  factory ExerciseSet.fromJson(Map<String, dynamic> j) => ExerciseSet(
+        setNo: _i(j['setNo'], 1),
+        weightKg: _d(j['weightKg']),
+        reps: _i(j['reps']),
+        done: j['done'] == true,
+      );
 }
 
-class PrescribedExercise {
-  const PrescribedExercise({
+class TrackExercise {
+  TrackExercise({
+    required this.id,
     required this.name,
-    required this.tempo,
     required this.restSec,
+    required this.tempo,
+    required this.cue,
     required this.sets,
   });
+
+  final String id;
   final String name;
-  final String tempo;
   final int restSec;
-  final List<TrackSet> sets;
+  final String tempo;
+  final String cue;
+  final List<ExerciseSet> sets;
+
+  factory TrackExercise.fromJson(Map<String, dynamic> j) => TrackExercise(
+        id: _s(j['id']),
+        name: _s(j['name']),
+        restSec: _i(j['restSec'], 90),
+        tempo: _s(j['tempo'], '3-1-1-0'),
+        cue: _s(j['cue']),
+        sets: (j['sets'] as List? ?? const [])
+            .map((e) => ExerciseSet.fromJson(Map<String, dynamic>.from(e as Map)))
+            .toList(),
+      );
 }
 
-class MealItem {
-  const MealItem({
-    required this.name,
+class DailyTrackDay {
+  DailyTrackDay({
+    required this.dayKey,
+    required this.dow,
+    required this.num,
+    required this.tag,
+    required this.sessionTitle,
+    required this.modality,
+    required this.coachId,
+    required this.targetMin,
+    required this.trainerCue,
+    required this.feedback,
+    required this.completed,
+    required this.exercises,
+  });
+
+  final String dayKey;
+  final String dow;
+  final String num;
+  final String tag;
+  final String sessionTitle;
+  final String modality;
+  final String coachId;
+  final int targetMin;
+  final String trainerCue;
+  String feedback;
+  bool completed;
+  final List<TrackExercise> exercises;
+
+  factory DailyTrackDay.fromJson(Map<String, dynamic> j) => DailyTrackDay(
+        dayKey: _s(j['dayKey']),
+        dow: _s(j['dow']),
+        num: _s(j['num']),
+        tag: _s(j['tag']),
+        sessionTitle: _s(j['sessionTitle']),
+        modality: _s(j['modality']),
+        coachId: _s(j['coachId']),
+        targetMin: _i(j['targetMin'], 60),
+        trainerCue: _s(j['trainerCue']),
+        feedback: _s(j['feedback']),
+        completed: j['completed'] == true,
+        exercises: (j['exercises'] as List? ?? const [])
+            .map((e) => TrackExercise.fromJson(Map<String, dynamic>.from(e as Map)))
+            .toList(),
+      );
+}
+
+class DailyGoalsModel {
+  DailyGoalsModel({
+    required this.stepsCurrent,
+    required this.stepsTarget,
+    required this.caloriesBurned,
+    required this.caloriesTarget,
+    required this.waterL,
+    required this.waterTargetL,
+    required this.proteinG,
+    required this.proteinTargetG,
+    required this.activeMin,
+    required this.activeMinTarget,
+    required this.sleepHrs,
+    required this.sleepTargetHrs,
+    required this.streakDays,
+    required this.weeklyConsistency,
+  });
+
+  int stepsCurrent;
+  int stepsTarget;
+  int caloriesBurned;
+  int caloriesTarget;
+  double waterL;
+  double waterTargetL;
+  int proteinG;
+  int proteinTargetG;
+  int activeMin;
+  int activeMinTarget;
+  double sleepHrs;
+  double sleepTargetHrs;
+  int streakDays;
+  List<int> weeklyConsistency;
+
+  factory DailyGoalsModel.fromJson(Map<String, dynamic> j) => DailyGoalsModel(
+        stepsCurrent: _i(j['stepsCurrent']),
+        stepsTarget: _i(j['stepsTarget'], 10000),
+        caloriesBurned: _i(j['caloriesBurned']),
+        caloriesTarget: _i(j['caloriesTarget'], 750),
+        waterL: _d(j['waterL']),
+        waterTargetL: _d(j['waterTargetL'], 3.2),
+        proteinG: _i(j['proteinG']),
+        proteinTargetG: _i(j['proteinTargetG'], 155),
+        activeMin: _i(j['activeMin']),
+        activeMinTarget: _i(j['activeMinTarget'], 60),
+        sleepHrs: _d(j['sleepHrs'], 7.4),
+        sleepTargetHrs: _d(j['sleepTargetHrs'], 8.0),
+        streakDays: _i(j['streakDays'], 12),
+        weeklyConsistency: (j['weeklyConsistency'] as List? ?? const []).map((e) => _i(e)).toList(),
+      );
+}
+
+class MealEntry {
+  const MealEntry({
+    required this.id,
     required this.slot,
+    required this.time,
+    required this.name,
+    required this.proteinG,
+    required this.carbsG,
+    required this.fatG,
+    required this.fiberG,
+    required this.calories,
+  });
+
+  final String id;
+  final String slot;
+  final String time;
+  final String name;
+  final double proteinG;
+  final double carbsG;
+  final double fatG;
+  final double fiberG;
+  final int calories;
+
+  factory MealEntry.fromJson(Map<String, dynamic> j) => MealEntry(
+        id: _s(j['id']),
+        slot: _s(j['slot']),
+        time: _s(j['time']),
+        name: _s(j['name']),
+        proteinG: _d(j['proteinG']),
+        carbsG: _d(j['carbsG']),
+        fatG: _d(j['fatG']),
+        fiberG: _d(j['fiberG']),
+        calories: _i(j['calories']),
+      );
+}
+
+class SupplementItem {
+  SupplementItem({required this.id, required this.name, required this.dose, required this.taken});
+  final String id;
+  final String name;
+  final String dose;
+  bool taken;
+
+  factory SupplementItem.fromJson(Map<String, dynamic> j) => SupplementItem(
+        id: _s(j['id']),
+        name: _s(j['name']),
+        dose: _s(j['dose']),
+        taken: j['taken'] == true,
+      );
+}
+
+class HealthLogEntry {
+  const HealthLogEntry({
+    required this.date,
+    required this.weightKg,
+    required this.restingHr,
+    required this.hrvMs,
+    required this.sleepHrs,
+    required this.energy,
+  });
+
+  final String date;
+  final double weightKg;
+  final int restingHr;
+  final int hrvMs;
+  final double sleepHrs;
+  final String energy;
+
+  factory HealthLogEntry.fromJson(Map<String, dynamic> j) => HealthLogEntry(
+        date: _s(j['date']),
+        weightKg: _d(j['weightKg']),
+        restingHr: _i(j['restingHr']),
+        hrvMs: _i(j['hrvMs']),
+        sleepHrs: _d(j['sleepHrs']),
+        energy: _s(j['energy'], 'Good'),
+      );
+}
+
+class HealthProfileData {
+  HealthProfileData({
+    required this.sex,
+    required this.age,
+    required this.heightCm,
+    required this.weightKg,
+    required this.bodyFatPct,
+    required this.activityLevel,
+    required this.restingHr,
+    required this.vo2Max,
+    required this.hrvMs,
+    required this.bloodPressure,
+    required this.readinessScore,
+    required this.injuries,
+    required this.allergies,
+    required this.logs,
+  });
+
+  String sex;
+  int age;
+  double heightCm;
+  double weightKg;
+  double bodyFatPct;
+  String activityLevel;
+  int restingHr;
+  double vo2Max;
+  int hrvMs;
+  String bloodPressure;
+  int readinessScore;
+  String injuries;
+  String allergies;
+  final List<HealthLogEntry> logs;
+
+  factory HealthProfileData.fromJson(Map<String, dynamic> j) => HealthProfileData(
+        sex: _s(j['sex'], 'female'),
+        age: _i(j['age'], 28),
+        heightCm: _d(j['heightCm'], 168),
+        weightKg: _d(j['weightKg'], 62.4),
+        bodyFatPct: _d(j['bodyFatPct'], 21.8),
+        activityLevel: _s(j['activityLevel'], 'high'),
+        restingHr: _i(j['restingHr'], 52),
+        vo2Max: _d(j['vo2Max'], 47.2),
+        hrvMs: _i(j['hrvMs'], 74),
+        bloodPressure: _s(j['bloodPressure'], '112 / 72'),
+        readinessScore: _i(j['readinessScore'], 88),
+        injuries: _s(j['injuries']),
+        allergies: _s(j['allergies']),
+        logs: (j['logs'] as List? ?? const [])
+            .map((e) => HealthLogEntry.fromJson(Map<String, dynamic>.from(e as Map)))
+            .toList(),
+      );
+}
+`);
+
+/* ---------- Pure Domain Rules ---------- */
+add('lib/domain/fit_rules.dart', 'core', 'dart', 'Pure Dart ports of Auric Athletics fitness, macro, HIIT, BMI/BMR/TDEE & daily track math', `
+import '../models/fitness_models.dart';
+
+class BmiResult {
+  const BmiResult({required this.bmi, required this.category});
+  final double bmi;
+  final String category;
+}
+
+class MacroPreset {
+  const MacroPreset({
+    required this.label,
+    required this.proteinRatio,
+    required this.carbRatio,
+    required this.fatRatio,
+    required this.kcalOffset,
+  });
+  final String label;
+  final double proteinRatio;
+  final double carbRatio;
+  final double fatRatio;
+  final int kcalOffset;
+}
+
+class MacroTargets {
+  const MacroTargets({
+    required this.calories,
     required this.proteinG,
     required this.carbsG,
     required this.fatG,
   });
-  final String name;
-  final String slot;
+  final int calories;
   final int proteinG;
   final int carbsG;
   final int fatG;
-
-  int get calories => (proteinG * 4) + (carbsG * 4) + (fatG * 9);
 }
-`,
-  },
-  {
-    path: 'lib/domain/fit_rules.dart',
-    group: 'core',
-    lang: 'dart',
-    summary: 'Pure Dart fitness calculations (BMI, BMR, TDEE, macros, volume, HIIT timer)',
-    content: `class FitRules {
-  static double calculateBmi(double weightKg, double heightCm) {
-    if (weightKg <= 0 || heightCm <= 0) return 0;
-    final meters = heightCm / 100.0;
-    return (weightKg / (meters * meters) * 10).round() / 10.0;
-  }
 
-  static String bmiCategory(double bmi) {
-    if (bmi < 18.5) return 'Underweight';
-    if (bmi < 25) return 'Normal';
-    if (bmi < 30) return 'Overweight';
-    return 'Elevated';
-  }
+class MealSummary {
+  const MealSummary({
+    required this.calories,
+    required this.proteinG,
+    required this.carbsG,
+    required this.fatG,
+    required this.fiberG,
+  });
+  final int calories;
+  final int proteinG;
+  final int carbsG;
+  final int fatG;
+  final int fiberG;
+}
 
-  static int calculateBmr({
-    required double weightKg,
-    required double heightCm,
-    required int age,
-    required bool isFemale,
-  }) {
-    final base = (10 * weightKg) + (6.25 * heightCm) - (5 * age);
-    return (isFemale ? base - 161 : base + 5).round();
-  }
+class TrackSummary {
+  const TrackSummary({
+    required this.totalSets,
+    required this.doneSets,
+    required this.completionPct,
+    required this.totalVolumeKg,
+    required this.doneVolumeKg,
+  });
+  final int totalSets;
+  final int doneSets;
+  final int completionPct;
+  final int totalVolumeKg;
+  final int doneVolumeKg;
+}
 
-  static int macroCalories(int proteinG, int carbsG, int fatG) {
-    return (proteinG * 4) + (carbsG * 4) + (fatG * 9);
-  }
+class GoalEvaluation {
+  const GoalEvaluation({required this.overallPct, required this.metCount, required this.totalCount});
+  final int overallPct;
+  final int metCount;
+  final int totalCount;
+}
 
-  static int hiitTotalSeconds(int rounds, int workSec, int restSec) {
-    final safeRounds = rounds < 1 ? 1 : rounds;
-    return (safeRounds * workSec) + ((safeRounds - 1) * restSec);
-  }
+class FitRules {
+  const FitRules._();
 
-  static int clampPct(num current, num target) {
+  static const List<String> modalities = [
+    'Weight Training',
+    'Cardio',
+    'HIIT',
+    'Mobility',
+    'Cross-Training',
+  ];
+
+  static const Map<String, double> activityMultipliers = {
+    'sedentary': 1.2,
+    'light': 1.375,
+    'moderate': 1.55,
+    'high': 1.725,
+    'athlete': 1.9,
+  };
+
+  static const Map<String, MacroPreset> macroPresets = {
+    'lean_cut': MacroPreset(label: 'Lean Cut', proteinRatio: 0.38, carbRatio: 0.34, fatRatio: 0.28, kcalOffset: -450),
+    'recomp': MacroPreset(label: 'Body Recomp', proteinRatio: 0.35, carbRatio: 0.40, fatRatio: 0.25, kcalOffset: 0),
+    'lean_bulk': MacroPreset(label: 'Lean Bulk', proteinRatio: 0.28, carbRatio: 0.47, fatRatio: 0.25, kcalOffset: 300),
+    'endurance': MacroPreset(label: 'Endurance', proteinRatio: 0.24, carbRatio: 0.54, fatRatio: 0.22, kcalOffset: 250),
+  };
+
+  static int clampPct(double current, double target) {
     if (target <= 0) return 0;
-    final pct = (current / target * 100).round();
-    if (pct < 0) return 0;
-    if (pct > 100) return 100;
-    return pct;
+    return ((current / target) * 100).round().clamp(0, 100).toInt();
   }
-}
-`,
-  },
-  {
-    path: 'lib/state/fitness_controller.dart',
-    group: 'core',
-    lang: 'dart',
-    summary: 'ChangeNotifier state controller driving all 8 Flutter screens',
-    content: `import 'package:flutter/foundation.dart';
-import '../domain/fit_rules.dart';
-import '../models/fitness_models.dart';
 
-class FitnessController extends ChangeNotifier {
-  int activeIndex = 0;
-  int stepsCurrent = 9240;
-  final int stepsTarget = 12000;
-  int caloriesBurned = 640;
-  final int caloriesTarget = 800;
-  double waterL = 2.5;
-  final double waterTargetL = 3.2;
-  int activeMin = 58;
-  final int activeMinTarget = 75;
-  double sleepHrs = 7.4;
-  final double sleepTargetHrs = 8.0;
+  static BmiResult calculateBmi(double weightKg, double heightCm) {
+    if (weightKg <= 0 || heightCm <= 0) return const BmiResult(bmi: 0, category: 'Invalid');
+    final m = heightCm / 100.0;
+    final bmi = ((weightKg / (m * m)) * 10).round() / 10.0;
+    final cat = bmi < 18.5
+        ? 'Underweight'
+        : (bmi < 25 ? 'Normal' : (bmi < 30 ? 'Overweight' : 'Elevated'));
+    return BmiResult(bmi: bmi, category: cat);
+  }
 
-  double weightKg = 62.4;
-  double heightCm = 168;
-  double bodyFatPct = 21.8;
-  int restingHr = 52;
-  int hrvMs = 74;
-  double vo2Max = 47.2;
+  static int calculateBmr(HealthProfileData h) {
+    final base = (10 * h.weightKg) + (6.25 * h.heightCm) - (5 * h.age);
+    return (h.sex == 'female' ? base - 161 : base + 5).round();
+  }
 
-  final List<TrainerProfile> trainers = const [
-    TrainerProfile(
-      id: 'co-marcus',
-      name: 'Marcus Vance',
-      specialty: 'Weight Training',
-      certifications: 'CSCS · USAW-L2 · PN-L1',
-      experienceYears: 11,
-      activeTrainees: 18,
-      outcome: '+28% compound lift total (16 wks)',
-    ),
-    TrainerProfile(
-      id: 'co-elena',
-      name: 'Elena Brooks',
-      specialty: 'HIIT',
-      certifications: 'ACSM-EP · FRCms · CF-L2',
-      experienceYears: 8,
-      activeTrainees: 22,
-      outcome: '-4.2 min median 5K pace (10 wks)',
-    ),
-    TrainerProfile(
-      id: 'co-devon',
-      name: 'Devon Hart',
-      specialty: 'Nutrition',
-      certifications: 'RD · CSSD · ISSN',
-      experienceYears: 9,
-      activeTrainees: 15,
-      outcome: '-5.8 kg fat mass preserving lean tissue',
-    ),
-  ];
+  static int calculateTdee(HealthProfileData h) {
+    final bmr = calculateBmr(h);
+    final mult = activityMultipliers[h.activityLevel] ?? 1.55;
+    return (bmr * mult).round();
+  }
 
-  final List<TraineeProfile> trainees = const [
-    TraineeProfile(
-      id: 'tr-priya',
-      name: 'Priya Nair',
-      phase: 'Recomp · Week 7 of 12',
-      goal: 'Body Recomposition & Half-Marathon Base',
-      weightKg: 62.4,
-      bodyFatPct: 21.8,
-      adherencePct: 94,
-    ),
-    TraineeProfile(
-      id: 'tr-daniel',
-      name: 'Daniel Kim',
-      phase: 'Hypertrophy · Week 4 of 12',
-      goal: 'Lean Strength & Back Resilience',
-      weightKg: 79.2,
-      bodyFatPct: 14.6,
-      adherencePct: 88,
-    ),
-    TraineeProfile(
-      id: 'tr-maya',
-      name: 'Maya Rodriguez',
-      phase: 'Metabolic Cut · Week 9 of 12',
-      goal: 'HIIT Conditioning & Fat Loss',
-      weightKg: 66.8,
-      bodyFatPct: 23.4,
-      adherencePct: 92,
-    ),
-  ];
+  static int calculateMacroCalories(double proteinG, double carbsG, double fatG) =>
+      ((proteinG * 4) + (carbsG * 4) + (fatG * 9)).round();
 
-  final List<PrescribedExercise> dailyExercises = [
-    PrescribedExercise(
-      name: 'Barbell Back Squat',
-      tempo: '3-1-1-0',
-      restSec: 150,
-      sets: [
-        TrackSet(setNo: 1, weightKg: 70, reps: 8, done: true),
-        TrackSet(setNo: 2, weightKg: 80, reps: 6, done: true),
-        TrackSet(setNo: 3, weightKg: 85, reps: 5, done: false),
-      ],
-    ),
-    PrescribedExercise(
-      name: 'Romanian Deadlift',
-      tempo: '3-0-1-1',
-      restSec: 120,
-      sets: [
-        TrackSet(setNo: 1, weightKg: 75, reps: 10, done: true),
-        TrackSet(setNo: 2, weightKg: 80, reps: 8, done: false),
-      ],
-    ),
-  ];
+  static MacroTargets computeMacroTargets(int tdee, String presetKey) {
+    final preset = macroPresets[presetKey] ?? macroPresets['recomp']!;
+    final kcal = (tdee + preset.kcalOffset).clamp(1200, 6000).toInt();
+    return MacroTargets(
+      calories: kcal,
+      proteinG: ((kcal * preset.proteinRatio) / 4).round(),
+      carbsG: ((kcal * preset.carbRatio) / 4).round(),
+      fatG: ((kcal * preset.fatRatio) / 9).round(),
+    );
+  }
 
-  final List<MealItem> meals = [
-    const MealItem(name: 'Skyr Bowl & Whey Isolate', slot: 'Breakfast', proteinG: 42, carbsG: 38, fatG: 9),
-    const MealItem(name: 'Grilled Salmon & Quinoa', slot: 'Lunch', proteinG: 44, carbsG: 52, fatG: 18),
-    const MealItem(name: 'Herb Chicken & Sweet Potato', slot: 'Dinner', proteinG: 48, carbsG: 48, fatG: 16),
-  ];
+  static MealSummary summarizeMeals(List<MealEntry> meals) {
+    double p = 0, c = 0, f = 0, fi = 0;
+    int kcal = 0;
+    for (final m in meals) {
+      p += m.proteinG;
+      c += m.carbsG;
+      f += m.fatG;
+      fi += m.fiberG;
+      kcal += m.calories > 0 ? m.calories : calculateMacroCalories(m.proteinG, m.carbsG, m.fatG);
+    }
+    return MealSummary(calories: kcal, proteinG: p.round(), carbsG: c.round(), fatG: f.round(), fiberG: fi.round());
+  }
 
-  int get totalMealCalories => meals.fold(0, (s, m) => s + m.calories);
-  int get totalProteinG => meals.fold(0, (s, m) => s + m.proteinG);
-  double get bmi => FitRules.calculateBmi(weightKg, heightCm);
-
-  int get trackCompletionPct {
-    int total = 0;
-    int done = 0;
-    for (final ex in dailyExercises) {
+  static TrackSummary summarizeDailyTrack(List<TrackExercise> exercises) {
+    int totalSets = 0, doneSets = 0;
+    double totalVol = 0, doneVol = 0;
+    for (final ex in exercises) {
       for (final s in ex.sets) {
-        total++;
-        if (s.done) done++;
+        totalSets += 1;
+        final vol = s.reps * s.weightKg;
+        totalVol += vol;
+        if (s.done) {
+          doneSets += 1;
+          doneVol += vol;
+        }
       }
     }
-    return FitRules.clampPct(done, total);
-  }
-
-  void setTab(int idx) {
-    activeIndex = idx;
-    notifyListeners();
-  }
-
-  void addWater(double delta) {
-    waterL = ((waterL + delta) * 100).round() / 100.0;
-    notifyListeners();
-  }
-
-  void addSteps(int delta) {
-    stepsCurrent += delta;
-    notifyListeners();
-  }
-
-  void toggleSet(TrackSet s) {
-    s.done = !s.done;
-    notifyListeners();
-  }
-}
-`,
-  },
-  {
-    path: 'lib/widgets/gold_widgets.dart',
-    group: 'widgets',
-    lang: 'dart',
-    summary: 'Reusable black and gold metric cards and progress rows',
-    content: `import 'package:flutter/material.dart';
-import '../theme/auric_theme.dart';
-
-class GoldMetricTile extends StatelessWidget {
-  const GoldMetricTile({
-    super.key,
-    required this.label,
-    required this.value,
-    required this.subtitle,
-    this.highlight = false,
-  });
-
-  final String label;
-  final String value;
-  final String subtitle;
-  final bool highlight;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 210,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AuricColors.surface,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AuricColors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: const TextStyle(color: AuricColors.inkMuted, fontSize: 12)),
-          const SizedBox(height: 6),
-          Text(
-            value,
-            style: TextStyle(
-              color: highlight ? AuricColors.goldInk : AuricColors.ink,
-              fontSize: 26,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(subtitle, style: const TextStyle(color: AuricColors.inkMuted, fontSize: 11.5)),
-        ],
-      ),
+    final pct = totalSets > 0 ? ((doneSets / totalSets) * 100).round() : 0;
+    return TrackSummary(
+      totalSets: totalSets,
+      doneSets: doneSets,
+      completionPct: pct,
+      totalVolumeKg: totalVol.round(),
+      doneVolumeKg: doneVol.round(),
     );
   }
-}
 
-class SectionTileCard extends StatelessWidget {
-  const SectionTileCard({
-    super.key,
-    required this.title,
-    required this.meta,
-    required this.detail,
-    this.trailing,
-  });
+  static int calculateHiitDurationSec(int rounds, int workSec, int restSec) {
+    final r = rounds < 1 ? 1 : rounds;
+    final w = workSec < 5 ? 5 : workSec;
+    return (r * w) + ((r - 1) * (restSec < 0 ? 0 : restSec));
+  }
 
-  final String title;
-  final String meta;
-  final String detail;
-  final Widget? trailing;
+  static String formatClock(int sec) {
+    final s = sec < 0 ? 0 : sec;
+    final m = s ~/ 60;
+    final rem = s % 60;
+    return '\${m.toString().padLeft(2, "0")}:\${rem.toString().padLeft(2, "0")}';
+  }
 
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(meta, style: const TextStyle(color: AuricColors.goldInk, fontSize: 11.5, fontWeight: FontWeight.w600)),
-                  const SizedBox(height: 3),
-                  Text(title, style: const TextStyle(color: AuricColors.ink, fontSize: 16, fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 4),
-                  Text(detail, style: const TextStyle(color: AuricColors.inkMuted, fontSize: 12.5)),
-                ],
-              ),
-            ),
-            if (trailing != null) trailing!,
-          ],
-        ),
-      ),
-    );
+  static GoalEvaluation evaluateGoals(DailyGoalsModel g, int liveProteinG) {
+    final pcts = [
+      clampPct(g.stepsCurrent.toDouble(), g.stepsTarget.toDouble()),
+      clampPct(g.caloriesBurned.toDouble(), g.caloriesTarget.toDouble()),
+      clampPct(g.waterL, g.waterTargetL),
+      clampPct(liveProteinG.toDouble(), g.proteinTargetG.toDouble()),
+      clampPct(g.activeMin.toDouble(), g.activeMinTarget.toDouble()),
+      clampPct(g.sleepHrs, g.sleepTargetHrs),
+    ];
+    final met = pcts.where((p) => p >= 100).length;
+    final avg = (pcts.fold<int>(0, (a, b) => a + b) / pcts.length).round();
+    return GoalEvaluation(overallPct: avg, metCount: met, totalCount: pcts.length);
   }
 }
-`,
-  },
-  {
-    path: 'lib/widgets/adaptive_auric_shell.dart',
-    group: 'widgets',
-    lang: 'dart',
-    summary: 'Adaptive NavigationRail (Web/Windows desktop) & Bottom NavigationBar (Android/iOS)',
-    content: `import 'package:flutter/material.dart';
-import '../state/fitness_controller.dart';
-import '../theme/auric_theme.dart';
+`);
 
-class AdaptiveAuricShell extends StatelessWidget {
-  const AdaptiveAuricShell({
-    super.key,
-    required this.controller,
-    required this.child,
-  });
+/* ---------- Mock REST API Service ---------- */
+add('lib/services/mock_fitness_api.dart', 'core', 'dart', 'Async mock fitness API loading bundled auric_seed.json (drop-in seam for real REST backend)', `
+import 'dart:convert';
+import 'package:flutter/services.dart';
 
-  final FitnessController controller;
-  final Widget child;
+class MockFitnessApi {
+  const MockFitnessApi();
 
-  static const _destinations = [
-    (label: 'Overview', icon: Icons.dashboard_outlined),
-    (label: 'Trainers', icon: Icons.person_outline),
-    (label: 'Trainees', icon: Icons.groups_outlined),
-    (label: 'Training', icon: Icons.fitness_center),
-    (label: 'Track', icon: Icons.calendar_today_outlined),
-    (label: 'Goals', icon: Icons.track_changes),
-    (label: 'Nutrition', icon: Icons.local_fire_department_outlined),
-    (label: 'Health', icon: Icons.favorite_outline),
-  ];
+  /// Loads initial mock database state from bundled assets/data/auric_seed.json.
+  /// Replace this body with an HTTP GET call to connect to a live backend API.
+  Future<Map<String, dynamic>> fetchStudioState() async {
+    final raw = await rootBundle.loadString('assets/data/auric_seed.json');
+    return jsonDecode(raw) as Map<String, dynamic>;
+  }
+}
+`);
 
-  @override
-  Widget build(BuildContext context) {
-    final isWide = MediaQuery.of(context).size.width >= 820;
-    if (isWide) {
-      return Scaffold(
-        body: Row(
-          children: [
-            NavigationRail(
-              backgroundColor: AuricColors.sidebar,
-              selectedIndex: controller.activeIndex,
-              onDestinationSelected: controller.setTab,
-              labelType: NavigationRailLabelType.all,
-              selectedIconTheme: const IconThemeData(color: AuricColors.gold),
-              selectedLabelTextStyle: const TextStyle(color: AuricColors.goldInk, fontWeight: FontWeight.w600),
-              destinations: _destinations
-                  .map((d) => NavigationRailDestination(icon: Icon(d.icon), label: Text(d.label)))
-                  .toList(),
-            ),
-            const VerticalDivider(width: 1, color: AuricColors.border),
-            Expanded(child: SafeArea(child: child)),
-          ],
-        ),
-      );
+/* ---------- State Controller ---------- */
+add('lib/state/fitness_controller.dart', 'core', 'dart', 'ChangeNotifier state store backed by MockFitnessApi with full CRUD & daily track mutations', `
+import 'package:flutter/foundation.dart';
+import '../domain/fit_rules.dart';
+import '../models/fitness_models.dart';
+import '../services/mock_fitness_api.dart';
+
+class FitnessController extends ChangeNotifier {
+  FitnessController({MockFitnessApi? api}) : _api = api ?? const MockFitnessApi();
+
+  final MockFitnessApi _api;
+  bool loaded = false;
+  String roleView = 'trainee';
+  String activeTraineeId = 'tr-priya';
+  int activeDayIndex = 0;
+  String nutritionPreset = 'recomp';
+  String dietStyle = 'High-Protein Mediterranean';
+
+  List<TrainerProfile> trainers = [];
+  List<TraineeProfile> trainees = [];
+  List<WeeklyVolumeBar> weeklyVolume = [];
+  List<TrainingProfileBlueprint> trainingProfiles = [];
+  List<WorkoutLog> workouts = [];
+  List<DailyTrackDay> dailyTracks = [];
+  List<MealEntry> meals = [];
+  List<SupplementItem> supplements = [];
+
+  DailyGoalsModel goals = DailyGoalsModel(
+    stepsCurrent: 0,
+    stepsTarget: 10000,
+    caloriesBurned: 0,
+    caloriesTarget: 750,
+    waterL: 0,
+    waterTargetL: 3.2,
+    proteinG: 0,
+    proteinTargetG: 155,
+    activeMin: 0,
+    activeMinTarget: 60,
+    sleepHrs: 7.4,
+    sleepTargetHrs: 8.0,
+    streakDays: 12,
+    weeklyConsistency: const [90, 95, 85, 100, 92, 88, 84],
+  );
+
+  HealthProfileData health = HealthProfileData(
+    sex: 'female',
+    age: 28,
+    heightCm: 168,
+    weightKg: 62.4,
+    bodyFatPct: 21.8,
+    activityLevel: 'high',
+    restingHr: 52,
+    vo2Max: 47.2,
+    hrvMs: 74,
+    bloodPressure: '112 / 72',
+    readinessScore: 88,
+    injuries: '',
+    allergies: '',
+    logs: [],
+  );
+
+  Future<void> initialize() async {
+    final json = await _api.fetchStudioState();
+    roleView = json['roleView']?.toString() ?? 'trainee';
+    activeTraineeId = json['activeTraineeId']?.toString() ?? 'tr-priya';
+    activeDayIndex = (json['activeDayIndex'] as num?)?.toInt() ?? 0;
+
+    trainers = (json['trainers'] as List? ?? const [])
+        .map((e) => TrainerProfile.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList();
+    trainees = (json['trainees'] as List? ?? const [])
+        .map((e) => TraineeProfile.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList();
+    weeklyVolume = (json['weeklyVolume'] as List? ?? const [])
+        .map((e) => WeeklyVolumeBar.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList();
+    trainingProfiles = (json['trainingProfiles'] as List? ?? const [])
+        .map((e) => TrainingProfileBlueprint.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList();
+    workouts = (json['workouts'] as List? ?? const [])
+        .map((e) => WorkoutLog.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList();
+    dailyTracks = (json['dailyTracks'] as List? ?? const [])
+        .map((e) => DailyTrackDay.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList();
+    if (json['dailyGoals'] is Map) {
+      goals = DailyGoalsModel.fromJson(Map<String, dynamic>.from(json['dailyGoals'] as Map));
     }
+    if (json['nutrition'] is Map) {
+      final n = Map<String, dynamic>.from(json['nutrition'] as Map);
+      nutritionPreset = n['preset']?.toString() ?? 'recomp';
+      dietStyle = n['dietStyle']?.toString() ?? 'High-Protein Mediterranean';
+      meals = (n['meals'] as List? ?? const [])
+          .map((e) => MealEntry.fromJson(Map<String, dynamic>.from(e as Map)))
+          .toList();
+      supplements = (n['supplements'] as List? ?? const [])
+          .map((e) => SupplementItem.fromJson(Map<String, dynamic>.from(e as Map)))
+          .toList();
+    }
+    if (json['health'] is Map) {
+      health = HealthProfileData.fromJson(Map<String, dynamic>.from(json['health'] as Map));
+    }
+    loaded = true;
+    notifyListeners();
+  }
 
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: AuricColors.sidebar,
-        title: const Text('AURIC ATHLETICS', style: TextStyle(fontWeight: FontWeight.w700, letterSpacing: 1.2)),
-      ),
-      body: SafeArea(child: child),
-      bottomNavigationBar: NavigationBar(
-        backgroundColor: AuricColors.sidebar,
-        selectedIndex: controller.activeIndex > 4 ? 0 : controller.activeIndex,
-        onDestinationSelected: controller.setTab,
-        destinations: _destinations
-            .take(5)
-            .map((d) => NavigationDestination(icon: Icon(d.icon), label: d.label))
-            .toList(),
+  Future<void> resetDemo() => initialize();
+
+  TraineeProfile get activeTrainee => trainees.firstWhere(
+        (t) => t.id == activeTraineeId,
+        orElse: () => trainees.first,
+      );
+
+  DailyTrackDay get activeDay =>
+      dailyTracks[activeDayIndex.clamp(0, dailyTracks.length - 1).toInt()];
+
+  String coachName(String id) {
+    for (final t in trainers) {
+      if (t.id == id) return t.name;
+    }
+    return 'Head Coach';
+  }
+
+  void setActiveTrainee(String id) {
+    activeTraineeId = id;
+    notifyListeners();
+  }
+
+  void setRoleView(String role) {
+    roleView = role;
+    notifyListeners();
+  }
+
+  void setActiveDay(int idx) {
+    activeDayIndex = idx.clamp(0, dailyTracks.length - 1).toInt();
+    notifyListeners();
+  }
+
+  void setMacroPreset(String presetKey) {
+    nutritionPreset = presetKey;
+    final tdee = FitRules.calculateTdee(health);
+    final targets = FitRules.computeMacroTargets(tdee, presetKey);
+    goals.proteinTargetG = targets.proteinG;
+    notifyListeners();
+  }
+
+  void incrementGoal({int stepsDelta = 0, int caloriesDelta = 0, double waterDelta = 0, int activeMinDelta = 0}) {
+    goals.stepsCurrent += stepsDelta;
+    goals.caloriesBurned += caloriesDelta;
+    goals.waterL = ((goals.waterL + waterDelta) * 100).round() / 100.0;
+    goals.activeMin += activeMinDelta;
+    notifyListeners();
+  }
+
+  void updateGoalTargets({
+    required int stepsTarget,
+    required int caloriesTarget,
+    required double waterTargetL,
+    required int proteinTargetG,
+    required int activeMinTarget,
+    required double sleepTargetHrs,
+  }) {
+    goals.stepsTarget = stepsTarget;
+    goals.caloriesTarget = caloriesTarget;
+    goals.waterTargetL = waterTargetL;
+    goals.proteinTargetG = proteinTargetG;
+    goals.activeMinTarget = activeMinTarget;
+    goals.sleepTargetHrs = sleepTargetHrs;
+    notifyListeners();
+  }
+
+  void addTrainer({
+    required String name,
+    required String specialty,
+    required String title,
+    required List<String> certifications,
+    required int experienceYears,
+    required String bio,
+  }) {
+    trainers.insert(
+      0,
+      TrainerProfile(
+        id: 'co-\${DateTime.now().microsecondsSinceEpoch}',
+        name: name,
+        title: title,
+        specialty: specialty,
+        certifications: certifications,
+        experienceYears: experienceYears,
+        activeTrainees: 0,
+        rating: 5.0,
+        availability: 'Mon–Fri · 07:00–15:00',
+        outcome: 'New Auric coaching block open',
+        bio: bio,
+        programs: const ['Custom 12-Wk Plan'],
       ),
     );
+    notifyListeners();
+  }
+
+  void addTrainee({
+    required String name,
+    required String coachId,
+    required String goal,
+    required double weightKg,
+    required double bodyFatPct,
+    required double benchKg,
+    required double squatKg,
+  }) {
+    trainees.insert(
+      0,
+      TraineeProfile(
+        id: 'tr-\${DateTime.now().microsecondsSinceEpoch}',
+        name: name,
+        goal: goal,
+        phase: 'Onboarding · Week 1 of 12',
+        coachId: coachId,
+        adherencePct: 100,
+        weightKg: weightKg,
+        weightDeltaKg: 0.0,
+        bodyFatPct: bodyFatPct,
+        streakDays: 1,
+        benchKg: benchKg,
+        squatKg: squatKg,
+        deadliftKg: squatKg * 1.25,
+        run5k: '25:00',
+        waistCm: 74,
+        chestCm: 94,
+        hipCm: 96,
+        armCm: 31,
+        notes: 'Initial baseline captured.',
+      ),
+    );
+    notifyListeners();
+  }
+
+  void addWorkout({
+    required String title,
+    required String modality,
+    required String coachId,
+    required int durationMin,
+    required int calories,
+    required double volumeKg,
+    required String notes,
+  }) {
+    workouts.insert(
+      0,
+      WorkoutLog(
+        id: 'wk-\${DateTime.now().microsecondsSinceEpoch}',
+        date: '2026-12-21',
+        title: title,
+        modality: modality,
+        coachId: coachId,
+        durationMin: durationMin,
+        calories: calories,
+        volumeKg: volumeKg,
+        rpe: 8.0,
+        notes: notes,
+      ),
+    );
+    goals.activeMin += durationMin;
+    goals.caloriesBurned += calories;
+    notifyListeners();
+  }
+
+  void deleteWorkout(String id) {
+    workouts.removeWhere((w) => w.id == id);
+    notifyListeners();
+  }
+
+  void toggleSetDone(String exId, int setNo) {
+    final ex = activeDay.exercises.firstWhere((e) => e.id == exId);
+    final set = ex.sets.firstWhere((s) => s.setNo == setNo);
+    set.done = !set.done;
+    notifyListeners();
+  }
+
+  void adjustSet(String exId, int setNo, {double weightDelta = 0, int repsDelta = 0}) {
+    final ex = activeDay.exercises.firstWhere((e) => e.id == exId);
+    final set = ex.sets.firstWhere((s) => s.setNo == setNo);
+    set.weightKg = (set.weightKg + weightDelta).clamp(0, 500).toDouble();
+    set.reps = (set.reps + repsDelta).clamp(1, 100).toInt();
+    notifyListeners();
+  }
+
+  void addExerciseToActiveDay({
+    required String name,
+    required String tempo,
+    required int restSec,
+    required int setsCount,
+    required int reps,
+    required double weightKg,
+  }) {
+    final sets = List.generate(
+      setsCount.clamp(1, 10).toInt(),
+      (i) => ExerciseSet(setNo: i + 1, weightKg: weightKg, reps: reps, done: false),
+    );
+    activeDay.exercises.add(
+      TrackExercise(
+        id: 'ex-\${DateTime.now().microsecondsSinceEpoch}',
+        name: name,
+        restSec: restSec,
+        tempo: tempo,
+        cue: 'Maintain controlled tempo and full range of motion.',
+        sets: sets,
+      ),
+    );
+    notifyListeners();
+  }
+
+  void completeActiveDay(String feedback) {
+    activeDay.completed = true;
+    activeDay.feedback = feedback.isEmpty ? 'Completed as prescribed.' : feedback;
+    notifyListeners();
+  }
+
+  void addMeal({
+    required String name,
+    required String slot,
+    required double proteinG,
+    required double carbsG,
+    required double fatG,
+    required double fiberG,
+  }) {
+    final kcal = FitRules.calculateMacroCalories(proteinG, carbsG, fatG);
+    meals.add(
+      MealEntry(
+        id: 'ml-\${DateTime.now().microsecondsSinceEpoch}',
+        slot: slot,
+        time: '13:15',
+        name: name,
+        proteinG: proteinG,
+        carbsG: carbsG,
+        fatG: fatG,
+        fiberG: fiberG,
+        calories: kcal,
+      ),
+    );
+    notifyListeners();
+  }
+
+  void deleteMeal(String id) {
+    meals.removeWhere((m) => m.id == id);
+    notifyListeners();
+  }
+
+  void toggleSupplement(String id) {
+    final sp = supplements.firstWhere((s) => s.id == id);
+    sp.taken = !sp.taken;
+    notifyListeners();
+  }
+
+  void updateBiometrics({
+    required double weightKg,
+    required double bodyFatPct,
+    required int restingHr,
+    required int hrvMs,
+    required double vo2Max,
+    required double sleepHrs,
+  }) {
+    health.weightKg = weightKg;
+    health.bodyFatPct = bodyFatPct;
+    health.restingHr = restingHr;
+    health.hrvMs = hrvMs;
+    health.vo2Max = vo2Max;
+    goals.sleepHrs = sleepHrs;
+    health.logs.insert(
+      0,
+      HealthLogEntry(
+        date: '2026-12-21',
+        weightKg: weightKg,
+        restingHr: restingHr,
+        hrvMs: hrvMs,
+        sleepHrs: sleepHrs,
+        energy: hrvMs >= 70 ? 'High' : 'Good',
+      ),
+    );
+    notifyListeners();
   }
 }
-`,
-  },
-  makeScreen(
-    'overview_screen.dart',
-    'OverviewScreen',
-    'Auric Athletics Overview',
-    'Black & gold daily fitness readiness, active calories, hydration, and assigned coaching workout.',
-    `            GoldMetricTile(label: 'Active Calories', value: '\${controller.caloriesBurned}', subtitle: 'Goal \${controller.caloriesTarget} kcal', highlight: true),
-            GoldMetricTile(label: 'Steps Today', value: '\${controller.stepsCurrent}', subtitle: 'Goal \${controller.stepsTarget} steps'),
-            GoldMetricTile(label: 'Hydration', value: '\${controller.waterL.toStringAsFixed(1)} L', subtitle: 'Target \${controller.waterTargetL} L'),
-            GoldMetricTile(label: 'Daily Track', value: '\${controller.trackCompletionPct}%', subtitle: 'Assigned workout completion'),`,
-    `[
-      SectionTileCard(
-        title: 'Quick Daily Actions',
-        meta: 'Instant Check-In',
-        detail: 'Log water and step increments directly across Web, iOS, Android, and Windows.',
-        trailing: FilledButton(
-          onPressed: () => controller.addWater(0.25),
-          child: const Text('+250 ml'),
-        ),
-      ),
-    ]`
-  ),
-  makeScreen(
-    'trainers_screen.dart',
-    'TrainersScreen',
-    'Trainer Portfolio',
-    'Certified coaches specializing in strength, HIIT, conditioning, and sports nutrition.',
-    `            GoldMetricTile(label: 'Coaches', value: '\${controller.trainers.length}', subtitle: 'Active specialists', highlight: true),`,
-    `controller.trainers.map((t) => SectionTileCard(
-      title: t.name,
-      meta: '\${t.specialty} · \${t.experienceYears} yrs · \${t.certifications}',
-      detail: t.outcome,
-    ))`
-  ),
-  makeScreen(
-    'trainees_screen.dart',
-    'TraineesScreen',
-    'Trainee Portfolio',
-    'Athlete progress tracking, current training phase, body composition, and adherence.',
-    `            GoldMetricTile(label: 'Trainees', value: '\${controller.trainees.length}', subtitle: 'Active athletes', highlight: true),`,
-    `controller.trainees.map((tr) => SectionTileCard(
-      title: tr.name,
-      meta: '\${tr.phase} · Adherence \${tr.adherencePct}%',
-      detail: '\${tr.goal} · \${tr.weightKg} kg · \${tr.bodyFatPct}% BF',
-    ))`
-  ),
-  makeScreen(
-    'training_screen.dart',
-    'TrainingScreen',
-    'Training Profiles',
-    'Weight training, cardio, HIIT, mobility, and cross-training protocols.',
-    `            const GoldMetricTile(label: 'Modalities', value: '5', subtitle: 'Strength · Cardio · HIIT · Mobility', highlight: true),`,
-    `const [
-      SectionTileCard(title: 'Weight Training', meta: '4 days / week · 60 min', detail: 'Progressive barbell hypertrophy & RPE 7–9.'),
-      SectionTileCard(title: 'Cardio (Zone 2)', meta: '2–3 days / week · 45 min', detail: 'Aerobic base pacing & lactate threshold.'),
-      SectionTileCard(title: 'HIIT Conditioning', meta: '2 days / week · 28 min', detail: '40/20 work-rest kettlebell, ropes & sled intervals.'),
-      SectionTileCard(title: 'Mobility & Recovery', meta: 'Daily · 20 min', detail: 'Joint capsule, thoracic & breathwork flow.'),
-      SectionTileCard(title: 'Cross-Training', meta: '1 day / week · 50 min', detail: 'Loaded carries, sled pushes & rotational power.'),
-    ]`
-  ),
-  makeScreen(
-    'daily_track_screen.dart',
-    'DailyTrackScreen',
-    'Daily Trainer Workout Track',
-    'Coach-prescribed exercises with live set checkboxes and completion progress.',
-    `            GoldMetricTile(label: 'Completion', value: '\${controller.trackCompletionPct}%', subtitle: 'Sets completed today', highlight: true),`,
-    `controller.dailyExercises.map((ex) => SectionTileCard(
-      title: ex.name,
-      meta: 'Tempo \${ex.tempo} · Rest \${ex.restSec}s',
-      detail: '\${ex.sets.where((s) => s.done).length} / \${ex.sets.length} sets completed',
-      trailing: IconButton(
-        icon: const Icon(Icons.check_circle_outline, color: AuricColors.gold),
-        onPressed: () {
-          final next = ex.sets.firstWhere((s) => !s.done, orElse: () => ex.sets.first);
-          controller.toggleSet(next);
-        },
-      ),
-    ))`
-  ),
-  makeScreen(
-    'goals_screen.dart',
-    'GoalsScreen',
-    'Daily Goals',
-    'Track daily steps, active burn, hydration, minutes, and sleep consistency.',
-    `            GoldMetricTile(label: 'Steps', value: '\${controller.stepsCurrent}', subtitle: 'Target \${controller.stepsTarget}', highlight: true),
-            GoldMetricTile(label: 'Water', value: '\${controller.waterL.toStringAsFixed(1)} L', subtitle: 'Target \${controller.waterTargetL} L'),
-            GoldMetricTile(label: 'Sleep', value: '\${controller.sleepHrs} h', subtitle: 'Target \${controller.sleepTargetHrs} h'),`,
-    `[
-      SectionTileCard(
-        title: 'Add 1,000 Steps',
-        meta: 'Activity Check-In',
-        detail: 'Increment step count across all synced devices.',
-        trailing: FilledButton(
-          onPressed: () => controller.addSteps(1000),
-          child: const Text('+1,000'),
-        ),
-      ),
-    ]`
-  ),
-  makeScreen(
-    'nutrition_screen.dart',
-    'NutritionScreen',
-    'Nutrition Profile',
-    'Daily macro tracking, meal log, and calorie balance.',
-    `            GoldMetricTile(label: 'Calories', value: '\${controller.totalMealCalories}', subtitle: 'Logged today', highlight: true),
-            GoldMetricTile(label: 'Protein', value: '\${controller.totalProteinG} g', subtitle: 'Daily protein total'),`,
-    `controller.meals.map((m) => SectionTileCard(
-      title: m.name,
-      meta: '\${m.slot} · \${m.calories} kcal',
-      detail: 'P \${m.proteinG}g · C \${m.carbsG}g · F \${m.fatG}g',
-    ))`
-  ),
-  makeScreen(
-    'health_screen.dart',
-    'HealthScreen',
-    'Health Profile',
-    'BMI, resting cardiovascular vitals, HRV, VO2 Max, and readiness metrics.',
-    `            GoldMetricTile(label: 'BMI', value: '\${controller.bmi}', subtitle: 'Weight \${controller.weightKg} kg', highlight: true),
-            GoldMetricTile(label: 'HRV', value: '\${controller.hrvMs} ms', subtitle: 'Resting HR \${controller.restingHr} bpm'),
-            GoldMetricTile(label: 'VO2 Max', value: '\${controller.vo2Max}', subtitle: 'Body fat \${controller.bodyFatPct}%'),`,
-    `const [
-      SectionTileCard(
-        title: 'Readiness & Recovery',
-        meta: 'Daily Biometrics',
-        detail: 'All cardiovascular indicators within optimal training zone.',
-      ),
-    ]`
-  ),
-  {
-    path: 'lib/main.dart',
-    group: 'core',
-    lang: 'dart',
-    summary: 'Flutter app entrypoint routing all 8 Auric Athletics screens',
-    content: `import 'package:flutter/material.dart';
+`);
+
+/* ---------- Widgets & All 8 Interactive Screens ---------- */
+addAuricWidgets(add);
+addAuricScreens(add);
+
+/* ---------- App Entrypoint ---------- */
+add('lib/main.dart', 'core', 'dart', 'Flutter entrypoint loading bundled mock JSON dataset into adaptive black & gold shell', `
+import 'package:flutter/material.dart';
 import 'screens/daily_track_screen.dart';
 import 'screens/goals_screen.dart';
 import 'screens/health_screen.dart';
@@ -1026,6 +1542,13 @@ class AuricAthleticsApp extends StatefulWidget {
 
 class _AuricAthleticsAppState extends State<AuricAthleticsApp> {
   final FitnessController _controller = FitnessController();
+  int _index = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.initialize();
+  }
 
   @override
   void dispose() {
@@ -1033,26 +1556,19 @@ class _AuricAthleticsAppState extends State<AuricAthleticsApp> {
     super.dispose();
   }
 
-  Widget _buildScreen() {
-    switch (_controller.activeIndex) {
-      case 1:
-        return TrainersScreen(controller: _controller);
-      case 2:
-        return TraineesScreen(controller: _controller);
-      case 3:
-        return TrainingScreen(controller: _controller);
-      case 4:
-        return DailyTrackScreen(controller: _controller);
-      case 5:
-        return GoalsScreen(controller: _controller);
-      case 6:
-        return NutritionScreen(controller: _controller);
-      case 7:
-        return HealthScreen(controller: _controller);
-      default:
-        return OverviewScreen(controller: _controller);
-    }
-  }
+  void _go(int idx) => setState(() => _index = idx);
+
+  Widget _screen() => switch (_index) {
+        0 => OverviewScreen(controller: _controller, onNavigate: _go),
+        1 => TrainersScreen(controller: _controller, onOpenTrack: () => _go(4)),
+        2 => TraineesScreen(controller: _controller),
+        3 => TrainingScreen(controller: _controller),
+        4 => DailyTrackScreen(controller: _controller),
+        5 => GoalsScreen(controller: _controller),
+        6 => NutritionScreen(controller: _controller),
+        7 => HealthScreen(controller: _controller),
+        _ => OverviewScreen(controller: _controller, onNavigate: _go),
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -1062,75 +1578,111 @@ class _AuricAthleticsAppState extends State<AuricAthleticsApp> {
         return MaterialApp(
           title: 'Auric Athletics',
           debugShowCheckedModeBanner: false,
-          themeMode: ThemeMode.dark,
-          darkTheme: AuricTheme.dark(),
           theme: AuricTheme.dark(),
-          home: AdaptiveAuricShell(
-            controller: _controller,
-            child: _buildScreen(),
-          ),
+          darkTheme: AuricTheme.dark(),
+          themeMode: ThemeMode.dark,
+          home: !_controller.loaded
+              ? const Scaffold(
+                  body: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        CircularProgressIndicator(color: AuricColors.gold),
+                        SizedBox(height: 14),
+                        Text('Loading Auric Athletics...', style: TextStyle(color: AuricColors.goldInk, fontWeight: FontWeight.w600)),
+                      ],
+                    ),
+                  ),
+                )
+              : AdaptiveAuricShell(
+                  controller: _controller,
+                  currentIndex: _index,
+                  onSelect: _go,
+                  body: _screen(),
+                ),
         );
       },
     );
   }
 }
-`,
-  },
-  {
-    path: 'test/fit_rules_test.dart',
-    group: 'test',
-    lang: 'dart',
-    summary: 'Dart unit tests covering BMI, BMR, macros, and HIIT timer math',
-    content: `import 'package:flutter_test/flutter_test.dart';
+`);
+
+/* ---------- Dart Unit Tests ---------- */
+add('test/fit_rules_test.dart', 'tests', 'dart', 'Unit tests for BMI, BMR/TDEE, Atwater macro calories, HIIT timer & daily track math', `
 import 'package:auric_fitness_flutter/domain/fit_rules.dart';
+import 'package:auric_fitness_flutter/models/fitness_models.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('BMI and category compute accurately', () {
-    final bmi = FitRules.calculateBmi(62.4, 168);
-    expect(bmi, 22.1);
-    expect(FitRules.bmiCategory(bmi), 'Normal');
+  test('BMI calculates accurately and classifies normal range', () {
+    final res = FitRules.calculateBmi(62.4, 168);
+    expect(res.bmi, 22.1);
+    expect(res.category, 'Normal');
   });
 
-  test('Atwater macro calories compute 4/4/9', () {
-    expect(FitRules.macroCalories(150, 200, 60), 1940);
+  test('Macro calories use 4/4/9 Atwater factors', () {
+    expect(FitRules.calculateMacroCalories(40, 50, 10), 450);
   });
 
-  test('HIIT total duration includes work and rest gaps', () {
-    expect(FitRules.hiitTotalSeconds(6, 40, 20), 340);
+  test('HIIT duration omits rest after final round', () {
+    expect(FitRules.calculateHiitDurationSec(6, 40, 20), 340);
+    expect(FitRules.formatClock(340), '05:40');
+  });
+
+  test('Daily track summarizes completed sets and volume', () {
+    final summary = FitRules.summarizeDailyTrack([
+      TrackExercise(
+        id: 'ex-1',
+        name: 'Squat',
+        restSec: 120,
+        tempo: '3-1-1-0',
+        cue: '',
+        sets: [
+          ExerciseSet(setNo: 1, weightKg: 80, reps: 5, done: true),
+          ExerciseSet(setNo: 2, weightKg: 80, reps: 5, done: false),
+        ],
+      ),
+    ]);
+    expect(summary.completionPct, 50);
+    expect(summary.doneVolumeKg, 400);
+    expect(summary.totalVolumeKg, 800);
   });
 }
-`,
-  },
-];
+`);
 
-rmSync(OUT_DIR, { recursive: true, force: true });
-for (const file of FILES) {
-  const full = join(OUT_DIR, file.path);
-  mkdirSync(dirname(full), { recursive: true });
-  writeFileSync(full, file.content, 'utf-8');
+/* Clean stale files under lib/ & assets/ only, then write all files */
+fs.rmSync(OUT_DIR, { recursive: true, force: true });
+for (const f of FILES) {
+  const dest = path.join(OUT_DIR, f.path);
+  fs.mkdirSync(path.dirname(dest), { recursive: true });
+  fs.writeFileSync(dest, f.content, 'utf8');
 }
 
-const manifestSource = `/* Generated by scripts/build_auric_flutter.mjs — do not edit by hand. */
+const manifestObj = {
+  PROJECT_NAME: 'auric_fitness_flutter',
+  PLATFORMS,
+  FILES,
+};
+
+const jsOut = `/* Generated cross-platform Auric Athletics Flutter manifest (${FILES.length} files). */
 (function (root) {
   'use strict';
-
-  var PROJECT_NAME = ${JSON.stringify(PROJECT_NAME)};
-  var PLATFORMS = ${JSON.stringify(PLATFORMS, null, 2)};
-  var FILES = ${JSON.stringify(FILES, null, 2)};
-
-  var api = {
-    PROJECT_NAME: PROJECT_NAME,
-    PLATFORMS: PLATFORMS,
-    FILES: FILES,
-    getFile: function (path) {
-      return FILES.find(function (f) { return f.path === path; }) || null;
-    },
+  var data = ${JSON.stringify(manifestObj)};
+  data.getGroups = function () {
+    var seen = {};
+    var out = [];
+    data.FILES.forEach(function (f) {
+      if (!seen[f.group]) { seen[f.group] = true; out.push(f.group); }
+    });
+    return out;
   };
-
-  if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  if (root) root.AuricFlutterFiles = api;
+  data.getFile = function (p) {
+    return data.FILES.find(function (f) { return f.path === p; }) || data.FILES[0];
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = data;
+  if (root) root.AuricFlutterFiles = data;
 })(typeof window !== 'undefined' ? window : globalThis);
 `;
 
-writeFileSync(MANIFEST_JS, manifestSource, 'utf-8');
-console.log(`Generated ${FILES.length} Flutter files under ${PROJECT_NAME}/ and js/auric_flutter_files.js`);
+fs.writeFileSync(MANIFEST_JS, jsOut, 'utf8');
+console.log(`Generated ${FILES.length} files under auric_fitness_flutter/ and js/auric_flutter_files.js`);

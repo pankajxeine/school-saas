@@ -58,10 +58,13 @@ test('auric_fitness_flutter manifest includes Web, Android, iOS, and Windows run
     'lib/theme/auric_theme.dart',
     'lib/models/fitness_models.dart',
     'lib/domain/fit_rules.dart',
+    'lib/services/mock_fitness_api.dart',
     'lib/state/fitness_controller.dart',
     'lib/widgets/gold_widgets.dart',
+    'lib/widgets/auric_dialogs.dart',
     'lib/widgets/adaptive_auric_shell.dart',
     'lib/main.dart',
+    'assets/data/auric_seed.json',
     'test/fit_rules_test.dart',
   ];
 
@@ -98,6 +101,84 @@ test('all 8 Auric Flutter screens exist, match disk, and use Flutter 3.27+ safe 
   const theme = project.FILES.find((f) => f.path === 'lib/theme/auric_theme.dart');
   assert.ok(theme);
   assert.equal((theme.content.match(/\bCardThemeData\(/g) || []).length, 2);
+  assert.equal((theme.content.match(/\bDialogThemeData\(/g) || []).length, 2);
+  assert.equal((theme.content.match(/\bTabBarThemeData\(/g) || []).length, 2);
+
+  const pubspec = project.FILES.find((f) => f.path === 'pubspec.yaml');
+  assert.ok(pubspec);
+  assert.match(pubspec.content, /assets\/data\//);
+
+  const seedFile = project.FILES.find((f) => f.path === 'assets/data/auric_seed.json');
+  assert.ok(seedFile);
+  const seed = JSON.parse(seedFile.content);
+  assert.equal(seed.trainers.length, 3);
+  assert.equal(seed.trainees.length, 4);
+  assert.equal(seed.trainingProfiles.length, 5);
+  assert.equal(seed.workouts.length, 6);
+  assert.equal(seed.dailyTracks.length, 7);
+  assert.equal(seed.nutrition.meals.length, 4);
+  assert.equal(seed.nutrition.supplements.length, 5);
+  assert.equal(seed.health.logs.length, 4);
+
+  // Cross-file Dart symbol-to-import check across all lib/**/*.dart files
+  const libFiles = project.FILES.filter((f) => f.path.startsWith('lib/') && f.path.endsWith('.dart'));
+  const declsByPath = new Map<string, Set<string>>();
+  const allDecls = new Map<string, string[]>();
+  for (const f of libFiles) {
+    const stripped = f.content.replace(/\/\/[^\n]*/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
+    const set = new Set<string>();
+    const re = /^\s*(?:abstract\s+|base\s+|sealed\s+|final\s+|interface\s+)?(?:class|enum|mixin|typedef|extension)\s+([A-Z]\w*)\b/gm;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(stripped))) {
+      if (m[1].startsWith('_')) continue;
+      set.add(m[1]);
+      allDecls.set(m[1], [...(allDecls.get(m[1]) || []), f.path]);
+    }
+    declsByPath.set(f.path, set);
+  }
+
+  for (const f of libFiles) {
+    const importedSymbols = new Set<string>();
+    const impRe = /^\s*import\s+'([^']+)'/gm;
+    let im: RegExpExecArray | null;
+    while ((im = impRe.exec(f.content))) {
+      const spec = im[1];
+      if (spec.startsWith('dart:')) continue;
+      if (spec.startsWith('package:')) {
+        if (spec.startsWith('package:auric_fitness_flutter/')) {
+          const target = `lib/${spec.slice('package:auric_fitness_flutter/'.length)}`;
+          assert.ok(declsByPath.has(target), `${f.path} imports missing ${spec}`);
+          for (const s of declsByPath.get(target)!) importedSymbols.add(s);
+        }
+        continue;
+      }
+      const dir = f.path.slice(0, f.path.lastIndexOf('/'));
+      const parts = `${dir}/${spec}`.split('/');
+      const norm: string[] = [];
+      for (const p of parts) {
+        if (p === '.' || p === '') continue;
+        if (p === '..') norm.pop();
+        else norm.push(p);
+      }
+      const target = norm.join('/');
+      assert.ok(declsByPath.has(target), `${f.path} imports missing ${spec} -> ${target}`);
+      for (const s of declsByPath.get(target)!) importedSymbols.add(s);
+    }
+
+    const stripped = f.content
+      .replace(/\/\/[^\n]*/g, '')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/'(?:\\.|[^'\\])*'/g, "''")
+      .replace(/"(?:\\.|[^"\\])*"/g, '""');
+    const own = declsByPath.get(f.path)!;
+    for (const [sym, files] of allDecls.entries()) {
+      if (own.has(sym) || importedSymbols.has(sym)) continue;
+      assert.ok(
+        !new RegExp(`\\b${sym}\\b`).test(stripped),
+        `${f.path} references ${sym} (declared in ${files.join(', ')}) without importing it`
+      );
+    }
+  }
 });
 
 test('auric_fitness_flutter builds a valid PKZip archive matching all entries', () => {
