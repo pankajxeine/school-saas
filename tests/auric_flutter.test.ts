@@ -107,6 +107,32 @@ test('all 8 Auric Flutter screens exist, match disk, and use Flutter 3.27+ safe 
     assert.equal(depth, 0, `Unclosed brace in ${f.path}`);
     assert.doesNotMatch(f.content, /\b(CardTheme|DialogTheme|TabBarTheme)\s*\(/, `Deprecated theme class in ${f.path}`);
     assert.doesNotMatch(f.content, /\\\$\{/, `Unexpected escaped interpolation in ${f.path}`);
+
+    // Catch literal newlines inside single/double-quoted Dart strings (e.g. unescaped \n in JS template literals)
+    const lines = f.content.split('\n');
+    for (let li = 0; li < lines.length; li++) {
+      const line = lines[li];
+      const trimmed = line.trim();
+      if (trimmed.startsWith('//') || trimmed.startsWith('/*') || trimmed.startsWith('*')) continue;
+      let inS = false;
+      let inD = false;
+      for (let ci = 0; ci < line.length; ci++) {
+        const ch = line[ci];
+        const nx = line[ci + 1];
+        if (!inS && !inD && ch === '/' && nx === '/') break;
+        if (inS) {
+          if (ch === '\\') { ci++; continue; }
+          if (ch === "'") inS = false;
+        } else if (inD) {
+          if (ch === '\\') { ci++; continue; }
+          if (ch === '"') inD = false;
+        } else {
+          if (ch === "'") inS = true;
+          else if (ch === '"') inD = true;
+        }
+      }
+      assert.ok(!inS && !inD, `Unclosed string literal in ${f.path}:${li + 1}: ${trimmed}`);
+    }
   }
 
   const theme = project.FILES.find((f) => f.path === 'lib/theme/auric_theme.dart');

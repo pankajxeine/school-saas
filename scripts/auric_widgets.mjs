@@ -826,7 +826,7 @@ class AuricTrendAreaChart extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: List.generate(labels.length, (i) {
             return Text(
-              '\${labels[i]}\n\${values[i].toStringAsFixed(values[i] % 1 == 0 ? 0 : 1)}\$unit',
+              '\${labels[i]}\\n\${values[i].toStringAsFixed(values[i] % 1 == 0 ? 0 : 1)}\$unit',
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 10.5, color: AuricColors.inkMuted, height: 1.35, fontFeatures: [FontFeature.tabularFigures()]),
             );
