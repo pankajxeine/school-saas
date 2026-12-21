@@ -128,6 +128,48 @@ test('all 24 School SaaS Flutter screens exist, match manifest on disk, and use 
   assert.match(pubspec, /assets\/data\//);
 });
 
+test('all campusgrid_flutter lib Dart files import every referenced project type', () => {
+  const { project } = loadGlobals();
+  const libDart = project.FILES.filter((f) => f.path.startsWith('lib/') && f.path.endsWith('.dart'));
+  const defs = new Map<string, string>();
+  for (const f of libDart) {
+    for (const m of f.content.matchAll(/^(?:class|enum|typedef)\s+([A-Z]\w*)/gm)) {
+      defs.set(m[1], f.path);
+    }
+  }
+  const resolveRel = (fromPath: string, imp: string) => {
+    const parts = fromPath.split('/').slice(0, -1);
+    for (const seg of imp.split('/')) {
+      if (seg === '.' || seg === '') continue;
+      if (seg === '..') parts.pop();
+      else parts.push(seg);
+    }
+    return parts.join('/');
+  };
+  for (const f of libDart) {
+    const imported = new Set<string>();
+    for (const m of f.content.matchAll(/^import\s+'([^']+)';/gm)) {
+      if (!m[1].startsWith('package:') && !m[1].startsWith('dart:')) {
+        imported.add(resolveRel(f.path, m[1]));
+      }
+    }
+    const body = f.content
+      .replace(/\/\/.*$/gm, '')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/^import\s+.*;$/gm, '');
+    for (const [symbol, defPath] of defs.entries()) {
+      if (defPath === f.path) continue;
+      const re = new RegExp(`\\b${symbol}\\b`);
+      if (re.test(body)) {
+        assert.ok(
+          imported.has(defPath),
+          `${f.path} references ${symbol} (from ${defPath}) without importing it`
+        );
+      }
+    }
+  }
+});
+
 test('campusgrid_flutter builds a valid PKZip archive matching all 55 entries', () => {
   const { project, zip } = loadGlobals();
   assert.equal(project.FILES.length, 55);

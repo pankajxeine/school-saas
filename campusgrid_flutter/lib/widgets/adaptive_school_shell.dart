@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../models/school_models.dart';
 import '../platform/channel_info.dart';
 import '../routing/app_router.dart';
 import '../state/school_controller.dart';

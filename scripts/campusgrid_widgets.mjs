@@ -1357,6 +1357,7 @@ class ActionDialogs {
 
   add('lib/widgets/adaptive_school_shell.dart', 'Widgets', 'dart', 'Multi-channel adaptive shell with grouped role-aware sidebar, rail, bottom nav, search, notifications & switchers', `
 import 'package:flutter/material.dart';
+import '../models/school_models.dart';
 import '../platform/channel_info.dart';
 import '../routing/app_router.dart';
 import '../state/school_controller.dart';
