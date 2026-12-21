@@ -53,7 +53,7 @@
         { route: 'alumni', label: 'Alumni', icon: 'users', roles: ['staff', 'student'] },
         { route: 'partners', label: 'Placements', icon: 'briefcase', roles: ['staff', 'student'] },
         { route: 'iam', label: 'IAM & Audit', icon: 'shield', roles: ['staff'] },
-        { route: 'flutter', label: 'Flutter App', icon: 'layers', count: '46', roles: ['staff', 'teacher', 'parent', 'student'] },
+        { route: 'flutter', label: 'Flutter App', icon: 'layers', count: '55', roles: ['staff', 'teacher', 'parent', 'student'] },
         { route: 'schema', label: 'Schema Explorer', icon: 'database', count: String(Cat.totalTables), roles: ['staff', 'teacher', 'parent', 'student'] },
       ],
     },

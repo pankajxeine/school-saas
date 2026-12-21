@@ -48,6 +48,19 @@ class CampusTheme {
           side: const BorderSide(color: CampusPalette.borderLight),
         ),
       ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: CampusPalette.surfaceLight,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+          side: const BorderSide(color: CampusPalette.borderLight),
+        ),
+      ),
+      tabBarTheme: const TabBarThemeData(
+        labelColor: CampusPalette.accentLight,
+        unselectedLabelColor: CampusPalette.mutedLight,
+        indicatorColor: CampusPalette.accentLight,
+      ),
       appBarTheme: const AppBarTheme(
         backgroundColor: CampusPalette.surfaceLight,
         foregroundColor: CampusPalette.inkLight,
@@ -61,6 +74,10 @@ class CampusTheme {
         isDense: true,
         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(6),
+          borderSide: const BorderSide(color: CampusPalette.borderLight),
+        ),
+        enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(6),
           borderSide: const BorderSide(color: CampusPalette.borderLight),
         ),
@@ -89,12 +106,39 @@ class CampusTheme {
           side: const BorderSide(color: CampusPalette.borderDark),
         ),
       ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: CampusPalette.surfaceDark,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+          side: const BorderSide(color: CampusPalette.borderDark),
+        ),
+      ),
+      tabBarTheme: const TabBarThemeData(
+        labelColor: CampusPalette.accentDark,
+        unselectedLabelColor: CampusPalette.mutedDark,
+        indicatorColor: CampusPalette.accentDark,
+      ),
       appBarTheme: const AppBarTheme(
         backgroundColor: CampusPalette.surfaceDark,
         foregroundColor: CampusPalette.inkDark,
         elevation: 0,
         scrolledUnderElevation: 0,
         surfaceTintColor: Colors.transparent,
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: CampusPalette.surfaceDark,
+        isDense: true,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(6),
+          borderSide: const BorderSide(color: CampusPalette.borderDark),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(6),
+          borderSide: const BorderSide(color: CampusPalette.borderDark),
+        ),
       ),
     );
   }

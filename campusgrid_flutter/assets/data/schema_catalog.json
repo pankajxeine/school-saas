@@ -1,0 +1,987 @@
+{
+  "totalSchemas": 26,
+  "totalTables": 203,
+  "totalViews": 14,
+  "totalFunctions": 152,
+  "schemas": [
+    {
+      "name": "core",
+      "group": "Foundation",
+      "title": "Organization & Campus",
+      "route": "#/academic",
+      "personas": [
+        "staff"
+      ],
+      "description": "Singleton organization metadata, multi-campus isolation (k12, higher_ed, mixed), buildings, rooms, department hierarchy, vendors, and typed settings.",
+      "tables": [
+        "organization",
+        "campus",
+        "building",
+        "room_type",
+        "room",
+        "department",
+        "vendor",
+        "setting"
+      ],
+      "views": [],
+      "rules": [
+        "core.tg_department_no_cycle prevents circular department trees",
+        "core.fn_current_campus_id scopes tenant rows via app.campus_id",
+        "core.fn_setting reads campus override before org default"
+      ],
+      "enums": [
+        "core.campus_type",
+        "core.room_status"
+      ],
+      "dependsOn": []
+    },
+    {
+      "name": "people",
+      "group": "Foundation",
+      "title": "Unified Person Directory",
+      "route": "#/students",
+      "personas": [
+        "staff",
+        "teacher",
+        "parent"
+      ],
+      "description": "One canonical human row per person so a single individual can simultaneously act as staff/teacher, guardian, alumnus, or guest without duplicate identity records.",
+      "tables": [
+        "gender",
+        "relationship_type",
+        "person",
+        "person_address",
+        "person_contact",
+        "emergency_contact",
+        "guardian"
+      ],
+      "views": [],
+      "rules": [
+        "people.fn_find_duplicate_persons detects likely duplicates",
+        "people.tg_person_address_primary maintains single primary address"
+      ],
+      "enums": [
+        "people.contact_type"
+      ],
+      "dependsOn": [
+        "core"
+      ]
+    },
+    {
+      "name": "iam",
+      "group": "Foundation",
+      "title": "Identity & Access (RBAC)",
+      "route": "#/iam",
+      "personas": [
+        "staff"
+      ],
+      "description": "Authentication accounts, persona-linked roles, module.resource.action permissions, campus-scoped or org-wide role grants, sessions, and login security logs.",
+      "tables": [
+        "app_user",
+        "role",
+        "permission",
+        "role_permission",
+        "user_role",
+        "user_session",
+        "login_attempt",
+        "password_reset_token"
+      ],
+      "views": [],
+      "rules": [
+        "iam.fn_user_has_permission checks campus-scoped + org-wide roles",
+        "iam.tg_login_attempt_track records failed attempts for lockout"
+      ],
+      "enums": [],
+      "dependsOn": [
+        "core",
+        "people"
+      ]
+    },
+    {
+      "name": "docs",
+      "group": "Foundation",
+      "title": "Documents & Certificates",
+      "route": "#/iam",
+      "personas": [
+        "staff",
+        "parent",
+        "student"
+      ],
+      "description": "File storage metadata, verified identity documents, certificate templates, and tamper-evident issued certificates (bonafide, transfer, merit) with QR verification.",
+      "tables": [
+        "file",
+        "document_type",
+        "person_document",
+        "certificate_template",
+        "issued_certificate"
+      ],
+      "views": [
+        "docs.v_certificate_verification"
+      ],
+      "rules": [
+        "docs.tg_issued_certificate_issue assigns serial number & issue date",
+        "docs.tg_person_document_verify records verifier timestamp"
+      ],
+      "enums": [
+        "docs.verification_status",
+        "docs.certificate_status"
+      ],
+      "dependsOn": [
+        "core",
+        "people",
+        "iam"
+      ]
+    },
+    {
+      "name": "hr",
+      "group": "Workforce",
+      "title": "Staff, Leave & Payroll",
+      "route": "#/hr",
+      "personas": [
+        "staff",
+        "teacher"
+      ],
+      "description": "Designations, faculty & non-teaching staff profiles, qualifications, experience, leave balances and approvals, salary structures, payroll runs, and locked payslips.",
+      "tables": [
+        "designation",
+        "staff",
+        "staff_qualification",
+        "staff_experience",
+        "leave_type",
+        "leave_balance",
+        "leave_request",
+        "salary_component",
+        "salary_structure",
+        "salary_structure_component",
+        "staff_salary_assignment",
+        "payroll_run",
+        "payslip",
+        "payslip_line"
+      ],
+      "views": [],
+      "rules": [
+        "hr.tg_leave_request_balance auto-deducts approved days",
+        "hr.tg_payslip_lock freezes finalized payroll runs"
+      ],
+      "enums": [
+        "hr.employment_type",
+        "hr.leave_status",
+        "hr.payroll_status"
+      ],
+      "dependsOn": [
+        "core",
+        "people",
+        "docs"
+      ]
+    },
+    {
+      "name": "academic",
+      "group": "Academics",
+      "title": "Structure & Offerings",
+      "route": "#/academic",
+      "personas": [
+        "staff",
+        "teacher",
+        "student"
+      ],
+      "description": "Academic years, grading schemes and letter bands, terms, holidays, degree programs, K-12 grade levels, courses with prerequisites, sections, and faculty-assigned offerings.",
+      "tables": [
+        "academic_year",
+        "grading_scheme",
+        "grading_scheme_band",
+        "term",
+        "holiday",
+        "program",
+        "grade_level",
+        "course",
+        "course_prerequisite",
+        "program_course",
+        "section",
+        "course_offering",
+        "offering_instructor"
+      ],
+      "views": [],
+      "rules": [
+        "academic.tg_course_prerequisite_no_cycle blocks circular prereqs",
+        "academic.tg_within_academic_year enforces term boundaries"
+      ],
+      "enums": [
+        "academic.term_kind",
+        "academic.program_level",
+        "academic.grading_type",
+        "academic.course_type",
+        "academic.offering_status"
+      ],
+      "dependsOn": [
+        "core",
+        "hr"
+      ]
+    },
+    {
+      "name": "admission",
+      "group": "Academics",
+      "title": "Inquiries & Admissions",
+      "route": "#/admissions",
+      "personas": [
+        "staff"
+      ],
+      "description": "Lead sources, prospective family inquiries, follow-ups, admission cycles with seat caps, submitted applications, document checklists, assessments, and status history.",
+      "tables": [
+        "inquiry_source",
+        "inquiry",
+        "inquiry_follow_up",
+        "admission_cycle",
+        "admission_cycle_seat",
+        "application",
+        "application_guardian",
+        "application_document",
+        "application_assessment",
+        "application_status_history"
+      ],
+      "views": [],
+      "rules": [
+        "admission.fn_expire_offers releases unaccepted seats",
+        "admission.tg_application_after logs every lifecycle transition"
+      ],
+      "enums": [
+        "admission.inquiry_status",
+        "admission.application_status",
+        "admission.cycle_status",
+        "admission.document_status",
+        "admission.assessment_status"
+      ],
+      "dependsOn": [
+        "core",
+        "people",
+        "academic",
+        "docs"
+      ]
+    },
+    {
+      "name": "sis",
+      "group": "Academics",
+      "title": "Student Information (SIS)",
+      "route": "#/students",
+      "personas": [
+        "staff",
+        "teacher",
+        "parent",
+        "student"
+      ],
+      "description": "Houses, master student records promoted from admissions, guardian links (pickup, custody, fee payer), annual enrollments, course registrations, transfers, and prior schooling.",
+      "tables": [
+        "house",
+        "student",
+        "student_guardian",
+        "student_enrollment",
+        "course_registration",
+        "student_status_history",
+        "student_transfer",
+        "previous_education"
+      ],
+      "views": [
+        "sis.v_student_current"
+      ],
+      "rules": [
+        "sis.tg_student_from_application converts enrolled applicants",
+        "sis.tg_student_guardian_check guarantees primary contact integrity"
+      ],
+      "enums": [
+        "sis.student_status",
+        "sis.enrollment_status",
+        "sis.registration_status",
+        "sis.transfer_direction"
+      ],
+      "dependsOn": [
+        "core",
+        "people",
+        "academic",
+        "admission"
+      ]
+    },
+    {
+      "name": "timetable",
+      "group": "Academics",
+      "title": "Bell Schedules & Clashes",
+      "route": "#/timetable",
+      "personas": [
+        "staff",
+        "teacher",
+        "parent",
+        "student"
+      ],
+      "description": "Bell schedules, teaching periods, clash-free weekly timetable entries for rooms/staff/sections, and day-of teacher substitutions.",
+      "tables": [
+        "bell_schedule",
+        "period",
+        "timetable_entry",
+        "substitution"
+      ],
+      "views": [
+        "timetable.v_timetable",
+        "timetable.v_room_utilisation"
+      ],
+      "rules": [
+        "timetable.tg_timetable_entry_check prevents staff, room, and section double-booking",
+        "timetable.tg_substitution_check ensures substitute availability"
+      ],
+      "enums": [],
+      "dependsOn": [
+        "core",
+        "academic",
+        "hr"
+      ]
+    },
+    {
+      "name": "attendance",
+      "group": "Academics",
+      "title": "Daily & Period Attendance",
+      "route": "#/attendance",
+      "personas": [
+        "staff",
+        "teacher",
+        "parent",
+        "student"
+      ],
+      "description": "Attendance codes (P, A, L, E, H, OD), period/daily register sessions, student leave requests, auditable corrections, and staff attendance tracking.",
+      "tables": [
+        "attendance_type",
+        "student_attendance_session",
+        "student_leave_request",
+        "student_attendance",
+        "staff_attendance"
+      ],
+      "views": [],
+      "rules": [
+        "attendance.fn_student_attendance_pct excludes Excused (E) from denominator and weights Half-day (H) at 0.5",
+        "attendance.fn_low_attendance_students flags below 75% threshold"
+      ],
+      "enums": [
+        "attendance.session_status",
+        "attendance.capture_method"
+      ],
+      "dependsOn": [
+        "core",
+        "academic",
+        "sis",
+        "hr",
+        "timetable"
+      ]
+    },
+    {
+      "name": "exam",
+      "group": "Academics",
+      "title": "Exams, GPA & Report Cards",
+      "route": "#/exams",
+      "personas": [
+        "staff",
+        "teacher",
+        "parent",
+        "student"
+      ],
+      "description": "Assessment types and weightings, exam schedules, student marks entry, credit-weighted course results, term GPA/CGPA, report cards, and teacher/principal remarks.",
+      "tables": [
+        "assessment_type",
+        "assessment_weight",
+        "exam",
+        "exam_schedule",
+        "student_mark",
+        "course_result",
+        "report_card",
+        "report_card_remark"
+      ],
+      "views": [],
+      "rules": [
+        "exam.tg_assessment_weight_total caps weights at 100%",
+        "exam.fn_term_gpa & fn_student_cgpa compute credit-weighted scores"
+      ],
+      "enums": [
+        "exam.result_status",
+        "exam.assessment_category",
+        "exam.exam_status",
+        "exam.schedule_status",
+        "exam.marks_status",
+        "exam.course_result_status",
+        "exam.report_card_kind",
+        "exam.report_card_status",
+        "exam.remark_kind"
+      ],
+      "dependsOn": [
+        "academic",
+        "sis",
+        "core"
+      ]
+    },
+    {
+      "name": "lms",
+      "group": "Academics",
+      "title": "Lesson Plans & Assignments",
+      "route": "#/lms",
+      "personas": [
+        "staff",
+        "teacher",
+        "parent",
+        "student"
+      ],
+      "description": "Curriculum lesson plans, study materials (documents, slides, videos, links), assignments with late penalties, and graded student submissions.",
+      "tables": [
+        "lesson_plan",
+        "study_material",
+        "assignment",
+        "assignment_submission"
+      ],
+      "views": [],
+      "rules": [
+        "lms.fn_is_offering_instructor enforces teacher edit scope",
+        "lms.fn_is_on_roster restricts submission access to enrolled students"
+      ],
+      "enums": [
+        "lms.material_type",
+        "lms.submission_status",
+        "lms.lesson_plan_status",
+        "lms.assignment_status",
+        "lms.submission_mode"
+      ],
+      "dependsOn": [
+        "academic",
+        "sis",
+        "docs"
+      ]
+    },
+    {
+      "name": "finance",
+      "group": "Operations",
+      "title": "Fees, Billing & Expenses",
+      "route": "#/finance",
+      "personas": [
+        "staff",
+        "parent",
+        "student"
+      ],
+      "description": "Fee heads, structures, installments, scholarships, student concessions, multi-line invoices, payments & allocations, refunds, late fee rules, and campus expenses.",
+      "tables": [
+        "fee_head",
+        "concession_type",
+        "expense_category",
+        "fee_structure",
+        "fee_structure_item",
+        "fee_installment",
+        "scholarship",
+        "student_concession",
+        "invoice",
+        "invoice_line",
+        "payment",
+        "payment_allocation",
+        "refund",
+        "late_fee_rule",
+        "expense"
+      ],
+      "views": [],
+      "rules": [
+        "finance.fn_invoice_status derives paid / partially_paid / overdue automatically",
+        "finance.tg_payment_allocation_rollup updates invoice paid_amount atomically"
+      ],
+      "enums": [
+        "finance.fee_frequency",
+        "finance.discount_kind",
+        "finance.invoice_status",
+        "finance.payment_method",
+        "finance.payment_status",
+        "finance.payment_purpose",
+        "finance.refund_status"
+      ],
+      "dependsOn": [
+        "core",
+        "sis",
+        "academic"
+      ]
+    },
+    {
+      "name": "library",
+      "group": "Operations",
+      "title": "Catalog & Circulation",
+      "route": "#/library",
+      "personas": [
+        "staff",
+        "teacher",
+        "student"
+      ],
+      "description": "Book categories, titles, authors, barcoded physical copies, patron memberships, issue/return loans with late fine calculation, and hold reservation queues.",
+      "tables": [
+        "book_category",
+        "book",
+        "book_author",
+        "book_copy",
+        "library_membership",
+        "loan",
+        "reservation"
+      ],
+      "views": [],
+      "rules": [
+        "library.fn_loan_fine calculates overdue days × per-day fee",
+        "library.fn_hold_next_reservation promotes queue for 3-day hold"
+      ],
+      "enums": [
+        "library.copy_status",
+        "library.reservation_status"
+      ],
+      "dependsOn": [
+        "core",
+        "people"
+      ]
+    },
+    {
+      "name": "transport",
+      "group": "Operations",
+      "title": "Fleet, Routes & Trip Logs",
+      "route": "#/transport",
+      "personas": [
+        "staff",
+        "parent",
+        "student"
+      ],
+      "description": "School buses with insurance/fitness/permit/emission tracking, maintenance records, routes, stops, student assignments, and live pickup/drop trip logs.",
+      "tables": [
+        "vehicle",
+        "vehicle_maintenance",
+        "route",
+        "stop",
+        "route_stop",
+        "student_transport",
+        "trip_log"
+      ],
+      "views": [],
+      "rules": [
+        "transport.fn_vehicle_compliance_alerts surfaces expiring documents",
+        "transport.tg_student_transport_capacity prevents overbooking seats"
+      ],
+      "enums": [
+        "transport.trip_direction",
+        "transport.trip_status"
+      ],
+      "dependsOn": [
+        "core",
+        "sis",
+        "hr"
+      ]
+    },
+    {
+      "name": "hostel",
+      "group": "Operations",
+      "title": "Residences & Outpasses",
+      "route": "#/hostel",
+      "personas": [
+        "staff",
+        "parent",
+        "student"
+      ],
+      "description": "Gender-policy residence halls, rooms, beds, active allocations, gate outpass approval workflows, and weekly mess menus.",
+      "tables": [
+        "hostel",
+        "hostel_room",
+        "bed",
+        "bed_allocation",
+        "outpass",
+        "mess_menu"
+      ],
+      "views": [],
+      "rules": [
+        "hostel.tg_outpass_workflow enforces requested -> approved -> checked_out -> returned",
+        "hostel.tg_bed_allocation_rules prevents double bed allocation"
+      ],
+      "enums": [
+        "hostel.gender_policy",
+        "hostel.allocation_status",
+        "hostel.outpass_status"
+      ],
+      "dependsOn": [
+        "core",
+        "sis"
+      ]
+    },
+    {
+      "name": "inventory",
+      "group": "Operations",
+      "title": "Stock, POs & Assets",
+      "route": "#/inventory",
+      "personas": [
+        "staff"
+      ],
+      "description": "Consumable categories, reorder thresholds, purchase orders and line items, append-only stock transactions, fixed assets, and maintenance tickets.",
+      "tables": [
+        "item_category",
+        "item",
+        "purchase_order",
+        "purchase_order_line",
+        "stock_transaction",
+        "asset",
+        "asset_maintenance"
+      ],
+      "views": [],
+      "rules": [
+        "inventory.tg_stock_transaction_immutable prevents rewriting ledger rows",
+        "inventory.fn_reorder_alerts flags items at or below reorder point"
+      ],
+      "enums": [
+        "inventory.stock_txn_type",
+        "inventory.po_status",
+        "inventory.asset_status"
+      ],
+      "dependsOn": [
+        "core",
+        "hr"
+      ]
+    },
+    {
+      "name": "canteen",
+      "group": "Operations",
+      "title": "Allergy-Safe Dining & Wallets",
+      "route": "#/canteen",
+      "personas": [
+        "staff",
+        "teacher",
+        "parent",
+        "student"
+      ],
+      "description": "The largest module (20 tables): outlets, menu catalog, allergen tags, person allergy profiles, weekly/daily menus, meal plans, prepaid wallets with daily spend caps, and POS/pre-orders.",
+      "tables": [
+        "meal_period",
+        "menu_category",
+        "allergen",
+        "canteen_outlet",
+        "canteen_staff_assignment",
+        "menu_item",
+        "menu_item_allergen",
+        "person_allergen",
+        "weekly_menu",
+        "weekly_menu_item",
+        "daily_menu",
+        "daily_menu_item",
+        "meal_plan",
+        "meal_plan_period",
+        "meal_subscription",
+        "wallet",
+        "canteen_order",
+        "canteen_order_line",
+        "canteen_order_status_history",
+        "wallet_transaction"
+      ],
+      "views": [
+        "canteen.v_person_dietary_flag"
+      ],
+      "rules": [
+        "canteen.tg_canteen_order_validate HARD BLOCKS anaphylaxis matches",
+        "canteen.tg_wallet_guard_balance enforces balance & daily spend cap",
+        "canteen.tg_ledger_immutable protects wallet_transaction rows"
+      ],
+      "enums": [
+        "canteen.order_status",
+        "canteen.order_channel",
+        "canteen.payment_mode",
+        "canteen.wallet_status",
+        "canteen.wallet_txn_type",
+        "canteen.subscription_status",
+        "canteen.daily_menu_status",
+        "canteen.allergy_severity"
+      ],
+      "dependsOn": [
+        "core",
+        "people",
+        "academic",
+        "finance"
+      ]
+    },
+    {
+      "name": "health",
+      "group": "Student Life",
+      "title": "Clinic, Allergies & Checkups",
+      "route": "#/health",
+      "personas": [
+        "staff",
+        "parent",
+        "student"
+      ],
+      "description": "Medical profiles with severe allergy flags, immunization logs, nurse clinic visits, and annual health checkups with generated BMI.",
+      "tables": [
+        "medical_profile",
+        "immunization",
+        "clinic_visit",
+        "health_checkup"
+      ],
+      "views": [],
+      "rules": [
+        "health.tg_checkup_sync_profile updates latest height/weight",
+        "Generated BMI column computed from height_cm & weight_kg"
+      ],
+      "enums": [],
+      "dependsOn": [
+        "core",
+        "sis",
+        "people"
+      ]
+    },
+    {
+      "name": "discipline",
+      "group": "Student Life",
+      "title": "Incidents & House Merits",
+      "route": "#/discipline",
+      "personas": [
+        "staff",
+        "teacher",
+        "parent",
+        "student"
+      ],
+      "description": "Behavior incident categories, multi-party reports, corrective actions, and positive merit ledger feeding live student and house standings.",
+      "tables": [
+        "incident_category",
+        "incident",
+        "incident_party",
+        "disciplinary_action",
+        "merit_record"
+      ],
+      "views": [
+        "discipline.v_student_merit_balance",
+        "discipline.v_house_standing"
+      ],
+      "rules": [
+        "discipline.tg_disciplinary_action_party_role validates offender linkage",
+        "House standing aggregates active student merit points"
+      ],
+      "enums": [
+        "discipline.incident_status",
+        "discipline.party_role",
+        "discipline.action_type",
+        "discipline.action_status"
+      ],
+      "dependsOn": [
+        "core",
+        "sis",
+        "hr"
+      ]
+    },
+    {
+      "name": "events",
+      "group": "Student Life",
+      "title": "Calendar, Rooms & PTM",
+      "route": "#/events",
+      "personas": [
+        "staff",
+        "teacher",
+        "parent",
+        "student"
+      ],
+      "description": "Campus events with RSVP capacity caps, shared room bookings, and Parent-Teacher Meeting (PTM) bookable time slots.",
+      "tables": [
+        "event",
+        "event_participant",
+        "room_booking",
+        "ptm_slot"
+      ],
+      "views": [],
+      "rules": [
+        "events.tg_event_cancel_cascade cancels linked room bookings",
+        "events.tg_ptm_slot_check prevents overlapping teacher slots"
+      ],
+      "enums": [
+        "events.event_type",
+        "events.rsvp_status",
+        "events.event_status",
+        "events.ptm_slot_status"
+      ],
+      "dependsOn": [
+        "core",
+        "people",
+        "hr",
+        "sis"
+      ]
+    },
+    {
+      "name": "visitor",
+      "group": "Student Life",
+      "title": "Gate Passes & Security",
+      "route": "#/visitor",
+      "personas": [
+        "staff",
+        "parent"
+      ],
+      "description": "Visitor directory, security watchlist (deny_entry, escort_required, notify_security), live on-campus sign-in board, student gate passes, and guest lectures.",
+      "tables": [
+        "guest",
+        "watchlist",
+        "visit",
+        "gate_pass",
+        "guest_lecture"
+      ],
+      "views": [
+        "visitor.v_on_campus_now",
+        "visitor.v_gate_pass_board"
+      ],
+      "rules": [
+        "visitor.fn_watchlist_matches checks ID & name at check-in",
+        "visitor.tg_gate_pass_rules requires guardian approval for minors"
+      ],
+      "enums": [
+        "visitor.guest_type",
+        "visitor.visit_status",
+        "visitor.gate_pass_status",
+        "visitor.lecture_status"
+      ],
+      "dependsOn": [
+        "core",
+        "people",
+        "sis",
+        "hr"
+      ]
+    },
+    {
+      "name": "comms",
+      "group": "Community",
+      "title": "Notices & Messaging",
+      "route": "#/comms",
+      "personas": [
+        "staff",
+        "teacher",
+        "parent",
+        "student"
+      ],
+      "description": "Targeted school notices (everyone, campus, role, grade, section, person) with read receipts, direct message threads, templates, and multi-channel notifications.",
+      "tables": [
+        "notice",
+        "notice_audience",
+        "notice_read",
+        "message_thread",
+        "thread_participant",
+        "message",
+        "notification_template",
+        "notification",
+        "notification_preference"
+      ],
+      "views": [],
+      "rules": [
+        "comms.tg_notification_preference_mandatory protects safety alerts",
+        "comms.tg_message_touch_thread sorts threads by latest reply"
+      ],
+      "enums": [
+        "comms.audience_type",
+        "comms.notification_channel",
+        "comms.notification_status",
+        "comms.notice_status"
+      ],
+      "dependsOn": [
+        "core",
+        "people",
+        "iam"
+      ]
+    },
+    {
+      "name": "alumni",
+      "group": "Community",
+      "title": "Alumni & Donations",
+      "route": "#/alumni",
+      "personas": [
+        "staff",
+        "student"
+      ],
+      "description": "Graduated alumni directory, employment & higher-education outcomes, fundraising donation campaigns, pledges/receipts, and student mentorships.",
+      "tables": [
+        "alumnus",
+        "alumni_employment",
+        "alumni_higher_education",
+        "donation_campaign",
+        "donation",
+        "mentorship"
+      ],
+      "views": [
+        "alumni.v_donation_campaign_progress",
+        "alumni.v_alumni_directory"
+      ],
+      "rules": [
+        "alumni.tg_donation_rules enforces active campaign status",
+        "alumni.tg_mentorship_rules validates mentor-student pairing"
+      ],
+      "enums": [
+        "alumni.mentorship_status",
+        "alumni.campaign_status",
+        "alumni.donation_status"
+      ],
+      "dependsOn": [
+        "core",
+        "people",
+        "sis"
+      ]
+    },
+    {
+      "name": "partner",
+      "group": "Community",
+      "title": "Placements & Partners",
+      "route": "#/partners",
+      "personas": [
+        "staff",
+        "student"
+      ],
+      "description": "Higher-ed employer partnerships, agreements, campus placement drives with CGPA eligibility gates, interview rounds, job offers, internships, and sponsorships.",
+      "tables": [
+        "partner_type",
+        "partner_organization",
+        "partner_contact",
+        "partner_agreement",
+        "placement_drive",
+        "placement_drive_eligibility",
+        "placement_application",
+        "placement_interview_round",
+        "placement_round_result",
+        "job_offer",
+        "internship",
+        "sponsorship"
+      ],
+      "views": [
+        "partner.v_placement_drive_summary"
+      ],
+      "rules": [
+        "partner.tg_placement_application_eligibility validates min CGPA",
+        "partner.tg_job_offer_validate prevents duplicate active acceptances"
+      ],
+      "enums": [
+        "partner.agreement_status",
+        "partner.drive_status",
+        "partner.placement_application_status",
+        "partner.round_result",
+        "partner.offer_status",
+        "partner.internship_status"
+      ],
+      "dependsOn": [
+        "core",
+        "sis",
+        "exam",
+        "finance"
+      ]
+    },
+    {
+      "name": "audit",
+      "group": "Governance",
+      "title": "Immutable Audit Trail",
+      "route": "#/iam",
+      "personas": [
+        "staff"
+      ],
+      "description": "Append-only row-level change logs (before/after JSON diffs) and user activity logs for FERPA/GDPR compliance and forensic security reviews.",
+      "tables": [
+        "row_change_log",
+        "activity_log"
+      ],
+      "views": [
+        "audit.v_row_change_explorer",
+        "audit.v_failed_login_summary"
+      ],
+      "rules": [
+        "audit.tg_append_only blocks UPDATE and DELETE on audit tables",
+        "audit.fn_row_history reconstructs record evolution"
+      ],
+      "enums": [],
+      "dependsOn": [
+        "core",
+        "iam"
+      ]
+    }
+  ]
+}

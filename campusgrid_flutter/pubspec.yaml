@@ -1,5 +1,5 @@
 name: campusgrid_flutter
-description: CampusGrid — Multi-tenant School SaaS (Web, Android, iOS, Windows & native) covering SIS, Admissions, Academics, Exams, Timetable, Attendance, LMS, Fee & Finance, Canteen, Library, Transport, Hostel, Staff/HR, Health, Discipline, Security, Events, and 26-schema reference.
+description: CampusGrid — Multi-tenant School SaaS (Web, Android, iOS, Windows & native) with 1:1 preview parity across 4 persona dashboards, charts, dialogs, 24 screens, real seed dataset, and 26-schema/203-table explorer.
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -21,3 +21,5 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/data/

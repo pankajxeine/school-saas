@@ -1,11 +1,52 @@
 #!/usr/bin/env node
-/* Generates both /campusgrid_flutter/ on disk and /js/campusgrid_flutter_files.js manifest */
+/* Single-source-of-truth generator for /campusgrid_flutter/ AND /js/campusgrid_flutter_files.js */
 import fs from 'node:fs';
 import path from 'node:path';
+import vm from 'node:vm';
+import { addCampusGridWidgets } from './campusgrid_widgets.mjs';
+import { addCampusGridCoreScreens } from './campusgrid_screens_core.mjs';
+import { addCampusGridCampusScreens } from './campusgrid_screens_campus.mjs';
 
 const ROOT = process.cwd();
 const OUT_DIR = path.join(ROOT, 'campusgrid_flutter');
 const MANIFEST_OUT = path.join(ROOT, 'js', 'campusgrid_flutter_files.js');
+
+/* Load real web preview seed & 26-schema catalog directly via Node vm */
+function loadPreviewData() {
+  const ctx = {
+    window: {},
+    globalThis: {},
+    console,
+    Date,
+    Math,
+    Object,
+    Array,
+    JSON,
+    Number,
+    String,
+    Boolean,
+    RegExp,
+    localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
+  };
+  ctx.window = ctx;
+  ctx.globalThis = ctx;
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'js', 'school_rules.js'), 'utf8'), ctx);
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'js', 'school_store.js'), 'utf8'), ctx);
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'js', 'school_schema_catalog.js'), 'utf8'), ctx);
+  const state = JSON.parse(JSON.stringify(ctx.SchoolStore.getState()));
+  state.today = ctx.SchoolStore.TODAY;
+  const cat = ctx.SchoolSchemaCatalog;
+  const catalog = {
+    totalSchemas: cat.totalSchemas,
+    totalTables: cat.totalTables,
+    totalViews: cat.totalViews,
+    totalFunctions: cat.totalFunctions,
+    schemas: JSON.parse(JSON.stringify(cat.schemas)),
+  };
+  return { state, catalog };
+}
+
+const { state: seedState, catalog: schemaCatalog } = loadPreviewData();
 
 const files = [];
 function add(relPath, group, lang, summary, content) {
@@ -13,9 +54,9 @@ function add(relPath, group, lang, summary, content) {
 }
 
 /* ---------- Project Config & Docs ---------- */
-add('pubspec.yaml', 'Config', 'yaml', 'Flutter 3.24+ multi-channel package manifest (Web, Android, iOS, Windows, macOS, Linux)', `
+add('pubspec.yaml', 'Config', 'yaml', 'Flutter 3.27+ multi-channel package manifest with bundled seed & schema assets', `
 name: campusgrid_flutter
-description: CampusGrid — Multi-tenant School SaaS (Web, Android, iOS, Windows & native) covering SIS, Admissions, Academics, Exams, Timetable, Attendance, LMS, Fee & Finance, Canteen, Library, Transport, Hostel, Staff/HR, Health, Discipline, Security, Events, and 26-schema reference.
+description: CampusGrid — Multi-tenant School SaaS (Web, Android, iOS, Windows & native) with 1:1 preview parity across 4 persona dashboards, charts, dialogs, 24 screens, real seed dataset, and 26-schema/203-table explorer.
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -37,6 +78,8 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/data/
 `);
 
 add('analysis_options.yaml', 'Config', 'yaml', 'Strict Dart static analyzer lint configuration', `
@@ -58,36 +101,18 @@ linter:
 add('README.md', 'Config', 'markdown', 'Setup, run, and build guide for Web, Android, iOS, and Windows', `
 # CampusGrid School SaaS — Multi-Channel Flutter App
 
-Complete cross-platform Flutter 3.24+ School SaaS project modeled on the 26-schema, 203-table PostgreSQL architecture (\`SMS-SQL.sql\`).
+Complete cross-platform Flutter 3.27+ School SaaS project matching the CampusGrid web preview 1:1, backed by the bundled real seed dataset (\`assets/data/school_seed.json\`) and the 26-schema, 203-table PostgreSQL catalog (\`assets/data/schema_catalog.json\`).
 
 ## Supported Channels
 - **Web (PWA / Chrome / Edge)**: \`flutter run -d chrome\` / \`flutter build web --release\`
 - **Android (Phone & Tablet)**: \`flutter run -d android\` / \`flutter build apk --release\`
 - **iOS (iPhone & iPad)**: \`flutter run -d ios\` / \`flutter build ipa --release\`
 - **Windows (Desktop)**: \`flutter run -d windows\` / \`flutter build windows --release\`
-- **Native Adaptive UX**: Automatic desktop sidebar/table (>=1024dp), tablet rail (768–1023dp), and mobile bottom nav + card list (<768dp) with manual Table/Cards toggle.
 
-## Modules Included (20 Screens)
-1. **Role-Based Dashboards** — Staff/Admin, Teacher, Parent/Guardian, Student
-2. **Student Management (SIS)** — Roster, guardians, allergy flags, unified person identity
-3. **Admissions** — Inquiries, applications, seat checks, status pipeline
-4. **Academic Management** — K-12 Grade Levels & Higher-Ed Credit Offerings
-5. **Timetable** — Bell schedules, clash-free periods & substitutions
-6. **Attendance** — P/A/L/E/H/OD weighted calculation, submitted correction reason guard, leaves
-7. **Examinations** — Assessment weight cap (<=100%), marks, grade bands, GPA/CGPA
-8. **LMS** — Assignments, submissions & grading queue
-9. **Fee & Finance** — Invoices, live derived status, payment allocation, expenses
-10. **Canteen & Allergy Safety** — Prepaid wallets, daily spend limits & anaphylaxis HARD BLOCK
-11. **Library** — Catalog, circulation, issue/return & overdue fines
-12. **Transport** — Fleet routes, seat utilization & compliance expiry alerts
-13. **Hostel Management** — Rooms, beds & gate outpass workflow
-14. **Inventory** — Stock ledger & reorder alerts
-15. **Clinic & Health** — Medical profiles, severe allergy alerts & BMI
-16. **Discipline & Merits** — Behavior incidents & house standings
-17. **Visitors & Gate Passes** — On-campus board, watchlist & early exit passes
-18. **Staff & HR** — Faculty directory, leave balances, approvals & payroll
-19. **Communications, Events & Placements** — Notices, PTM slots, alumni & employer drives
-20. **IAM, Certificates & Schema Explorer** — Audit trail, certificates & 26-schema reference
+## Highlights (1:1 Preview Parity)
+- **Role-Aware Adaptive Shell**: Grouped sidebar (desktop), NavigationRail (tablet), Drawer + NavigationBar (mobile), campus switcher (\`GW-N\`, \`GW-C\`, \`OR-K12\`), persona switcher (\`Staff\`, \`Teacher\`, \`Parent\`, \`Student\`), global Quick Search dialog, Notifications bell with unread badge, and light/dark theme toggle.
+- **4 Persona Dashboards**: Staff/Admin (Fee Aging donut chart, Attendance snapshot bars, Approvals Queue, Compliance Watch, Audit log), Teacher (unified dual-role identity banner, LMS grading queue, Class Average bars, Teaching Schedule, PTM slots), Parent/Guardian (child switcher, allergy guard banner, Pay Invoice, Wallet Top-Up, Leave Request dialog, Report Card, PTM booking), Student (Assignments submit, Schedule, Grades, Library fines / Higher-Ed placement drives).
+- **24 Interactive Screens**: Full responsive Table/Cards views with live search, modal dialogs, charts, and stateful mutations across Students, Admissions, Academics, Timetable, Attendance, Exams & GPA, LMS, Finance, Canteen & Allergy Safety, Library, Transport, Hostel, Inventory, Health & BMI, Discipline & House Standings, Visitors & Gate Passes, Events & PTM, Notices, Staff/HR, Alumni, Placements, IAM/Certificates/Audit, and the 26-schema / 203-table Schema Explorer.
 
 ## Quick Start
 \`\`\`bash
@@ -97,7 +122,11 @@ flutter run -d chrome     # or android / ios / windows
 \`\`\`
 `);
 
-/* ---------- Platform Runners ---------- */
+/* ---------- Bundled JSON Assets (Real Web Preview Parity) ---------- */
+add('assets/data/school_seed.json', 'Assets', 'json', 'Bundled multi-campus CampusGrid demo dataset (3 campuses, 12 students, 9 staff, all module records)', JSON.stringify(seedState, null, 2) + '\n');
+add('assets/data/schema_catalog.json', 'Assets', 'json', 'Bundled 26-schema, 203-table, 14-view, 152-function PostgreSQL architecture catalog', JSON.stringify(schemaCatalog, null, 2) + '\n');
+
+/* ---------- Platform Runners (Web, Android, iOS, Windows) ---------- */
 add('web/index.html', 'Web Runner', 'html', 'Flutter Web entry HTML shell with PWA metadata', `
 <!DOCTYPE html>
 <html lang="en">
@@ -321,7 +350,7 @@ add('windows/runner/runner.exe.manifest', 'Windows Runner', 'xml', 'Windows DPI-
 </assembly>
 `);
 
-/* ---------- Core App, Theme, Models, Rules, State ---------- */
+/* ---------- Core Platform, Theme, Models, Rules, State, Router ---------- */
 add('lib/platform/channel_info.dart', 'Core & State', 'dart', 'Adaptive platform detection across Web, Android, iOS, Windows, macOS, Linux', `
 import 'package:flutter/foundation.dart';
 
@@ -375,7 +404,7 @@ class ChannelInfo {
 }
 `);
 
-add('lib/theme/campus_theme.dart', 'Core & State', 'dart', 'Academic Indigo Material 3 light and dark themes matching CampusGrid design tokens', `
+add('lib/theme/campus_theme.dart', 'Core & State', 'dart', 'Academic Indigo Material 3 light & dark themes (Flutter 3.27+ safe APIs)', `
 import 'package:flutter/material.dart';
 
 class CampusPalette {
@@ -426,6 +455,19 @@ class CampusTheme {
           side: const BorderSide(color: CampusPalette.borderLight),
         ),
       ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: CampusPalette.surfaceLight,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+          side: const BorderSide(color: CampusPalette.borderLight),
+        ),
+      ),
+      tabBarTheme: const TabBarThemeData(
+        labelColor: CampusPalette.accentLight,
+        unselectedLabelColor: CampusPalette.mutedLight,
+        indicatorColor: CampusPalette.accentLight,
+      ),
       appBarTheme: const AppBarTheme(
         backgroundColor: CampusPalette.surfaceLight,
         foregroundColor: CampusPalette.inkLight,
@@ -439,6 +481,10 @@ class CampusTheme {
         isDense: true,
         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(6),
+          borderSide: const BorderSide(color: CampusPalette.borderLight),
+        ),
+        enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(6),
           borderSide: const BorderSide(color: CampusPalette.borderLight),
         ),
@@ -467,6 +513,19 @@ class CampusTheme {
           side: const BorderSide(color: CampusPalette.borderDark),
         ),
       ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: CampusPalette.surfaceDark,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+          side: const BorderSide(color: CampusPalette.borderDark),
+        ),
+      ),
+      tabBarTheme: const TabBarThemeData(
+        labelColor: CampusPalette.accentDark,
+        unselectedLabelColor: CampusPalette.mutedDark,
+        indicatorColor: CampusPalette.accentDark,
+      ),
       appBarTheme: const AppBarTheme(
         backgroundColor: CampusPalette.surfaceDark,
         foregroundColor: CampusPalette.inkDark,
@@ -474,99 +533,250 @@ class CampusTheme {
         scrolledUnderElevation: 0,
         surfaceTintColor: Colors.transparent,
       ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: CampusPalette.surfaceDark,
+        isDense: true,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(6),
+          borderSide: const BorderSide(color: CampusPalette.borderDark),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(6),
+          borderSide: const BorderSide(color: CampusPalette.borderDark),
+        ),
+      ),
     );
   }
 }
 `);
 
-add('lib/models/school_models.dart', 'Core & State', 'dart', 'Immutable Dart domain models covering all 26 SMS PostgreSQL schemas', `
-enum CampusType { k12, higherEd }
+add('lib/models/school_models.dart', 'Core & State', 'dart', 'Complete typed Dart domain models with JSON parsing covering all 26 SMS schemas', `
+enum CampusPersona { staff, teacher, parent, student }
 
-enum UserPersona { staff, teacher, parent, student }
+double _d(Object? v, [double fallback = 0]) {
+  if (v is num) return v.toDouble();
+  return double.tryParse(v?.toString() ?? '') ?? fallback;
+}
 
-class Campus {
-  const Campus({
+int _i(Object? v, [int fallback = 0]) {
+  if (v is int) return v;
+  if (v is num) return v.toInt();
+  return int.tryParse(v?.toString() ?? '') ?? fallback;
+}
+
+String _s(Object? v, [String fallback = '']) => v?.toString() ?? fallback;
+
+List<String> _strList(Object? v) {
+  if (v is List) return v.map((e) => e.toString()).toList();
+  return const [];
+}
+
+class CampusTenant {
+  const CampusTenant({
     required this.id,
-    required this.orgName,
+    required this.orgId,
     required this.code,
     required this.name,
     required this.type,
+    required this.city,
+    required this.academicYear,
     required this.term,
     required this.studentCount,
     required this.staffCount,
-    this.attendanceThreshold = 75,
+    required this.attendanceThreshold,
+    required this.address,
   });
 
   final String id;
-  final String orgName;
+  final String orgId;
   final String code;
   final String name;
-  final CampusType type;
+  final String type;
+  final String city;
+  final String academicYear;
   final String term;
   final int studentCount;
   final int staffCount;
   final double attendanceThreshold;
+  final String address;
+
+  bool get isHigherEd => type == 'higher_ed';
+
+  factory CampusTenant.fromJson(Map<String, dynamic> j) => CampusTenant(
+        id: _s(j['id']),
+        orgId: _s(j['orgId']),
+        code: _s(j['code']),
+        name: _s(j['name']),
+        type: _s(j['type'], 'k12'),
+        city: _s(j['city']),
+        academicYear: _s(j['academicYear']),
+        term: _s(j['term']),
+        studentCount: _i(j['studentCount']),
+        staffCount: _i(j['staffCount']),
+        attendanceThreshold: _d(j['attendanceThreshold'], 75),
+        address: _s(j['address']),
+      );
+}
+
+class PersonaProfile {
+  const PersonaProfile({
+    required this.personId,
+    required this.name,
+    required this.title,
+    required this.email,
+    this.staffId = '',
+    this.studentId = '',
+    this.childIds = const [],
+    this.roles = const [],
+    this.dualRoleNote = '',
+  });
+
+  final String personId;
+  final String name;
+  final String title;
+  final String email;
+  final String staffId;
+  final String studentId;
+  final List<String> childIds;
+  final List<String> roles;
+  final String dualRoleNote;
+
+  factory PersonaProfile.fromJson(Map<String, dynamic> j) => PersonaProfile(
+        personId: _s(j['personId']),
+        name: _s(j['name']),
+        title: _s(j['title']),
+        email: _s(j['email']),
+        staffId: _s(j['staffId']),
+        studentId: _s(j['studentId']),
+        childIds: _strList(j['childIds']),
+        roles: _strList(j['roles']),
+        dualRoleNote: _s(j['dualRoleNote']),
+      );
+}
+
+class HouseRecord {
+  const HouseRecord({required this.id, required this.campusId, required this.name, required this.color});
+  final String id;
+  final String campusId;
+  final String name;
+  final String color;
+
+  factory HouseRecord.fromJson(Map<String, dynamic> j) => HouseRecord(
+        id: _s(j['id']),
+        campusId: _s(j['campusId']),
+        name: _s(j['name']),
+        color: _s(j['color'], '#2B4C7E'),
+      );
 }
 
 class AllergenProfile {
-  const AllergenProfile({
-    required this.allergen,
-    required this.severity,
-    this.notes = '',
-  });
-
+  const AllergenProfile({required this.allergen, required this.severity, this.notes = ''});
   final String allergen;
-  final String severity; // mild | moderate | severe | anaphylaxis
+  final String severity;
   final String notes;
+
+  factory AllergenProfile.fromJson(Map<String, dynamic> j) => AllergenProfile(
+        allergen: _s(j['allergen']),
+        severity: _s(j['severity'], 'mild'),
+        notes: _s(j['notes']),
+      );
 }
 
-class Student {
-  Student({
+class StudentRecord {
+  StudentRecord({
     required this.id,
     required this.campusId,
+    required this.personId,
     required this.admissionNo,
     required this.name,
     required this.gradeOrProgram,
     required this.section,
-    required this.guardianName,
-    required this.guardianPhone,
+    required this.houseId,
+    required this.status,
     required this.attendanceHistory,
     required this.gpaOrPct,
-    this.cgpa,
-    this.merits = 0,
-    this.allergens = const <AllergenProfile>[],
-    this.routeName = 'Day Scholar',
-    this.hostelRoom,
+    required this.cgpa,
+    required this.merits,
+    required this.guardianName,
+    required this.guardianPhone,
+    required this.email,
+    required this.bloodGroup,
+    required this.dob,
+    required this.allergens,
+    this.routeName = '',
+    this.busStop = '',
+    this.hostelRoom = '',
   });
 
   final String id;
   final String campusId;
+  final String personId;
   final String admissionNo;
   final String name;
   final String gradeOrProgram;
   final String section;
-  final String guardianName;
-  final String guardianPhone;
+  final String houseId;
+  final String status;
   final List<String> attendanceHistory;
   final double gpaOrPct;
-  final double? cgpa;
+  final double cgpa;
   int merits;
+  final String guardianName;
+  final String guardianPhone;
+  final String email;
+  final String bloodGroup;
+  final String dob;
   final List<AllergenProfile> allergens;
   final String routeName;
-  final String? hostelRoom;
+  final String busStop;
+  final String hostelRoom;
+
+  bool get hasAnaphylaxis => allergens.any((a) => a.severity.toLowerCase() == 'anaphylaxis');
+
+  factory StudentRecord.fromJson(Map<String, dynamic> j) => StudentRecord(
+        id: _s(j['id']),
+        campusId: _s(j['campusId']),
+        personId: _s(j['personId']),
+        admissionNo: _s(j['admissionNo']),
+        name: _s(j['name']),
+        gradeOrProgram: _s(j['gradeOrProgram']),
+        section: _s(j['section']),
+        houseId: _s(j['houseId']),
+        status: _s(j['status'], 'active'),
+        attendanceHistory: _strList(j['attendanceHistory']),
+        gpaOrPct: _d(j['gpaOrPct']),
+        cgpa: _d(j['cgpa']),
+        merits: _i(j['merits']),
+        guardianName: _s(j['guardianName']),
+        guardianPhone: _s(j['guardianPhone']),
+        email: _s(j['email']),
+        bloodGroup: _s(j['bloodGroup'], 'O+'),
+        dob: _s(j['dob']),
+        allergens: (j['allergens'] as List? ?? const [])
+            .map((e) => AllergenProfile.fromJson(Map<String, dynamic>.from(e as Map)))
+            .toList(),
+        routeName: _s(j['routeName']),
+        busStop: _s(j['busStop']),
+        hostelRoom: _s(j['hostelRoom']),
+      );
 }
 
-class StaffMember {
-  StaffMember({
+class StaffRecord {
+  StaffRecord({
     required this.id,
     required this.campusId,
     required this.code,
     required this.name,
     required this.designation,
     required this.department,
+    required this.type,
+    required this.status,
+    required this.salary,
     required this.leaveBalance,
-    required this.monthlySalary,
-    this.alsoGuardian = false,
+    required this.email,
+    required this.alsoGuardian,
   });
 
   final String id;
@@ -575,44 +785,43 @@ class StaffMember {
   final String name;
   final String designation;
   final String department;
+  final String type;
+  final String status;
+  final double salary;
   int leaveBalance;
-  final double monthlySalary;
+  final String email;
   final bool alsoGuardian;
+
+  factory StaffRecord.fromJson(Map<String, dynamic> j) => StaffRecord(
+        id: _s(j['id']),
+        campusId: _s(j['campusId']),
+        code: _s(j['code']),
+        name: _s(j['name']),
+        designation: _s(j['designation']),
+        department: _s(j['department']),
+        type: _s(j['type']),
+        status: _s(j['status'], 'active'),
+        salary: _d(j['salary']),
+        leaveBalance: _i(j['leaveBalance']),
+        email: _s(j['email']),
+        alsoGuardian: j['alsoGuardian'] == true,
+      );
 }
 
-class AdmissionApplication {
-  AdmissionApplication({
-    required this.id,
-    required this.campusId,
-    required this.refNo,
-    required this.applicant,
-    required this.target,
-    required this.source,
-    required this.status,
-    required this.submittedOn,
-  });
-
-  final String id;
-  final String campusId;
-  final String refNo;
-  final String applicant;
-  final String target;
-  final String source;
-  String status;
-  final String submittedOn;
-}
-
-class CourseOffering {
-  const CourseOffering({
+class OfferingRecord {
+  const OfferingRecord({
     required this.id,
     required this.campusId,
     required this.code,
     required this.title,
     required this.section,
+    required this.instructorId,
     required this.instructor,
     required this.room,
     required this.credits,
     required this.enrolled,
+    required this.schedule,
+    required this.status,
     required this.avgScore,
   });
 
@@ -621,15 +830,34 @@ class CourseOffering {
   final String code;
   final String title;
   final String section;
+  final String instructorId;
   final String instructor;
   final String room;
   final int credits;
   final int enrolled;
+  final String schedule;
+  final String status;
   final double avgScore;
+
+  factory OfferingRecord.fromJson(Map<String, dynamic> j) => OfferingRecord(
+        id: _s(j['id']),
+        campusId: _s(j['campusId']),
+        code: _s(j['code']),
+        title: _s(j['title']),
+        section: _s(j['section']),
+        instructorId: _s(j['instructorId']),
+        instructor: _s(j['instructor']),
+        room: _s(j['room']),
+        credits: _i(j['credits']),
+        enrolled: _i(j['enrolled']),
+        schedule: _s(j['schedule']),
+        status: _s(j['status'], 'active'),
+        avgScore: _d(j['avgScore']),
+      );
 }
 
-class TimetableEntry {
-  const TimetableEntry({
+class TimetableSlot {
+  const TimetableSlot({
     required this.id,
     required this.campusId,
     required this.day,
@@ -638,7 +866,7 @@ class TimetableEntry {
     required this.course,
     required this.teacher,
     required this.room,
-    this.substitution,
+    required this.substitution,
   });
 
   final String id;
@@ -649,27 +877,336 @@ class TimetableEntry {
   final String course;
   final String teacher;
   final String room;
-  final String? substitution;
+  final bool substitution;
+
+  factory TimetableSlot.fromJson(Map<String, dynamic> j) => TimetableSlot(
+        id: _s(j['id']),
+        campusId: _s(j['campusId']),
+        day: _s(j['day']),
+        period: _s(j['period']),
+        section: _s(j['section']),
+        course: _s(j['course']),
+        teacher: _s(j['teacher']),
+        room: _s(j['room']),
+        substitution: j['substitution'] == true,
+      );
 }
 
-class ExamRecord {
-  const ExamRecord({
+class AttendanceEntry {
+  AttendanceEntry({required this.studentId, required this.code, this.reason = ''});
+  final String studentId;
+  String code;
+  String reason;
+
+  factory AttendanceEntry.fromJson(Map<String, dynamic> j) => AttendanceEntry(
+        studentId: _s(j['studentId']),
+        code: _s(j['code'], 'P'),
+        reason: _s(j['reason']),
+      );
+}
+
+class AttendanceSession {
+  AttendanceSession({
+    required this.id,
+    required this.campusId,
+    required this.section,
+    required this.course,
+    required this.date,
+    required this.period,
+    required this.status,
+    required this.takenBy,
+    required this.entries,
+  });
+
+  final String id;
+  final String campusId;
+  final String section;
+  final String course;
+  final String date;
+  final String period;
+  String status;
+  final String takenBy;
+  final List<AttendanceEntry> entries;
+
+  factory AttendanceSession.fromJson(Map<String, dynamic> j) => AttendanceSession(
+        id: _s(j['id']),
+        campusId: _s(j['campusId']),
+        section: _s(j['section']),
+        course: _s(j['course']),
+        date: _s(j['date']),
+        period: _s(j['period']),
+        status: _s(j['status'], 'open'),
+        takenBy: _s(j['takenBy']),
+        entries: (j['entries'] as List? ?? const [])
+            .map((e) => AttendanceEntry.fromJson(Map<String, dynamic>.from(e as Map)))
+            .toList(),
+      );
+}
+
+class StudentLeaveRecord {
+  StudentLeaveRecord({
+    required this.id,
+    required this.campusId,
+    required this.studentId,
+    required this.studentName,
+    required this.from,
+    required this.to,
+    required this.reason,
+    required this.status,
+  });
+
+  final String id;
+  final String campusId;
+  final String studentId;
+  final String studentName;
+  final String from;
+  final String to;
+  final String reason;
+  String status;
+
+  factory StudentLeaveRecord.fromJson(Map<String, dynamic> j) => StudentLeaveRecord(
+        id: _s(j['id']),
+        campusId: _s(j['campusId']),
+        studentId: _s(j['studentId']),
+        studentName: _s(j['studentName']),
+        from: _s(j['from']),
+        to: _s(j['to']),
+        reason: _s(j['reason']),
+        status: _s(j['status'], 'pending'),
+      );
+}
+
+class StaffLeaveRecord {
+  StaffLeaveRecord({
+    required this.id,
+    required this.campusId,
+    required this.staffId,
+    required this.staffName,
+    required this.type,
+    required this.from,
+    required this.to,
+    required this.days,
+    required this.status,
+    required this.note,
+  });
+
+  final String id;
+  final String campusId;
+  final String staffId;
+  final String staffName;
+  final String type;
+  final String from;
+  final String to;
+  final int days;
+  String status;
+  final String note;
+
+  factory StaffLeaveRecord.fromJson(Map<String, dynamic> j) => StaffLeaveRecord(
+        id: _s(j['id']),
+        campusId: _s(j['campusId']),
+        staffId: _s(j['staffId']),
+        staffName: _s(j['staffName']),
+        type: _s(j['type']),
+        from: _s(j['from']),
+        to: _s(j['to']),
+        days: _i(j['days'], 1),
+        status: _s(j['status'], 'pending'),
+        note: _s(j['note']),
+      );
+}
+
+class AssignmentRecord {
+  AssignmentRecord({
+    required this.id,
+    required this.campusId,
+    required this.course,
+    required this.section,
+    required this.title,
+    required this.dueOn,
+    required this.maxPoints,
+    required this.submittedCount,
+    required this.totalCount,
+    required this.status,
+  });
+
+  final String id;
+  final String campusId;
+  final String course;
+  final String section;
+  final String title;
+  final String dueOn;
+  final int maxPoints;
+  int submittedCount;
+  final int totalCount;
+  final String status;
+
+  factory AssignmentRecord.fromJson(Map<String, dynamic> j) => AssignmentRecord(
+        id: _s(j['id']),
+        campusId: _s(j['campusId']),
+        course: _s(j['course']),
+        section: _s(j['section']),
+        title: _s(j['title']),
+        dueOn: _s(j['dueOn']),
+        maxPoints: _i(j['maxPoints'], 100),
+        submittedCount: _i(j['submittedCount']),
+        totalCount: _i(j['totalCount'], 1),
+        status: _s(j['status'], 'open'),
+      );
+}
+
+class SubmissionRecord {
+  SubmissionRecord({
+    required this.id,
+    required this.campusId,
+    required this.assignmentId,
+    required this.studentId,
+    required this.studentName,
+    required this.submittedAt,
+    required this.status,
+    required this.maxPoints,
+    this.score,
+    this.feedback = '',
+  });
+
+  final String id;
+  final String campusId;
+  final String assignmentId;
+  final String studentId;
+  final String studentName;
+  final String submittedAt;
+  String status;
+  final int maxPoints;
+  double? score;
+  String feedback;
+
+  factory SubmissionRecord.fromJson(Map<String, dynamic> j) => SubmissionRecord(
+        id: _s(j['id']),
+        campusId: _s(j['campusId']),
+        assignmentId: _s(j['assignmentId']),
+        studentId: _s(j['studentId']),
+        studentName: _s(j['studentName']),
+        submittedAt: _s(j['submittedAt']),
+        status: _s(j['status'], 'submitted'),
+        maxPoints: _i(j['maxPoints'], 100),
+        score: j['score'] == null ? null : _d(j['score']),
+        feedback: _s(j['feedback']),
+      );
+}
+
+class ExamWeight {
+  const ExamWeight({required this.label, required this.weight});
+  final String label;
+  final double weight;
+}
+
+class ExamPlan {
+  const ExamPlan({
     required this.id,
     required this.campusId,
     required this.name,
     required this.course,
-    required this.date,
     required this.weights,
     required this.status,
+    required this.date,
   });
 
   final String id;
   final String campusId;
   final String name;
   final String course;
-  final String date;
-  final List<double> weights;
+  final List<ExamWeight> weights;
   final String status;
+  final String date;
+
+  factory ExamPlan.fromJson(Map<String, dynamic> j) {
+    final raw = j['weights'];
+    final list = <ExamWeight>[];
+    if (raw is List) {
+      for (final e in raw) {
+        if (e is Map) {
+          list.add(ExamWeight(label: _s(e['label'] ?? e['name'], 'Part'), weight: _d(e['weight'])));
+        }
+      }
+    }
+    return ExamPlan(
+      id: _s(j['id']),
+      campusId: _s(j['campusId']),
+      name: _s(j['name']),
+      course: _s(j['course']),
+      weights: list,
+      status: _s(j['status'], 'scheduled'),
+      date: _s(j['date']),
+    );
+  }
+}
+
+class CourseResultRecord {
+  const CourseResultRecord({
+    required this.id,
+    required this.campusId,
+    required this.studentId,
+    required this.course,
+    required this.title,
+    required this.credits,
+    required this.percentage,
+    required this.status,
+  });
+
+  final String id;
+  final String campusId;
+  final String studentId;
+  final String course;
+  final String title;
+  final int credits;
+  final double percentage;
+  final String status;
+
+  factory CourseResultRecord.fromJson(Map<String, dynamic> j) => CourseResultRecord(
+        id: _s(j['id']),
+        campusId: _s(j['campusId']),
+        studentId: _s(j['studentId']),
+        course: _s(j['course']),
+        title: _s(j['title']),
+        credits: _i(j['credits'], 3),
+        percentage: _d(j['percentage']),
+        status: _s(j['status'], 'published'),
+      );
+}
+
+class AdmissionRecord {
+  AdmissionRecord({
+    required this.id,
+    required this.campusId,
+    required this.refNo,
+    required this.applicant,
+    required this.target,
+    required this.source,
+    required this.status,
+    required this.submittedOn,
+    required this.score,
+  });
+
+  final String id;
+  final String campusId;
+  final String refNo;
+  final String applicant;
+  final String target;
+  final String source;
+  String status;
+  final String submittedOn;
+  final int score;
+
+  factory AdmissionRecord.fromJson(Map<String, dynamic> j) => AdmissionRecord(
+        id: _s(j['id']),
+        campusId: _s(j['campusId']),
+        refNo: _s(j['refNo']),
+        applicant: _s(j['applicant']),
+        target: _s(j['target']),
+        source: _s(j['source']),
+        status: _s(j['status'], 'inquiry'),
+        submittedOn: _s(j['submittedOn']),
+        score: _i(j['score']),
+      );
 }
 
 class FeeInvoice {
@@ -683,7 +1220,7 @@ class FeeInvoice {
     required this.totalAmount,
     required this.paidAmount,
     required this.dueOn,
-    this.baseStatus = 'issued',
+    this.status = 'issued',
   });
 
   final String id;
@@ -695,18 +1232,64 @@ class FeeInvoice {
   final double totalAmount;
   double paidAmount;
   final String dueOn;
-  final String baseStatus;
+  String status;
+
+  factory FeeInvoice.fromJson(Map<String, dynamic> j) => FeeInvoice(
+        id: _s(j['id']),
+        campusId: _s(j['campusId']),
+        number: _s(j['number']),
+        studentId: _s(j['studentId']),
+        studentName: _s(j['studentName']),
+        item: _s(j['item']),
+        totalAmount: _d(j['totalAmount']),
+        paidAmount: _d(j['paidAmount']),
+        dueOn: _s(j['dueOn']),
+        status: _s(j['status'], 'issued'),
+      );
+}
+
+class ExpenseRecord {
+  const ExpenseRecord({
+    required this.id,
+    required this.campusId,
+    required this.ref,
+    required this.category,
+    required this.vendor,
+    required this.amount,
+    required this.date,
+    required this.status,
+  });
+
+  final String id;
+  final String campusId;
+  final String ref;
+  final String category;
+  final String vendor;
+  final double amount;
+  final String date;
+  final String status;
+
+  factory ExpenseRecord.fromJson(Map<String, dynamic> j) => ExpenseRecord(
+        id: _s(j['id']),
+        campusId: _s(j['campusId']),
+        ref: _s(j['ref']),
+        category: _s(j['category']),
+        vendor: _s(j['vendor']),
+        amount: _d(j['amount']),
+        date: _s(j['date']),
+        status: _s(j['status']),
+      );
 }
 
 class CanteenItem {
-  CanteenItem({
+  const CanteenItem({
     required this.id,
     required this.campusId,
     required this.name,
     required this.category,
     required this.price,
+    required this.calories,
     required this.allergens,
-    required this.available,
   });
 
   final String id;
@@ -714,16 +1297,134 @@ class CanteenItem {
   final String name;
   final String category;
   final double price;
+  final int calories;
   final List<String> allergens;
+
+  factory CanteenItem.fromJson(Map<String, dynamic> j) => CanteenItem(
+        id: _s(j['id']),
+        campusId: _s(j['campusId']),
+        name: _s(j['name']),
+        category: _s(j['category']),
+        price: _d(j['price']),
+        calories: _i(j['calories']),
+        allergens: _strList(j['allergens']),
+      );
+}
+
+class CanteenWallet {
+  CanteenWallet({
+    required this.id,
+    required this.campusId,
+    required this.studentId,
+    required this.studentName,
+    required this.balance,
+    required this.dailyLimit,
+    required this.spentToday,
+    required this.status,
+  });
+
+  final String id;
+  final String campusId;
+  final String studentId;
+  final String studentName;
+  double balance;
+  final double dailyLimit;
+  double spentToday;
+  final String status;
+
+  factory CanteenWallet.fromJson(Map<String, dynamic> j) => CanteenWallet(
+        id: _s(j['id']),
+        campusId: _s(j['campusId']),
+        studentId: _s(j['studentId']),
+        studentName: _s(j['studentName']),
+        balance: _d(j['balance']),
+        dailyLimit: _d(j['dailyLimit'], 25),
+        spentToday: _d(j['spentToday']),
+        status: _s(j['status'], 'active'),
+      );
+}
+
+class CanteenOrderRecord {
+  const CanteenOrderRecord({
+    required this.id,
+    required this.campusId,
+    required this.studentId,
+    required this.studentName,
+    required this.itemName,
+    required this.amount,
+    required this.channel,
+    required this.status,
+    required this.orderedAt,
+    this.note = '',
+  });
+
+  final String id;
+  final String campusId;
+  final String studentId;
+  final String studentName;
+  final String itemName;
+  final double amount;
+  final String channel;
+  final String status;
+  final String orderedAt;
+  final String note;
+
+  factory CanteenOrderRecord.fromJson(Map<String, dynamic> j) => CanteenOrderRecord(
+        id: _s(j['id']),
+        campusId: _s(j['campusId']),
+        studentId: _s(j['studentId']),
+        studentName: _s(j['studentName']),
+        itemName: _s(j['itemName']),
+        amount: _d(j['amount']),
+        channel: _s(j['channel'], 'POS'),
+        status: _s(j['status'], 'completed'),
+        orderedAt: _s(j['orderedAt']),
+        note: _s(j['note']),
+      );
+}
+
+class LibraryBook {
+  LibraryBook({
+    required this.id,
+    required this.campusId,
+    required this.isbn,
+    required this.title,
+    required this.author,
+    required this.category,
+    required this.totalCopies,
+    required this.available,
+  });
+
+  final String id;
+  final String campusId;
+  final String isbn;
+  final String title;
+  final String author;
+  final String category;
+  final int totalCopies;
   int available;
+
+  factory LibraryBook.fromJson(Map<String, dynamic> j) => LibraryBook(
+        id: _s(j['id']),
+        campusId: _s(j['campusId']),
+        isbn: _s(j['isbn']),
+        title: _s(j['title']),
+        author: _s(j['author']),
+        category: _s(j['category']),
+        totalCopies: _i(j['totalCopies'], 1),
+        available: _i(j['available']),
+      );
 }
 
 class BookLoan {
   BookLoan({
     required this.id,
     required this.campusId,
+    required this.bookId,
     required this.title,
+    required this.studentId,
     required this.borrower,
+    required this.issuedOn,
     required this.dueOn,
     this.returnedOn,
     this.finePerDay = 0.5,
@@ -731,22 +1432,40 @@ class BookLoan {
 
   final String id;
   final String campusId;
+  final String bookId;
   final String title;
+  final String studentId;
   final String borrower;
+  final String issuedOn;
   final String dueOn;
   String? returnedOn;
   final double finePerDay;
+
+  bool get isReturned => returnedOn != null && returnedOn!.isNotEmpty;
+
+  factory BookLoan.fromJson(Map<String, dynamic> j) => BookLoan(
+        id: _s(j['id']),
+        campusId: _s(j['campusId']),
+        bookId: _s(j['bookId']),
+        title: _s(j['title']),
+        studentId: _s(j['studentId']),
+        borrower: _s(j['borrower']),
+        issuedOn: _s(j['issuedOn']),
+        dueOn: _s(j['dueOn']),
+        returnedOn: j['returnedOn']?.toString(),
+        finePerDay: _d(j['finePerDay'], 0.5),
+      );
 }
 
-class VehicleTrip {
-  const VehicleTrip({
+class VehicleRecord {
+  const VehicleRecord({
     required this.id,
     required this.campusId,
     required this.regNo,
     required this.route,
     required this.driver,
-    required this.assigned,
     required this.capacity,
+    required this.assigned,
     required this.insuranceDue,
     required this.status,
     required this.lastStop,
@@ -757,40 +1476,327 @@ class VehicleTrip {
   final String regNo;
   final String route;
   final String driver;
-  final int assigned;
   final int capacity;
+  final int assigned;
   final String insuranceDue;
   final String status;
   final String lastStop;
+
+  int get daysToInsuranceExpiry {
+    final due = DateTime.tryParse(insuranceDue);
+    final ref = DateTime.tryParse('2026-12-21');
+    if (due == null || ref == null) return 999;
+    return due.difference(ref).inDays;
+  }
+
+  factory VehicleRecord.fromJson(Map<String, dynamic> j) => VehicleRecord(
+        id: _s(j['id']),
+        campusId: _s(j['campusId']),
+        regNo: _s(j['regNo']),
+        route: _s(j['route']),
+        driver: _s(j['driver']),
+        capacity: _i(j['capacity']),
+        assigned: _i(j['assigned']),
+        insuranceDue: _s(j['insuranceDue']),
+        status: _s(j['status'], 'active'),
+        lastStop: _s(j['lastStop']),
+      );
 }
 
-class HostelOutpass {
-  HostelOutpass({
+class OutpassRecord {
+  OutpassRecord({
     required this.id,
     required this.campusId,
+    required this.studentId,
     required this.studentName,
     required this.hostel,
     required this.reason,
-    required this.window,
+    required this.departOn,
+    required this.returnOn,
     required this.status,
   });
 
   final String id;
   final String campusId;
+  final String studentId;
   final String studentName;
   final String hostel;
   final String reason;
-  final String window;
+  final String departOn;
+  final String returnOn;
   String status;
+
+  factory OutpassRecord.fromJson(Map<String, dynamic> j) => OutpassRecord(
+        id: _s(j['id']),
+        campusId: _s(j['campusId']),
+        studentId: _s(j['studentId']),
+        studentName: _s(j['studentName']),
+        hostel: _s(j['hostel']),
+        reason: _s(j['reason']),
+        departOn: _s(j['departOn']),
+        returnOn: _s(j['returnOn']),
+        status: _s(j['status'], 'requested'),
+      );
 }
 
-class SchoolNotice {
-  const SchoolNotice({
+class InventoryItem {
+  const InventoryItem({
+    required this.id,
+    required this.campusId,
+    required this.sku,
+    required this.name,
+    required this.category,
+    required this.onHand,
+    required this.reorderAt,
+    required this.unit,
+    required this.status,
+  });
+
+  final String id;
+  final String campusId;
+  final String sku;
+  final String name;
+  final String category;
+  final int onHand;
+  final int reorderAt;
+  final String unit;
+  final String status;
+
+  factory InventoryItem.fromJson(Map<String, dynamic> j) => InventoryItem(
+        id: _s(j['id']),
+        campusId: _s(j['campusId']),
+        sku: _s(j['sku']),
+        name: _s(j['name']),
+        category: _s(j['category']),
+        onHand: _i(j['onHand']),
+        reorderAt: _i(j['reorderAt']),
+        unit: _s(j['unit']),
+        status: _s(j['status']),
+      );
+}
+
+class ClinicVisit {
+  const ClinicVisit({
+    required this.id,
+    required this.campusId,
+    required this.studentId,
+    required this.studentName,
+    required this.date,
+    required this.complaint,
+    required this.action,
+    required this.weightKg,
+    required this.heightCm,
+    required this.severeFlag,
+  });
+
+  final String id;
+  final String campusId;
+  final String studentId;
+  final String studentName;
+  final String date;
+  final String complaint;
+  final String action;
+  final double weightKg;
+  final double heightCm;
+  final bool severeFlag;
+
+  factory ClinicVisit.fromJson(Map<String, dynamic> j) => ClinicVisit(
+        id: _s(j['id']),
+        campusId: _s(j['campusId']),
+        studentId: _s(j['studentId']),
+        studentName: _s(j['studentName']),
+        date: _s(j['date']),
+        complaint: _s(j['complaint']),
+        action: _s(j['action']),
+        weightKg: _d(j['weightKg']),
+        heightCm: _d(j['heightCm']),
+        severeFlag: j['severeFlag'] == true,
+      );
+}
+
+class DisciplineRecord {
+  const DisciplineRecord({
+    required this.id,
+    required this.campusId,
+    required this.studentId,
+    required this.studentName,
+    required this.kind,
+    required this.category,
+    required this.points,
+    required this.date,
+    required this.status,
+    required this.note,
+  });
+
+  final String id;
+  final String campusId;
+  final String studentId;
+  final String studentName;
+  final String kind;
+  final String category;
+  final int points;
+  final String date;
+  final String status;
+  final String note;
+
+  factory DisciplineRecord.fromJson(Map<String, dynamic> j) => DisciplineRecord(
+        id: _s(j['id']),
+        campusId: _s(j['campusId']),
+        studentId: _s(j['studentId']),
+        studentName: _s(j['studentName']),
+        kind: _s(j['kind']),
+        category: _s(j['category']),
+        points: _i(j['points']),
+        date: _s(j['date']),
+        status: _s(j['status']),
+        note: _s(j['note']),
+      );
+}
+
+class GatePassRecord {
+  GatePassRecord({
+    required this.id,
+    required this.campusId,
+    required this.studentId,
+    required this.studentName,
+    required this.guardian,
+    required this.reason,
+    required this.exitAt,
+    required this.status,
+  });
+
+  final String id;
+  final String campusId;
+  final String studentId;
+  final String studentName;
+  final String guardian;
+  final String reason;
+  final String exitAt;
+  String status;
+
+  factory GatePassRecord.fromJson(Map<String, dynamic> j) => GatePassRecord(
+        id: _s(j['id']),
+        campusId: _s(j['campusId']),
+        studentId: _s(j['studentId']),
+        studentName: _s(j['studentName']),
+        guardian: _s(j['guardian']),
+        reason: _s(j['reason']),
+        exitAt: _s(j['exitAt']),
+        status: _s(j['status'], 'requested'),
+      );
+}
+
+class VisitorRecord {
+  const VisitorRecord({
+    required this.id,
+    required this.campusId,
+    required this.name,
+    required this.type,
+    required this.host,
+    required this.badge,
+    required this.checkedInAt,
+    required this.watchlist,
+  });
+
+  final String id;
+  final String campusId;
+  final String name;
+  final String type;
+  final String host;
+  final String badge;
+  final String checkedInAt;
+  final bool watchlist;
+
+  factory VisitorRecord.fromJson(Map<String, dynamic> j) => VisitorRecord(
+        id: _s(j['id']),
+        campusId: _s(j['campusId']),
+        name: _s(j['name']),
+        type: _s(j['type']),
+        host: _s(j['host']),
+        badge: _s(j['badge']),
+        checkedInAt: _s(j['checkedInAt']),
+        watchlist: j['watchlist'] == true,
+      );
+}
+
+class EventRecord {
+  const EventRecord({
+    required this.id,
+    required this.campusId,
+    required this.title,
+    required this.type,
+    required this.date,
+    required this.location,
+    required this.rsvp,
+    required this.capacity,
+    required this.status,
+  });
+
+  final String id;
+  final String campusId;
+  final String title;
+  final String type;
+  final String date;
+  final String location;
+  final int rsvp;
+  final int capacity;
+  final String status;
+
+  factory EventRecord.fromJson(Map<String, dynamic> j) => EventRecord(
+        id: _s(j['id']),
+        campusId: _s(j['campusId']),
+        title: _s(j['title']),
+        type: _s(j['type']),
+        date: _s(j['date']),
+        location: _s(j['location']),
+        rsvp: _i(j['rsvp']),
+        capacity: _i(j['capacity'], 1),
+        status: _s(j['status']),
+      );
+}
+
+class PtmSlotRecord {
+  PtmSlotRecord({
+    required this.id,
+    required this.campusId,
+    required this.teacher,
+    required this.date,
+    required this.time,
+    required this.room,
+    required this.status,
+    required this.bookedBy,
+  });
+
+  final String id;
+  final String campusId;
+  final String teacher;
+  final String date;
+  final String time;
+  final String room;
+  String status;
+  String bookedBy;
+
+  factory PtmSlotRecord.fromJson(Map<String, dynamic> j) => PtmSlotRecord(
+        id: _s(j['id']),
+        campusId: _s(j['campusId']),
+        teacher: _s(j['teacher']),
+        date: _s(j['date']),
+        time: _s(j['time']),
+        room: _s(j['room']),
+        status: _s(j['status'], 'available'),
+        bookedBy: _s(j['bookedBy']),
+      );
+}
+
+class NoticeRecord {
+  const NoticeRecord({
     required this.id,
     required this.campusId,
     required this.title,
     required this.audience,
+    required this.author,
     required this.date,
+    required this.status,
     required this.body,
   });
 
@@ -798,16 +1804,162 @@ class SchoolNotice {
   final String campusId;
   final String title;
   final String audience;
+  final String author;
   final String date;
+  final String status;
   final String body;
+
+  factory NoticeRecord.fromJson(Map<String, dynamic> j) => NoticeRecord(
+        id: _s(j['id']),
+        campusId: _s(j['campusId']),
+        title: _s(j['title']),
+        audience: _s(j['audience']),
+        author: _s(j['author']),
+        date: _s(j['date']),
+        status: _s(j['status'], 'published'),
+        body: _s(j['body']),
+      );
 }
 
-class AuditEntry {
-  const AuditEntry({
+class AlumniRecord {
+  const AlumniRecord({
+    required this.id,
+    required this.campusId,
+    required this.name,
+    required this.batch,
+    required this.program,
+    required this.role,
+    required this.mentorAvailable,
+  });
+
+  final String id;
+  final String campusId;
+  final String name;
+  final String batch;
+  final String program;
+  final String role;
+  final bool mentorAvailable;
+
+  factory AlumniRecord.fromJson(Map<String, dynamic> j) => AlumniRecord(
+        id: _s(j['id']),
+        campusId: _s(j['campusId']),
+        name: _s(j['name']),
+        batch: _s(j['batch']),
+        program: _s(j['program']),
+        role: _s(j['role']),
+        mentorAvailable: j['mentorAvailable'] == true,
+      );
+}
+
+class CampaignRecord {
+  const CampaignRecord({
+    required this.id,
+    required this.campusId,
+    required this.title,
+    required this.goal,
+    required this.raised,
+    required this.donors,
+    required this.status,
+  });
+
+  final String id;
+  final String campusId;
+  final String title;
+  final double goal;
+  final double raised;
+  final int donors;
+  final String status;
+
+  factory CampaignRecord.fromJson(Map<String, dynamic> j) => CampaignRecord(
+        id: _s(j['id']),
+        campusId: _s(j['campusId']),
+        title: _s(j['title']),
+        goal: _d(j['goal']),
+        raised: _d(j['raised']),
+        donors: _i(j['donors']),
+        status: _s(j['status']),
+      );
+}
+
+class PlacementDrive {
+  const PlacementDrive({
+    required this.id,
+    required this.campusId,
+    required this.company,
+    required this.role,
+    required this.packageLabel,
+    required this.minCgpa,
+    required this.eligibleCount,
+    required this.applicants,
+    required this.deadline,
+    required this.status,
+  });
+
+  final String id;
+  final String campusId;
+  final String company;
+  final String role;
+  final String packageLabel;
+  final double minCgpa;
+  final int eligibleCount;
+  final int applicants;
+  final String deadline;
+  final String status;
+
+  factory PlacementDrive.fromJson(Map<String, dynamic> j) => PlacementDrive(
+        id: _s(j['id']),
+        campusId: _s(j['campusId']),
+        company: _s(j['company']),
+        role: _s(j['role']),
+        packageLabel: _s(j['package']),
+        minCgpa: _d(j['minCgpa']),
+        eligibleCount: _i(j['eligibleCount']),
+        applicants: _i(j['applicants']),
+        deadline: _s(j['deadline']),
+        status: _s(j['status']),
+      );
+}
+
+class CertificateRecord {
+  CertificateRecord({
+    required this.id,
+    required this.campusId,
+    required this.serial,
+    required this.studentName,
+    required this.type,
+    required this.issuedOn,
+    required this.status,
+    required this.verifyCode,
+  });
+
+  final String id;
+  final String campusId;
+  final String serial;
+  final String studentName;
+  final String type;
+  final String issuedOn;
+  String status;
+  final String verifyCode;
+
+  factory CertificateRecord.fromJson(Map<String, dynamic> j) => CertificateRecord(
+        id: _s(j['id']),
+        campusId: _s(j['campusId']),
+        serial: _s(j['serial']),
+        studentName: _s(j['studentName']),
+        type: _s(j['type']),
+        issuedOn: _s(j['issuedOn']),
+        status: _s(j['status']),
+        verifyCode: _s(j['verifyCode']),
+      );
+}
+
+class AuditLogRecord {
+  const AuditLogRecord({
     required this.id,
     required this.campusId,
     required this.table,
     required this.action,
+    required this.actor,
     required this.summary,
     required this.time,
   });
@@ -816,21 +1968,87 @@ class AuditEntry {
   final String campusId;
   final String table;
   final String action;
+  final String actor;
   final String summary;
   final String time;
+
+  factory AuditLogRecord.fromJson(Map<String, dynamic> j) => AuditLogRecord(
+        id: _s(j['id']),
+        campusId: _s(j['campusId']),
+        table: _s(j['table']),
+        action: _s(j['action']),
+        actor: _s(j['actor']),
+        summary: _s(j['summary']),
+        time: _s(j['time']),
+      );
+}
+
+class NotificationRecord {
+  NotificationRecord({
+    required this.id,
+    required this.campusId,
+    required this.title,
+    required this.body,
+    required this.time,
+    required this.read,
+    required this.route,
+  });
+
+  final String id;
+  final String campusId;
+  final String title;
+  final String body;
+  final String time;
+  bool read;
+  final String route;
+
+  factory NotificationRecord.fromJson(Map<String, dynamic> j) => NotificationRecord(
+        id: _s(j['id']),
+        campusId: _s(j['campusId']),
+        title: _s(j['title']),
+        body: _s(j['body']),
+        time: _s(j['time']),
+        read: j['read'] == true,
+        route: _s(j['route'], '/dashboard'),
+      );
+}
+
+class SchemaEntry {
+  const SchemaEntry({
+    required this.name,
+    required this.group,
+    required this.title,
+    required this.description,
+    required this.tables,
+    required this.views,
+    required this.rules,
+  });
+
+  final String name;
+  final String group;
+  final String title;
+  final String description;
+  final List<String> tables;
+  final List<String> views;
+  final List<String> rules;
+
+  factory SchemaEntry.fromJson(Map<String, dynamic> j) => SchemaEntry(
+        name: _s(j['name']),
+        group: _s(j['group']),
+        title: _s(j['title']),
+        description: _s(j['description']),
+        tables: _strList(j['tables']),
+        views: _strList(j['views']),
+        rules: _strList(j['rules']),
+      );
 }
 `);
 
-add('lib/domain/school_rules.dart', 'Core & State', 'dart', 'Pure Dart ports of all PostgreSQL business rules & triggers', `
+add('lib/domain/school_rules.dart', 'Core & State', 'dart', 'Pure Dart ports of all PostgreSQL business rules & triggers (including BMI & term GPA)', `
 import '../models/school_models.dart';
 
 class GradeBand {
-  const GradeBand({
-    required this.letter,
-    required this.point,
-    required this.status,
-  });
-
+  const GradeBand({required this.letter, required this.point, required this.status});
   final String letter;
   final double point;
   final String status;
@@ -838,52 +2056,50 @@ class GradeBand {
 
 class AllergenCheckResult {
   const AllergenCheckResult({
+    required this.safe,
     required this.blocked,
     required this.requiresOverride,
     required this.conflicts,
   });
 
+  final bool safe;
   final bool blocked;
   final bool requiresOverride;
-  final List<String> conflicts;
+  final List<AllergenProfile> conflicts;
 }
 
 class SchoolRules {
   const SchoolRules._();
 
-  /// Mirrors attendance.fn_student_attendance_pct (E excluded, H = 0.5).
+  static const Map<String, double?> attendanceWeights = {
+    'P': 1.0,
+    'L': 1.0,
+    'OD': 1.0,
+    'H': 0.5,
+    'A': 0.0,
+    'E': null,
+  };
+
   static double? calcAttendancePct(List<String> marks) {
-    double numSum = 0;
-    int denom = 0;
+    if (marks.isEmpty) return null;
+    double numerator = 0;
+    double denominator = 0;
     for (final raw in marks) {
-      switch (raw.toUpperCase()) {
-        case 'P':
-        case 'L':
-        case 'OD':
-          numSum += 1.0;
-          denom++;
-          break;
-        case 'H':
-          numSum += 0.5;
-          denom++;
-          break;
-        case 'A':
-          denom++;
-          break;
-        case 'E':
-          break;
-      }
+      final code = raw.toUpperCase();
+      if (!attendanceWeights.containsKey(code)) continue;
+      final weight = attendanceWeights[code];
+      if (weight == null) continue;
+      denominator += 1;
+      numerator += weight;
     }
-    if (denom == 0) return null;
-    return ((numSum / denom) * 1000).round() / 10;
+    if (denominator == 0) return null;
+    return ((numerator / denominator) * 1000).round() / 10.0;
   }
 
-  static bool isLowAttendance(double? pct, {double threshold = 75}) {
-    return pct != null && pct < threshold;
-  }
+  static bool isLowAttendance(double pct, {double threshold = 75}) => pct < threshold;
 
   static GradeBand resolveGradeBand(double percentage) {
-    final pct = percentage.clamp(0.0, 100.0);
+    final pct = percentage.clamp(0, 100).toDouble();
     if (pct >= 93) return const GradeBand(letter: 'A', point: 4.0, status: 'pass');
     if (pct >= 90) return const GradeBand(letter: 'A-', point: 3.7, status: 'pass');
     if (pct >= 87) return const GradeBand(letter: 'B+', point: 3.3, status: 'pass');
@@ -897,1357 +2113,738 @@ class SchoolRules {
   }
 
   static bool validateWeightsCap(List<double> weights) {
-    final total = weights.fold<double>(0, (sum, w) => sum + w);
-    return weights.every((w) => w >= 0) && total <= 100.0;
+    double sum = 0;
+    for (final w in weights) {
+      if (w < 0) return false;
+      sum += w;
+    }
+    return ((sum * 100).round() / 100.0) <= 100.0;
   }
 
-  static String deriveInvoiceStatus(FeeInvoice invoice, String asOfDate) {
-    if (invoice.baseStatus == 'draft' || invoice.baseStatus == 'cancelled') {
-      return invoice.baseStatus;
+  static double? calcTermGpa(List<({int credits, double gradePoint, String status})> results) {
+    if (results.isEmpty) return null;
+    double creditsSum = 0;
+    double pointsSum = 0;
+    for (final r in results) {
+      if (r.status == 'withheld' || r.status == 'incomplete' || r.credits <= 0) continue;
+      creditsSum += r.credits;
+      pointsSum += r.credits * r.gradePoint;
     }
-    if (invoice.paidAmount >= invoice.totalAmount && invoice.totalAmount > 0) {
-      return 'paid';
-    }
-    if (invoice.paidAmount > 0) {
-      return 'partially_paid';
-    }
-    if (invoice.dueOn.compareTo(asOfDate) < 0) {
-      return 'overdue';
-    }
+    if (creditsSum <= 0) return null;
+    return ((pointsSum / creditsSum) * 100).round() / 100.0;
+  }
+
+  static String deriveInvoiceStatus(FeeInvoice invoice, String asOfIsoDate) {
+    final base = invoice.status.toLowerCase();
+    if (base == 'draft' || base == 'cancelled') return base;
+    if (invoice.paidAmount >= invoice.totalAmount && invoice.totalAmount > 0) return 'paid';
+    if (invoice.paidAmount > 0) return 'partially_paid';
+    if (invoice.dueOn.isNotEmpty && invoice.dueOn.compareTo(asOfIsoDate) < 0) return 'overdue';
     return 'issued';
   }
 
-  static double calcLibraryFine(String dueOn, String returnedOn, double ratePerDay) {
-    final due = DateTime.tryParse(dueOn);
-    final ret = DateTime.tryParse(returnedOn);
+  static double calcLibraryFine(String dueIsoDate, String returnedIsoDate, double finePerDay) {
+    final due = DateTime.tryParse(dueIsoDate);
+    final ret = DateTime.tryParse(returnedIsoDate);
     if (due == null || ret == null) return 0;
     final daysLate = ret.difference(due).inDays;
     if (daysLate <= 0) return 0;
-    return (daysLate * ratePerDay * 100).round() / 100;
+    return ((daysLate * finePerDay) * 100).round() / 100.0;
   }
 
-  /// Mirrors canteen.tg_canteen_order_validate (anaphylaxis HARD BLOCK).
   static AllergenCheckResult checkAllergenConflict(
     List<String> itemAllergens,
     List<AllergenProfile> personAllergens,
   ) {
-    var blocked = false;
-    var warn = false;
-    final hits = <String>[];
-    for (final code in itemAllergens) {
+    final conflicts = <AllergenProfile>[];
+    bool blocked = false;
+    bool warn = false;
+    for (final itemCode in itemAllergens) {
+      final low = itemCode.toLowerCase();
       for (final pa in personAllergens) {
-        if (pa.allergen.toLowerCase() == code.toLowerCase()) {
-          hits.add('\${pa.allergen} (\${pa.severity})');
-          if (pa.severity.toLowerCase() == 'anaphylaxis') {
-            blocked = true;
-          } else {
-            warn = true;
-          }
+        if (pa.allergen.toLowerCase() != low) continue;
+        conflicts.add(pa);
+        if (pa.severity.toLowerCase() == 'anaphylaxis') {
+          blocked = true;
+        } else {
+          warn = true;
         }
       }
     }
     return AllergenCheckResult(
+      safe: conflicts.isEmpty,
       blocked: blocked,
       requiresOverride: !blocked && warn,
-      conflicts: hits,
+      conflicts: conflicts,
     );
+  }
+
+  static double? calcBmi(double weightKg, double heightCm) {
+    final h = heightCm / 100.0;
+    if (weightKg <= 0 || h <= 0) return null;
+    return ((weightKg / (h * h)) * 10).round() / 10.0;
   }
 }
 `);
 
-add('lib/state/school_controller.dart', 'Core & State', 'dart', 'Multi-tenant ChangeNotifier state store across all 20 School SaaS modules', `
+add('lib/routing/app_router.dart', 'Core & State', 'dart', 'Grouped, role-aware route catalog covering all 24 School SaaS screens', `
 import 'package:flutter/material.dart';
+
+class SchoolRouteMeta {
+  const SchoolRouteMeta({
+    required this.path,
+    required this.group,
+    required this.title,
+    required this.shortLabel,
+    required this.icon,
+    required this.roles,
+    this.badge,
+  });
+
+  final String path;
+  final String group;
+  final String title;
+  final String shortLabel;
+  final IconData icon;
+  final List<String> roles;
+  final String? badge;
+}
+
+class AppRouter {
+  const AppRouter._();
+
+  static const List<String> groupOrder = [
+    'Workspace',
+    'Academics',
+    'Operations',
+    'Student Life',
+    'Community & System',
+  ];
+
+  static const List<SchoolRouteMeta> routes = [
+    SchoolRouteMeta(path: '/dashboard', group: 'Workspace', title: 'Dashboard', shortLabel: 'Home', icon: Icons.dashboard_outlined, roles: ['staff', 'teacher', 'parent', 'student']),
+
+    SchoolRouteMeta(path: '/students', group: 'Academics', title: 'Students & SIS', shortLabel: 'Students', icon: Icons.people_outline, roles: ['staff', 'teacher', 'parent']),
+    SchoolRouteMeta(path: '/admissions', group: 'Academics', title: 'Admissions', shortLabel: 'Admit', icon: Icons.person_add_outlined, roles: ['staff']),
+    SchoolRouteMeta(path: '/academic', group: 'Academics', title: 'Offerings', shortLabel: 'Courses', icon: Icons.menu_book_outlined, roles: ['staff', 'teacher', 'student']),
+    SchoolRouteMeta(path: '/timetable', group: 'Academics', title: 'Timetable', shortLabel: 'Schedule', icon: Icons.calendar_view_week_outlined, roles: ['staff', 'teacher', 'parent', 'student']),
+    SchoolRouteMeta(path: '/attendance', group: 'Academics', title: 'Attendance', shortLabel: 'Attend', icon: Icons.fact_check_outlined, roles: ['staff', 'teacher', 'parent', 'student']),
+    SchoolRouteMeta(path: '/exams', group: 'Academics', title: 'Exams & GPA', shortLabel: 'Exams', icon: Icons.workspace_premium_outlined, roles: ['staff', 'teacher', 'parent', 'student']),
+    SchoolRouteMeta(path: '/lms', group: 'Academics', title: 'LMS & Work', shortLabel: 'LMS', icon: Icons.assignment_outlined, roles: ['staff', 'teacher', 'parent', 'student']),
+
+    SchoolRouteMeta(path: '/finance', group: 'Operations', title: 'Fees & Finance', shortLabel: 'Fees', icon: Icons.account_balance_wallet_outlined, roles: ['staff', 'parent', 'student']),
+    SchoolRouteMeta(path: '/canteen', group: 'Operations', title: 'Canteen & Allergy', shortLabel: 'Canteen', icon: Icons.restaurant_outlined, roles: ['staff', 'teacher', 'parent', 'student']),
+    SchoolRouteMeta(path: '/library', group: 'Operations', title: 'Library', shortLabel: 'Library', icon: Icons.local_library_outlined, roles: ['staff', 'teacher', 'student']),
+    SchoolRouteMeta(path: '/transport', group: 'Operations', title: 'Transport', shortLabel: 'Fleet', icon: Icons.directions_bus_outlined, roles: ['staff', 'parent']),
+    SchoolRouteMeta(path: '/hostel', group: 'Operations', title: 'Hostel & Outpass', shortLabel: 'Hostel', icon: Icons.home_work_outlined, roles: ['staff', 'parent', 'student']),
+    SchoolRouteMeta(path: '/inventory', group: 'Operations', title: 'Inventory', shortLabel: 'Stock', icon: Icons.inventory_2_outlined, roles: ['staff']),
+
+    SchoolRouteMeta(path: '/health', group: 'Student Life', title: 'Clinic & Health', shortLabel: 'Health', icon: Icons.medical_services_outlined, roles: ['staff', 'parent']),
+    SchoolRouteMeta(path: '/discipline', group: 'Student Life', title: 'Merits & Houses', shortLabel: 'Merits', icon: Icons.military_tech_outlined, roles: ['staff', 'teacher', 'parent', 'student']),
+    SchoolRouteMeta(path: '/visitor', group: 'Student Life', title: 'Visitors & Gate', shortLabel: 'Gate', icon: Icons.security_outlined, roles: ['staff', 'parent']),
+    SchoolRouteMeta(path: '/events', group: 'Student Life', title: 'Events & PTM', shortLabel: 'Events', icon: Icons.event_outlined, roles: ['staff', 'teacher', 'parent', 'student']),
+
+    SchoolRouteMeta(path: '/comms', group: 'Community & System', title: 'Notices', shortLabel: 'Notices', icon: Icons.campaign_outlined, roles: ['staff', 'teacher', 'parent', 'student']),
+    SchoolRouteMeta(path: '/hr', group: 'Community & System', title: 'HR & Payroll', shortLabel: 'Staff', icon: Icons.badge_outlined, roles: ['staff', 'teacher']),
+    SchoolRouteMeta(path: '/alumni', group: 'Community & System', title: 'Alumni', shortLabel: 'Alumni', icon: Icons.groups_outlined, roles: ['staff', 'student']),
+    SchoolRouteMeta(path: '/partners', group: 'Community & System', title: 'Placements', shortLabel: 'Careers', icon: Icons.work_outline, roles: ['staff', 'student']),
+    SchoolRouteMeta(path: '/iam', group: 'Community & System', title: 'IAM & Audit', shortLabel: 'Audit', icon: Icons.admin_panel_settings_outlined, roles: ['staff']),
+    SchoolRouteMeta(path: '/schema', group: 'Community & System', title: 'Schema Explorer', shortLabel: 'Schema', icon: Icons.storage_outlined, roles: ['staff', 'teacher', 'parent', 'student']),
+  ];
+
+  static List<SchoolRouteMeta> routesForPersona(String personaName) {
+    return routes.where((r) => r.roles.contains(personaName)).toList();
+  }
+
+  static SchoolRouteMeta byPath(String path) {
+    return routes.firstWhere((r) => r.path == path, orElse: () => routes.first);
+  }
+}
+`);
+
+add('lib/state/school_controller.dart', 'Core & State', 'dart', 'Multi-tenant ChangeNotifier state store loading bundled JSON assets and handling all mutations', `
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../domain/school_rules.dart';
 import '../models/school_models.dart';
 
 class SchoolController extends ChangeNotifier {
-  SchoolController() {
-    _seed();
-  }
+  static String todayIso = '2026-12-21';
 
+  bool loaded = false;
   ThemeMode themeMode = ThemeMode.light;
   String activeCampusId = 'GW-N';
-  UserPersona activePersona = UserPersona.staff;
-  String activeRoute = '/dashboard';
-  final String todayIso = '2026-12-19';
+  CampusPersona activePersona = CampusPersona.staff;
+  String selectedChildId = 'stu-n-02';
 
-  late List<Campus> campuses;
-  late List<Student> students;
-  late List<StaffMember> staff;
-  late List<AdmissionApplication> admissions;
-  late List<CourseOffering> offerings;
-  late List<TimetableEntry> timetable;
-  late List<ExamRecord> exams;
-  late List<FeeInvoice> invoices;
-  late List<CanteenItem> canteenMenu;
-  late List<BookLoan> loans;
-  late List<VehicleTrip> vehicles;
-  late List<HostelOutpass> outpasses;
-  late List<SchoolNotice> notices;
-  late List<AuditEntry> auditLogs;
+  int totalSchemas = 26;
+  int totalTables = 203;
+  int totalViews = 14;
+  int totalFunctions = 152;
+  List<SchemaEntry> schemas = [];
 
-  Campus get activeCampus =>
-      campuses.firstWhere((c) => c.id == activeCampusId, orElse: () => campuses.first);
+  Map<String, Map<String, PersonaProfile>> _personasByCampus = {};
+  List<CampusTenant> campuses = [];
+  List<HouseRecord> _houses = [];
+  List<StudentRecord> _students = [];
+  List<StaffRecord> _staff = [];
+  List<OfferingRecord> _offerings = [];
+  List<TimetableSlot> _timetable = [];
+  List<AttendanceSession> _attendanceSessions = [];
+  List<StudentLeaveRecord> _studentLeaves = [];
+  List<StaffLeaveRecord> _staffLeaves = [];
+  List<AssignmentRecord> _assignments = [];
+  List<SubmissionRecord> _submissions = [];
+  List<ExamPlan> _exams = [];
+  List<CourseResultRecord> _results = [];
+  List<AdmissionRecord> _admissions = [];
+  List<FeeInvoice> _invoices = [];
+  List<ExpenseRecord> _expenses = [];
+  List<CanteenItem> _canteenMenu = [];
+  List<CanteenWallet> _wallets = [];
+  List<CanteenOrderRecord> _canteenOrders = [];
+  List<LibraryBook> _books = [];
+  List<BookLoan> _loans = [];
+  List<VehicleRecord> _vehicles = [];
+  List<OutpassRecord> _outpasses = [];
+  List<InventoryItem> _inventory = [];
+  List<ClinicVisit> _clinicVisits = [];
+  List<DisciplineRecord> _discipline = [];
+  List<GatePassRecord> _gatePasses = [];
+  List<VisitorRecord> _visitors = [];
+  List<EventRecord> _events = [];
+  List<PtmSlotRecord> _ptmSlots = [];
+  List<NoticeRecord> _notices = [];
+  List<AlumniRecord> _alumni = [];
+  List<CampaignRecord> _campaigns = [];
+  List<PlacementDrive> _placements = [];
+  List<CertificateRecord> _certificates = [];
+  List<AuditLogRecord> _auditLogs = [];
+  List<NotificationRecord> _notifications = [];
 
-  List<Student> get campusStudents =>
-      students.where((s) => s.campusId == activeCampusId).toList();
+  Future<void> initialize() async {
+    final seedRaw = await rootBundle.loadString('assets/data/school_seed.json');
+    final catRaw = await rootBundle.loadString('assets/data/schema_catalog.json');
+    _applySeedJson(jsonDecode(seedRaw) as Map<String, dynamic>);
+    _applyCatalogJson(jsonDecode(catRaw) as Map<String, dynamic>);
+    loaded = true;
+    notifyListeners();
+  }
 
-  List<StaffMember> get campusStaff =>
-      staff.where((s) => s.campusId == activeCampusId).toList();
+  Future<void> resetDemo() async {
+    await initialize();
+  }
 
-  List<FeeInvoice> get campusInvoices =>
-      invoices.where((i) => i.campusId == activeCampusId).toList();
+  void _applyCatalogJson(Map<String, dynamic> j) {
+    totalSchemas = (j['totalSchemas'] as num?)?.toInt() ?? 26;
+    totalTables = (j['totalTables'] as num?)?.toInt() ?? 203;
+    totalViews = (j['totalViews'] as num?)?.toInt() ?? 14;
+    totalFunctions = (j['totalFunctions'] as num?)?.toInt() ?? 152;
+    schemas = (j['schemas'] as List? ?? const [])
+        .map((e) => SchemaEntry.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList();
+  }
+
+  List<T> _parseList<T>(Map<String, dynamic> j, String key, T Function(Map<String, dynamic>) fn) {
+    return (j[key] as List? ?? const [])
+        .map((e) => fn(Map<String, dynamic>.from(e as Map)))
+        .toList();
+  }
+
+  void _applySeedJson(Map<String, dynamic> j) {
+    todayIso = (j['today']?.toString() ?? '2026-12-21');
+    activeCampusId = (j['activeCampusId']?.toString() ?? 'GW-N');
+    selectedChildId = (j['selectedChildId']?.toString() ?? 'stu-n-02');
+    campuses = _parseList(j, 'campuses', CampusTenant.fromJson);
+    _houses = _parseList(j, 'houses', HouseRecord.fromJson);
+    _students = _parseList(j, 'students', StudentRecord.fromJson);
+    _staff = _parseList(j, 'staff', StaffRecord.fromJson);
+    _offerings = _parseList(j, 'offerings', OfferingRecord.fromJson);
+    _timetable = _parseList(j, 'timetable', TimetableSlot.fromJson);
+    _attendanceSessions = _parseList(j, 'attendanceSessions', AttendanceSession.fromJson);
+    _studentLeaves = _parseList(j, 'studentLeaves', StudentLeaveRecord.fromJson);
+    _staffLeaves = _parseList(j, 'staffLeaves', StaffLeaveRecord.fromJson);
+    _assignments = _parseList(j, 'assignments', AssignmentRecord.fromJson);
+    _submissions = _parseList(j, 'submissions', SubmissionRecord.fromJson);
+    _exams = _parseList(j, 'exams', ExamPlan.fromJson);
+    _results = _parseList(j, 'courseResults', CourseResultRecord.fromJson);
+    _admissions = _parseList(j, 'admissions', AdmissionRecord.fromJson);
+    _invoices = _parseList(j, 'invoices', FeeInvoice.fromJson);
+    _expenses = _parseList(j, 'expenses', ExpenseRecord.fromJson);
+    _canteenMenu = _parseList(j, 'canteenMenu', CanteenItem.fromJson);
+    _wallets = _parseList(j, 'wallets', CanteenWallet.fromJson);
+    _canteenOrders = _parseList(j, 'canteenOrders', CanteenOrderRecord.fromJson);
+    _books = _parseList(j, 'books', LibraryBook.fromJson);
+    _loans = _parseList(j, 'loans', BookLoan.fromJson);
+    _vehicles = _parseList(j, 'vehicles', VehicleRecord.fromJson);
+    _outpasses = _parseList(j, 'outpasses', OutpassRecord.fromJson);
+    _inventory = _parseList(j, 'inventoryItems', InventoryItem.fromJson);
+    _clinicVisits = _parseList(j, 'clinicVisits', ClinicVisit.fromJson);
+    _discipline = _parseList(j, 'disciplineRecords', DisciplineRecord.fromJson);
+    _gatePasses = _parseList(j, 'gatePasses', GatePassRecord.fromJson);
+    _visitors = _parseList(j, 'visitorsOnCampus', VisitorRecord.fromJson);
+    _events = _parseList(j, 'events', EventRecord.fromJson);
+    _ptmSlots = _parseList(j, 'ptmSlots', PtmSlotRecord.fromJson);
+    _notices = _parseList(j, 'notices', NoticeRecord.fromJson);
+    _alumni = _parseList(j, 'alumni', AlumniRecord.fromJson);
+    _campaigns = _parseList(j, 'campaigns', CampaignRecord.fromJson);
+    _placements = _parseList(j, 'placementDrives', PlacementDrive.fromJson);
+    _certificates = _parseList(j, 'certificates', CertificateRecord.fromJson);
+    _auditLogs = _parseList(j, 'auditLogs', AuditLogRecord.fromJson);
+    _notifications = _parseList(j, 'notifications', NotificationRecord.fromJson);
+
+    final rawP = j['personas'] as Map? ?? const {};
+    _personasByCampus = {};
+    for (final entry in rawP.entries) {
+      final inner = <String, PersonaProfile>{};
+      if (entry.value is Map) {
+        for (final pe in (entry.value as Map).entries) {
+          inner[pe.key.toString()] = PersonaProfile.fromJson(Map<String, dynamic>.from(pe.value as Map));
+        }
+      }
+      _personasByCampus[entry.key.toString()] = inner;
+    }
+  }
+
+  CampusTenant get activeCampus => campuses.firstWhere(
+        (c) => c.id == activeCampusId,
+        orElse: () => campuses.first,
+      );
+
+  PersonaProfile get currentPersonaProfile =>
+      _personasByCampus[activeCampusId]?[activePersona.name] ??
+      const PersonaProfile(personId: 'p0', name: 'Campus User', title: 'Member', email: '');
+
+  String get activePersonaLabel => switch (activePersona) {
+        CampusPersona.staff => 'Staff / Admin',
+        CampusPersona.teacher => 'Teacher',
+        CampusPersona.parent => 'Parent / Guardian',
+        CampusPersona.student => 'Student',
+      };
+
+  List<StudentRecord> get campusStudents => _students.where((e) => e.campusId == activeCampusId).toList();
+  List<HouseRecord> get campusHouses => _houses.where((e) => e.campusId == activeCampusId).toList();
+  List<StaffRecord> get campusStaff => _staff.where((e) => e.campusId == activeCampusId).toList();
+  List<OfferingRecord> get campusOfferings => _offerings.where((e) => e.campusId == activeCampusId).toList();
+  List<TimetableSlot> get campusTimetable => _timetable.where((e) => e.campusId == activeCampusId).toList();
+  List<AttendanceSession> get campusAttendanceSessions => _attendanceSessions.where((e) => e.campusId == activeCampusId).toList();
+  List<StudentLeaveRecord> get campusStudentLeaves => _studentLeaves.where((e) => e.campusId == activeCampusId).toList();
+  List<StaffLeaveRecord> get campusStaffLeaves => _staffLeaves.where((e) => e.campusId == activeCampusId).toList();
+  List<AssignmentRecord> get campusAssignments => _assignments.where((e) => e.campusId == activeCampusId).toList();
+  List<SubmissionRecord> get campusSubmissions => _submissions.where((e) => e.campusId == activeCampusId).toList();
+  List<ExamPlan> get campusExams => _exams.where((e) => e.campusId == activeCampusId).toList();
+  List<CourseResultRecord> get campusResults => _results.where((e) => e.campusId == activeCampusId).toList();
+  List<AdmissionRecord> get campusAdmissions => _admissions.where((e) => e.campusId == activeCampusId).toList();
+  List<FeeInvoice> get campusInvoices => _invoices.where((e) => e.campusId == activeCampusId).toList();
+  List<ExpenseRecord> get campusExpenses => _expenses.where((e) => e.campusId == activeCampusId).toList();
+  List<CanteenItem> get campusCanteenMenu => _canteenMenu.where((e) => e.campusId == activeCampusId).toList();
+  List<CanteenOrderRecord> get campusCanteenOrders => _canteenOrders.where((e) => e.campusId == activeCampusId).toList();
+  List<LibraryBook> get campusBooks => _books.where((e) => e.campusId == activeCampusId).toList();
+  List<BookLoan> get campusLoans => _loans.where((e) => e.campusId == activeCampusId).toList();
+  List<VehicleRecord> get campusVehicles => _vehicles.where((e) => e.campusId == activeCampusId).toList();
+  List<OutpassRecord> get campusOutpasses => _outpasses.where((e) => e.campusId == activeCampusId).toList();
+  List<InventoryItem> get campusInventory => _inventory.where((e) => e.campusId == activeCampusId).toList();
+  List<ClinicVisit> get campusClinicVisits => _clinicVisits.where((e) => e.campusId == activeCampusId).toList();
+  List<DisciplineRecord> get campusDiscipline => _discipline.where((e) => e.campusId == activeCampusId).toList();
+  List<GatePassRecord> get campusGatePasses => _gatePasses.where((e) => e.campusId == activeCampusId).toList();
+  List<VisitorRecord> get campusVisitors => _visitors.where((e) => e.campusId == activeCampusId).toList();
+  List<EventRecord> get campusEvents => _events.where((e) => e.campusId == activeCampusId).toList();
+  List<PtmSlotRecord> get campusPtmSlots => _ptmSlots.where((e) => e.campusId == activeCampusId).toList();
+  List<NoticeRecord> get campusNotices => _notices.where((e) => e.campusId == activeCampusId).toList();
+  List<AlumniRecord> get campusAlumni => _alumni.where((e) => e.campusId == activeCampusId).toList();
+  List<CampaignRecord> get campusCampaigns => _campaigns.where((e) => e.campusId == activeCampusId).toList();
+  List<PlacementDrive> get campusPlacements => _placements.where((e) => e.campusId == activeCampusId).toList();
+  List<CertificateRecord> get campusCertificates => _certificates.where((e) => e.campusId == activeCampusId).toList();
+  List<AuditLogRecord> get campusAuditLogs => _auditLogs.where((e) => e.campusId == activeCampusId).toList();
+  List<NotificationRecord> get campusNotifications => _notifications.where((e) => e.campusId == activeCampusId).toList();
+  int get unreadNotificationCount => campusNotifications.where((n) => !n.read).length;
+
+  List<StudentRecord> get parentChildren {
+    final ids = _personasByCampus[activeCampusId]?['parent']?.childIds ?? const [];
+    final matched = campusStudents.where((s) => ids.contains(s.id)).toList();
+    return matched.isNotEmpty ? matched : campusStudents.take(1).toList();
+  }
+
+  StudentRecord get selectedChild => parentChildren.firstWhere(
+        (s) => s.id == selectedChildId,
+        orElse: () => parentChildren.first,
+      );
+
+  StudentRecord get currentStudent {
+    final sid = _personasByCampus[activeCampusId]?['student']?.studentId ?? '';
+    return campusStudents.firstWhere(
+      (s) => s.id == sid,
+      orElse: () => campusStudents.first,
+    );
+  }
+
+  HouseRecord? houseById(String id) {
+    for (final h in _houses) {
+      if (h.id == id) return h;
+    }
+    return null;
+  }
+
+  StudentRecord? studentById(String id) {
+    for (final s in _students) {
+      if (s.id == id) return s;
+    }
+    return null;
+  }
+
+  CanteenWallet? walletForStudent(String studentId) {
+    for (final w in _wallets) {
+      if (w.studentId == studentId) return w;
+    }
+    return null;
+  }
+
+  void _audit(String table, String action, String summary) {
+    _auditLogs.insert(
+      0,
+      AuditLogRecord(
+        id: 'aud-\${DateTime.now().microsecondsSinceEpoch}',
+        campusId: activeCampusId,
+        table: table,
+        action: action,
+        actor: currentPersonaProfile.name,
+        summary: summary,
+        time: 'Just now',
+      ),
+    );
+  }
 
   void toggleTheme() {
     themeMode = themeMode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
     notifyListeners();
   }
 
-  void setCampus(String id) {
-    activeCampusId = id;
+  void setCampus(String campusId) {
+    if (activeCampusId == campusId) return;
+    activeCampusId = campusId;
+    final children = parentChildren;
+    if (children.isNotEmpty) selectedChildId = children.first.id;
     notifyListeners();
   }
 
-  void setPersona(UserPersona persona) {
+  void setPersona(CampusPersona persona) {
     activePersona = persona;
     notifyListeners();
   }
 
-  void navigate(String route) {
-    activeRoute = route;
+  void setSelectedChild(String studentId) {
+    selectedChildId = studentId;
     notifyListeners();
   }
 
-  void recordPayment(String invoiceId, double amount) {
-    final inv = invoices.firstWhere((i) => i.id == invoiceId);
-    final bal = (inv.totalAmount - inv.paidAmount).clamp(0.0, double.infinity);
-    final applied = amount.clamp(0.0, bal);
-    inv.paidAmount += applied;
-    auditLogs.insert(
+  void markAttendance(String sessionId, String studentId, String code) {
+    final sess = _attendanceSessions.firstWhere((s) => s.id == sessionId);
+    final entry = sess.entries.firstWhere((e) => e.studentId == studentId);
+    entry.code = code;
+    notifyListeners();
+  }
+
+  void submitAttendanceSession(String sessionId) {
+    final sess = _attendanceSessions.firstWhere((s) => s.id == sessionId);
+    sess.status = 'submitted';
+    _audit('attendance.session', 'UPDATE', 'Submitted register for \${sess.course} (\${sess.section})');
+    notifyListeners();
+  }
+
+  void reviewStudentLeave(String leaveId, String decision) {
+    final l = _studentLeaves.firstWhere((x) => x.id == leaveId);
+    l.status = decision;
+    _audit('attendance.student_leave', 'UPDATE', '\$decision leave for \${l.studentName}');
+    notifyListeners();
+  }
+
+  void createStudentLeave(String studentId, String from, String to, String reason) {
+    final stu = studentById(studentId);
+    _studentLeaves.insert(
       0,
-      AuditEntry(
-        id: 'aud-\${auditLogs.length + 1}',
+      StudentLeaveRecord(
+        id: 'sl-\${DateTime.now().microsecondsSinceEpoch}',
         campusId: activeCampusId,
-        table: 'finance.payment_allocation',
-        action: 'INSERT',
-        summary: 'Posted \\\$\${applied.toStringAsFixed(2)} toward \${inv.number}',
-        time: 'now',
+        studentId: studentId,
+        studentName: stu?.name ?? studentId,
+        from: from,
+        to: to,
+        reason: reason,
+        status: 'pending',
       ),
     );
+    _audit('attendance.student_leave', 'INSERT', 'Leave requested for \${stu?.name ?? studentId}');
     notifyListeners();
   }
 
-  void advanceAdmission(String id, String nextStatus) {
-    final adm = admissions.firstWhere((a) => a.id == id);
-    adm.status = nextStatus;
+  void reviewStaffLeave(String leaveId, String decision) {
+    final l = _staffLeaves.firstWhere((x) => x.id == leaveId);
+    l.status = decision;
+    if (decision == 'approved') {
+      for (final s in _staff) {
+        if (s.id == l.staffId) {
+          s.leaveBalance = (s.leaveBalance - l.days).clamp(0, 999);
+          break;
+        }
+      }
+    }
+    _audit('hr.leave_request', 'UPDATE', '\$decision staff leave for \${l.staffName}');
     notifyListeners();
   }
 
-  void returnLoan(String id) {
-    final loan = loans.firstWhere((l) => l.id == id);
-    loan.returnedOn = todayIso;
+  void gradeSubmission(String subId, double score, String feedback) {
+    final sub = _submissions.firstWhere((s) => s.id == subId);
+    sub.score = score;
+    sub.feedback = feedback;
+    sub.status = 'graded';
+    _audit('lms.submission', 'UPDATE', 'Graded \${sub.studentName} (\${score.toStringAsFixed(0)}/\${sub.maxPoints})');
     notifyListeners();
   }
 
-  void advanceOutpass(String id, String nextStatus) {
-    final op = outpasses.firstWhere((o) => o.id == id);
-    op.status = nextStatus;
+  void submitAssignment(String assignmentId, String studentId) {
+    final a = _assignments.firstWhere((x) => x.id == assignmentId);
+    final stu = studentById(studentId);
+    a.submittedCount += 1;
+    _submissions.insert(
+      0,
+      SubmissionRecord(
+        id: 'sub-\${DateTime.now().microsecondsSinceEpoch}',
+        campusId: activeCampusId,
+        assignmentId: assignmentId,
+        studentId: studentId,
+        studentName: stu?.name ?? studentId,
+        submittedAt: todayIso,
+        status: 'submitted',
+        maxPoints: a.maxPoints,
+      ),
+    );
+    _audit('lms.submission', 'INSERT', '\${stu?.name ?? studentId} submitted \${a.title}');
     notifyListeners();
   }
 
-  String attemptCanteenOrder(Student student, CanteenItem item) {
-    final check = SchoolRules.checkAllergenConflict(item.allergens, student.allergens);
+  void recordInvoicePayment(String invoiceId, double amount) {
+    final inv = _invoices.firstWhere((i) => i.id == invoiceId);
+    inv.paidAmount = (inv.paidAmount + amount).clamp(0, inv.totalAmount);
+    inv.status = SchoolRules.deriveInvoiceStatus(inv, todayIso);
+    _audit('finance.payment', 'INSERT', 'Recorded \\$\${amount.toStringAsFixed(2)} for \${inv.number}');
+    notifyListeners();
+  }
+
+  String placeCanteenOrder(String studentId, String itemId) {
+    final stu = _students.firstWhere((s) => s.id == studentId);
+    final item = _canteenMenu.firstWhere((i) => i.id == itemId);
+    final check = SchoolRules.checkAllergenConflict(item.allergens, stu.allergens);
     if (check.blocked) {
-      auditLogs.insert(
+      _canteenOrders.insert(
         0,
-        AuditEntry(
-          id: 'aud-\${auditLogs.length + 1}',
+        CanteenOrderRecord(
+          id: 'ord-\${DateTime.now().microsecondsSinceEpoch}',
           campusId: activeCampusId,
-          table: 'canteen.canteen_order',
-          action: 'BLOCK',
-          summary: 'Anaphylaxis block prevented \${item.name} for \${student.name}',
-          time: 'now',
+          studentId: stu.id,
+          studentName: stu.name,
+          itemName: item.name,
+          amount: item.price,
+          channel: 'POS',
+          status: 'blocked',
+          orderedAt: 'Just now',
+          note: 'Anaphylaxis HARD BLOCK',
         ),
       );
+      _audit('canteen.order', 'BLOCKED', 'Hard blocked \${item.name} for \${stu.name} (anaphylaxis)');
       notifyListeners();
-      return 'BLOCKED: \${check.conflicts.join(", ")} cannot be overridden.';
+      return 'BLOCKED: \${item.name} contains an anaphylaxis allergen for \${stu.name}.';
     }
-    if (item.available > 0) item.available--;
+    final wallet = walletForStudent(stu.id);
+    if (wallet != null) {
+      if (wallet.balance < item.price) return 'Insufficient wallet balance.';
+      if (wallet.spentToday + item.price > wallet.dailyLimit) return 'Exceeds daily spend limit.';
+      wallet.balance -= item.price;
+      wallet.spentToday += item.price;
+    }
+    _canteenOrders.insert(
+      0,
+      CanteenOrderRecord(
+        id: 'ord-\${DateTime.now().microsecondsSinceEpoch}',
+        campusId: activeCampusId,
+        studentId: stu.id,
+        studentName: stu.name,
+        itemName: item.name,
+        amount: item.price,
+        channel: 'POS',
+        status: 'completed',
+        orderedAt: 'Just now',
+      ),
+    );
+    _audit('canteen.order', 'INSERT', '\${stu.name} ordered \${item.name}');
     notifyListeners();
-    return 'Ordered \${item.name} for \${student.name}.';
+    return 'Order placed: \${item.name} for \${stu.name}.';
   }
 
-  void _seed() {
-    campuses = const [
-      Campus(
-        id: 'GW-N',
-        orgName: 'Greenwood Education Trust',
-        code: 'GW-N',
-        name: 'Greenwood North',
-        type: CampusType.k12,
-        term: 'Term 2',
-        studentCount: 642,
-        staffCount: 54,
-      ),
-      Campus(
-        id: 'GW-C',
-        orgName: 'Greenwood Education Trust',
-        code: 'GW-C',
-        name: 'Greenwood City',
-        type: CampusType.higherEd,
-        term: 'Spring Semester',
-        studentCount: 1180,
-        staffCount: 92,
-      ),
-      Campus(
-        id: 'OR-K12',
-        orgName: 'Oakridge Academy Trust',
-        code: 'OR-K12',
-        name: 'Oakridge International',
-        type: CampusType.k12,
-        term: 'Term 2',
-        studentCount: 418,
-        staffCount: 38,
-        attendanceThreshold: 80,
-      ),
-    ];
+  void topUpWallet(String studentId, double amount) {
+    final w = walletForStudent(studentId);
+    if (w == null) return;
+    w.balance += amount;
+    _audit('canteen.wallet', 'UPDATE', 'Topped up \\$\${amount.toStringAsFixed(2)} for \${w.studentName}');
+    notifyListeners();
+  }
 
-    students = [
-      Student(
-        id: 'stu-n-01',
-        campusId: 'GW-N',
-        admissionNo: 'GW-2024-014',
-        name: 'Maya Chen',
-        gradeOrProgram: 'Grade 7',
-        section: '7-B',
-        guardianName: 'Daniel Chen',
-        guardianPhone: '+1 (503) 555-0142',
-        attendanceHistory: const ['P','P','P','P','L','P','E','P','P','P','A','P','P','P'],
-        gpaOrPct: 91.4,
-        merits: 42,
-        allergens: const [AllergenProfile(allergen: 'Peanuts', severity: 'anaphylaxis', notes: 'EpiPen required')],
-        routeName: 'Route N2 · Laurelhurst',
-      ),
-      Student(
-        id: 'stu-n-02',
-        campusId: 'GW-N',
-        admissionNo: 'GW-2024-021',
-        name: 'Aarav Raman',
-        gradeOrProgram: 'Grade 7',
-        section: '7-B',
-        guardianName: 'Priya Raman',
-        guardianPhone: '+1 (503) 555-0198',
-        attendanceHistory: const ['P','P','P','P','P','P','P','H','P','P','P','P'],
-        gpaOrPct: 88.6,
-        merits: 55,
-        allergens: const [AllergenProfile(allergen: 'Dairy', severity: 'moderate')],
-        routeName: 'Route N1 · Hawthorne',
-      ),
-      Student(
-        id: 'stu-c-01',
-        campusId: 'GW-C',
-        admissionNo: 'GWC-CS-2024-112',
-        name: 'Isabella Rossi',
-        gradeOrProgram: 'BSc Computer Science',
-        section: 'CS-2A',
-        guardianName: 'Elena Brooks',
-        guardianPhone: '+1 (206) 555-0181',
-        attendanceHistory: const ['P','P','P','OD','P','P','P','P','P','P'],
-        gpaOrPct: 92.4,
-        cgpa: 3.79,
-        merits: 30,
-        hostelRoom: 'West Hall · 304-B',
-      ),
-    ];
-
-    staff = [
-      StaffMember(
-        id: 'stf-n-01',
-        campusId: 'GW-N',
-        code: 'EMP-104',
-        name: 'Priya Raman',
-        designation: 'Senior Teacher',
-        department: 'Mathematics',
-        leaveBalance: 11,
-        monthlySalary: 7200,
-        alsoGuardian: true,
-      ),
-      StaffMember(
-        id: 'stf-c-01',
-        campusId: 'GW-C',
-        code: 'FAC-201',
-        name: 'Prof. David Okafor',
-        designation: 'Associate Professor',
-        department: 'Computer Science',
-        leaveBalance: 15,
-        monthlySalary: 10800,
-      ),
-    ];
-
-    admissions = [
-      AdmissionApplication(
-        id: 'adm-1',
-        campusId: 'GW-N',
-        refNo: 'APP-2026-401',
-        applicant: 'Olivia Brooks',
-        target: 'Grade 6',
-        source: 'Website Inquiry',
-        status: 'under_review',
-        submittedOn: '2026-12-15',
-      ),
-    ];
-
-    offerings = const [
-      CourseOffering(
-        id: 'off-1',
-        campusId: 'GW-N',
-        code: 'MATH7',
-        title: 'Mathematics 7',
-        section: '7-B',
-        instructor: 'Priya Raman',
-        room: 'B-204',
-        credits: 0,
-        enrolled: 28,
-        avgScore: 86.2,
-      ),
-      CourseOffering(
-        id: 'off-2',
-        campusId: 'GW-C',
-        code: 'CS201',
-        title: 'Data Structures & Algorithms',
-        section: 'CS-2A',
-        instructor: 'Prof. David Okafor',
-        room: 'CS-301',
-        credits: 4,
-        enrolled: 48,
-        avgScore: 85.7,
-      ),
-    ];
-
-    timetable = const [
-      TimetableEntry(
-        id: 'tt-1',
-        campusId: 'GW-N',
-        day: 'Mon',
-        period: 'P1 · 08:30–09:20',
-        section: '7-B',
-        course: 'MATH7',
-        teacher: 'Priya Raman',
-        room: 'B-204',
-      ),
-      TimetableEntry(
-        id: 'tt-2',
-        campusId: 'GW-N',
-        day: 'Mon',
-        period: 'P2 · 09:30–10:20',
-        section: '7-B',
-        course: 'SCI7',
-        teacher: 'Thomas Nguyen',
-        room: 'Lab-102',
-        substitution: 'Covered by Priya Raman',
-      ),
-    ];
-
-    exams = const [
-      ExamRecord(
-        id: 'ex-1',
-        campusId: 'GW-N',
-        name: 'Term 2 Mid-Term Assessment',
-        course: 'MATH7',
-        date: '2026-12-16',
-        weights: [20, 50, 30],
-        status: 'marks_entry',
-      ),
-    ];
-
-    invoices = [
-      FeeInvoice(
-        id: 'inv-1',
-        campusId: 'GW-N',
-        number: 'INV-26-1042',
-        studentId: 'stu-n-02',
-        studentName: 'Aarav Raman',
-        item: 'Term 2 Tuition & Bus Route N1',
-        totalAmount: 2720,
-        paidAmount: 1500,
-        dueOn: '2026-12-27',
-      ),
-      FeeInvoice(
-        id: 'inv-2',
-        campusId: 'GW-N',
-        number: 'INV-26-1043',
-        studentId: 'stu-n-03',
-        studentName: 'Noah Bennett',
-        item: 'Term 2 Tuition',
-        totalAmount: 2450,
-        paidAmount: 0,
-        dueOn: '2026-12-14',
-      ),
-    ];
-
-    canteenMenu = [
-      CanteenItem(
-        id: 'cm-1',
-        campusId: 'GW-N',
-        name: 'Thai Peanut Noodle Bowl',
-        category: 'Hot Lunch',
-        price: 6.50,
-        allergens: const ['Peanuts', 'Gluten'],
-        available: 24,
-      ),
-      CanteenItem(
-        id: 'cm-2',
-        campusId: 'GW-N',
-        name: 'Grilled Herb Chicken & Rice',
-        category: 'Hot Lunch',
-        price: 6.75,
-        allergens: const [],
-        available: 31,
-      ),
-    ];
-
-    loans = [
+  void issueBookLoan(String bookId, String studentId) {
+    final book = _books.firstWhere((b) => b.id == bookId);
+    if (book.available <= 0) return;
+    final stu = studentById(studentId);
+    book.available -= 1;
+    _loans.insert(
+      0,
       BookLoan(
-        id: 'ln-1',
-        campusId: 'GW-N',
-        title: 'The Alchemist',
-        borrower: 'Maya Chen',
-        dueOn: '2026-12-15',
+        id: 'ln-\${DateTime.now().microsecondsSinceEpoch}',
+        campusId: activeCampusId,
+        bookId: book.id,
+        title: book.title,
+        studentId: studentId,
+        borrower: stu?.name ?? studentId,
+        issuedOn: todayIso,
+        dueOn: '2027-01-04',
       ),
-    ];
-
-    vehicles = const [
-      VehicleTrip(
-        id: 'veh-1',
-        campusId: 'GW-N',
-        regNo: 'OR-SCH-104',
-        route: 'Route N1 · Hawthorne',
-        driver: 'Robert Hayes',
-        assigned: 36,
-        capacity: 42,
-        insuranceDue: '2026-12-31',
-        status: 'in_progress',
-        lastStop: 'SE 39th & Division',
-      ),
-    ];
-
-    outpasses = [
-      HostelOutpass(
-        id: 'op-1',
-        campusId: 'GW-C',
-        studentName: 'Isabella Rossi',
-        hostel: 'West Hall · 304-B',
-        reason: 'Weekend visit to family home',
-        window: 'Dec 20 → Dec 22',
-        status: 'requested',
-      ),
-    ];
-
-    notices = const [
-      SchoolNotice(
-        id: 'ntc-1',
-        campusId: 'GW-N',
-        title: 'Term 2 PTM Slot Booking Open',
-        audience: 'role:guardian · Grade 6–8',
-        date: '2026-12-19',
-        body: 'Reserve 15-minute parent-teacher conference slots through Thursday.',
-      ),
-    ];
-
-    auditLogs = [
-      const AuditEntry(
-        id: 'aud-1',
-        campusId: 'GW-N',
-        table: 'canteen.canteen_order',
-        action: 'BLOCK',
-        summary: 'Anaphylaxis block prevented Peanut Noodle Bowl for Maya Chen',
-        time: '08:47',
-      ),
-    ];
+    );
+    _audit('library.loan', 'INSERT', 'Issued \${book.title} to \${stu?.name ?? studentId}');
+    notifyListeners();
   }
-}
-`);
 
-add('lib/routing/app_router.dart', 'Core & State', 'dart', 'Named route catalog for all 20 School SaaS screens', `
-import 'package:flutter/material.dart';
-
-class NavEntry {
-  const NavEntry({
-    required this.route,
-    required this.label,
-    required this.group,
-    required this.icon,
-  });
-
-  final String route;
-  final String label;
-  final String group;
-  final IconData icon;
-}
-
-class AppRouter {
-  const AppRouter._();
-
-  static const List<NavEntry> entries = [
-    NavEntry(route: '/dashboard', label: 'Dashboard', group: 'Workspace', icon: Icons.dashboard_outlined),
-    NavEntry(route: '/students', label: 'Students & SIS', group: 'Academics', icon: Icons.groups_outlined),
-    NavEntry(route: '/admissions', label: 'Admissions', group: 'Academics', icon: Icons.person_add_outlined),
-    NavEntry(route: '/academics', label: 'Academics', group: 'Academics', icon: Icons.menu_book_outlined),
-    NavEntry(route: '/timetable', label: 'Timetable', group: 'Academics', icon: Icons.calendar_today_outlined),
-    NavEntry(route: '/attendance', label: 'Attendance', group: 'Academics', icon: Icons.fact_check_outlined),
-    NavEntry(route: '/exams', label: 'Examinations', group: 'Academics', icon: Icons.workspace_premium_outlined),
-    NavEntry(route: '/lms', label: 'LMS & Work', group: 'Academics', icon: Icons.layers_outlined),
-    NavEntry(route: '/finance', label: 'Fee & Finance', group: 'Operations', icon: Icons.account_balance_wallet_outlined),
-    NavEntry(route: '/canteen', label: 'Canteen & Allergy', group: 'Operations', icon: Icons.restaurant_outlined),
-    NavEntry(route: '/library', label: 'Library', group: 'Operations', icon: Icons.local_library_outlined),
-    NavEntry(route: '/transport', label: 'Transport', group: 'Operations', icon: Icons.directions_bus_outlined),
-    NavEntry(route: '/hostel', label: 'Hostel', group: 'Operations', icon: Icons.hotel_outlined),
-    NavEntry(route: '/inventory', label: 'Inventory', group: 'Operations', icon: Icons.inventory_2_outlined),
-    NavEntry(route: '/health', label: 'Clinic & Health', group: 'Student Life', icon: Icons.favorite_outline),
-    NavEntry(route: '/discipline', label: 'Merits & Houses', group: 'Student Life', icon: Icons.emoji_events_outlined),
-    NavEntry(route: '/visitor', label: 'Visitors & Gate', group: 'Student Life', icon: Icons.verified_user_outlined),
-    NavEntry(route: '/hr', label: 'Staff & HR', group: 'Community', icon: Icons.badge_outlined),
-    NavEntry(route: '/comms', label: 'Comms & Events', group: 'Community', icon: Icons.campaign_outlined),
-    NavEntry(route: '/iam', label: 'IAM & Schema', group: 'Governance', icon: Icons.storage_outlined),
-  ];
-}
-`);
-
-/* ---------- Shared Adaptive Widgets ---------- */
-add('lib/widgets/status_label.dart', 'Widgets', 'dart', 'Zero-pill unboxed inline semantic status dot + text widget', `
-import 'package:flutter/material.dart';
-import '../theme/campus_theme.dart';
-
-class StatusLabel extends StatelessWidget {
-  const StatusLabel({super.key, required this.status, this.label});
-
-  final String status;
-  final String? label;
-
-  Color _tone() {
-    switch (status.toLowerCase()) {
-      case 'active':
-      case 'paid':
-      case 'approved':
-      case 'available':
-      case 'safe':
-        return CampusPalette.ok;
-      case 'overdue':
-      case 'blocked':
-      case 'anaphylaxis':
-      case 'low_stock':
-        return CampusPalette.danger;
-      case 'pending':
-      case 'partially_paid':
-      case 'requested':
-      case 'marks_entry':
-      case 'in_progress':
-        return CampusPalette.warn;
-      default:
-        return CampusPalette.info;
+  void returnBookLoan(String loanId) {
+    final loan = _loans.firstWhere((l) => l.id == loanId);
+    loan.returnedOn = todayIso;
+    for (final b in _books) {
+      if (b.id == loan.bookId) {
+        b.available += 1;
+        break;
+      }
     }
+    _audit('library.loan', 'UPDATE', 'Returned \${loan.title}');
+    notifyListeners();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final c = _tone();
-    final text = label ?? status.replaceAll('_', ' ');
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 6,
-          height: 6,
-          decoration: BoxDecoration(color: c, shape: BoxShape.circle),
-        ),
-        const SizedBox(width: 6),
-        Text(
-          text,
-          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: c),
-        ),
-      ],
-    );
+  void updateOutpassStatus(String id, String status) {
+    final o = _outpasses.firstWhere((x) => x.id == id);
+    o.status = status;
+    _audit('hostel.outpass', 'UPDATE', 'Outpass for \${o.studentName} -> \$status');
+    notifyListeners();
   }
-}
-`);
 
-add('lib/widgets/kpi_strip.dart', 'Widgets', 'dart', 'Responsive hairline KPI strip (4-up desktop, 2-up mobile)', `
-import 'package:flutter/material.dart';
+  void updateGatePassStatus(String id, String status) {
+    final g = _gatePasses.firstWhere((x) => x.id == id);
+    g.status = status;
+    _audit('security.gate_pass', 'UPDATE', 'Gate pass for \${g.studentName} -> \$status');
+    notifyListeners();
+  }
 
-class KpiMetric {
-  const KpiMetric({required this.label, required this.value, this.sub});
-  final String label;
-  final String value;
-  final String? sub;
-}
+  void bookPtmSlot(String slotId) {
+    final p = _ptmSlots.firstWhere((x) => x.id == slotId);
+    p.status = 'booked';
+    p.bookedBy = currentPersonaProfile.name;
+    _audit('event.ptm_slot', 'UPDATE', 'Booked PTM slot with \${p.teacher}');
+    notifyListeners();
+  }
 
-class KpiStrip extends StatelessWidget {
-  const KpiStrip({super.key, required this.metrics});
-  final List<KpiMetric> metrics;
-
-  @override
-  Widget build(BuildContext context) {
-    final width = MediaQuery.sizeOf(context).width;
-    final cols = width >= 1000 ? 4 : 2;
-    return Card(
-      child: GridView.builder(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: cols,
-          mainAxisExtent: 86,
-        ),
-        itemCount: metrics.length,
-        itemBuilder: (context, index) {
-          final m = metrics[index];
-          return Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(m.label, style: Theme.of(context).textTheme.bodySmall),
-                const SizedBox(height: 4),
-                Text(
-                  m.value,
-                  style: Theme.of(context)
-                      .textTheme
-                      .headlineSmall
-                      ?.copyWith(fontWeight: FontWeight.w700),
-                ),
-                if (m.sub != null)
-                  Text(
-                    m.sub!,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-              ],
-            ),
-          );
-        },
+  void publishNotice(String noticeTitle, String audience, String body) {
+    _notices.insert(
+      0,
+      NoticeRecord(
+        id: 'nt-\${DateTime.now().microsecondsSinceEpoch}',
+        campusId: activeCampusId,
+        title: noticeTitle,
+        audience: audience,
+        author: currentPersonaProfile.name,
+        date: todayIso,
+        status: 'published',
+        body: body,
       ),
     );
+    _audit('comms.notice', 'INSERT', 'Published notice: \$noticeTitle');
+    notifyListeners();
   }
-}
-`);
 
-add('lib/widgets/responsive_data_view.dart', 'Widgets', 'dart', 'Table default on desktop (>=768dp), Cards default on mobile (<768dp) with toggle', `
-import 'package:flutter/material.dart';
-
-class ResponsiveDataView<T> extends StatefulWidget {
-  const ResponsiveDataView({
-    super.key,
-    required this.items,
-    required this.columns,
-    required this.rowBuilder,
-    required this.cardBuilder,
-  });
-
-  final List<T> items;
-  final List<DataColumn> columns;
-  final DataRow Function(T item) rowBuilder;
-  final Widget Function(T item) cardBuilder;
-
-  @override
-  State<ResponsiveDataView<T>> createState() => _ResponsiveDataViewState<T>();
-}
-
-class _ResponsiveDataViewState<T> extends State<ResponsiveDataView<T>> {
-  bool? _overrideCards;
-
-  @override
-  Widget build(BuildContext context) {
-    final isMobile = MediaQuery.sizeOf(context).width < 768;
-    final showCards = _overrideCards ?? isMobile;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Align(
-          alignment: Alignment.centerRight,
-          child: SegmentedButton<bool>(
-            segments: const [
-              ButtonSegment<bool>(value: false, label: Text('Table')),
-              ButtonSegment<bool>(value: true, label: Text('Cards')),
-            ],
-            selected: {showCards},
-            onSelectionChanged: (set) {
-              setState(() => _overrideCards = set.first);
-            },
-          ),
-        ),
-        const SizedBox(height: 12),
-        if (showCards)
-          Wrap(
-            spacing: 12,
-            runSpacing: 12,
-            children: widget.items
-                .map((e) => SizedBox(width: isMobile ? double.infinity : 320, child: widget.cardBuilder(e)))
-                .toList(),
-          )
-        else
-          Card(
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: DataTable(
-                columns: widget.columns,
-                rows: widget.items.map(widget.rowBuilder).toList(),
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-}
-`);
-
-add('lib/widgets/adaptive_school_shell.dart', 'Widgets', 'dart', 'Multi-channel adaptive shell with sidebar (desktop), rail (tablet), bottom nav (mobile), campus & persona switchers', `
-import 'package:flutter/material.dart';
-import '../models/school_models.dart';
-import '../platform/channel_info.dart';
-import '../routing/app_router.dart';
-import '../state/school_controller.dart';
-
-class AdaptiveSchoolShell extends StatelessWidget {
-  const AdaptiveSchoolShell({
-    super.key,
-    required this.controller,
-    required this.child,
-  });
-
-  final SchoolController controller;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final width = MediaQuery.sizeOf(context).width;
-    final isDesktop = width >= 1024;
-    final isTablet = width >= 720 && width < 1024;
-
-    final drawerContent = ListView(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('CampusGrid', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-              Text(ChannelInfo.label, style: Theme.of(context).textTheme.bodySmall),
-            ],
-          ),
-        ),
-        const Divider(),
-        for (final entry in AppRouter.entries)
-          ListTile(
-            dense: true,
-            leading: Icon(entry.icon, size: 18),
-            title: Text(entry.label, style: const TextStyle(fontSize: 13)),
-            selected: controller.activeRoute == entry.route,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-            onTap: () {
-              controller.navigate(entry.route);
-              if (!isDesktop) Navigator.of(context).maybePop();
-            },
-          ),
-      ],
-    );
-
-    final topBar = AppBar(
-      titleSpacing: 8,
-      title: Row(
-        children: [
-          DropdownButtonHideUnderline(
-            child: DropdownButton<String>(
-              value: controller.activeCampusId,
-              items: controller.campuses
-                  .map((c) => DropdownMenuItem<String>(value: c.id, child: Text('\${c.name} (\${c.code})')))
-                  .toList(),
-              onChanged: (v) {
-                if (v != null) controller.setCampus(v);
-              },
-            ),
-          ),
-          if (isDesktop) ...[
-            const SizedBox(width: 12),
-            SegmentedButton<UserPersona>(
-              segments: const [
-                ButtonSegment(value: UserPersona.staff, label: Text('Staff')),
-                ButtonSegment(value: UserPersona.teacher, label: Text('Teacher')),
-                ButtonSegment(value: UserPersona.parent, label: Text('Parent')),
-                ButtonSegment(value: UserPersona.student, label: Text('Student')),
-              ],
-              selected: {controller.activePersona},
-              onSelectionChanged: (s) => controller.setPersona(s.first),
-            ),
-          ],
-        ],
+  void addAdmissionInquiry(String applicant, String target, String source) {
+    _admissions.insert(
+      0,
+      AdmissionRecord(
+        id: 'adm-\${DateTime.now().microsecondsSinceEpoch}',
+        campusId: activeCampusId,
+        refNo: 'ADM-2026-\${100 + _admissions.length}',
+        applicant: applicant,
+        target: target,
+        source: source,
+        status: 'inquiry',
+        submittedOn: todayIso,
+        score: 0,
       ),
-      actions: [
-        IconButton(
-          tooltip: 'Toggle theme',
-          icon: Icon(controller.themeMode == ThemeMode.dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined),
-          onPressed: controller.toggleTheme,
-        ),
-        const SizedBox(width: 8),
-      ],
     );
+    _audit('admission.application', 'INSERT', 'New inquiry for \$applicant');
+    notifyListeners();
+  }
 
-    return Scaffold(
-      appBar: topBar,
-      drawer: isDesktop ? null : Drawer(child: SafeArea(child: drawerContent)),
-      body: Row(
-        children: [
-          if (isDesktop)
-            SizedBox(
-              width: 244,
-              child: Material(
-                color: Theme.of(context).colorScheme.surface,
-                child: Container(
-                  decoration: BoxDecoration(
-                    border: Border(right: BorderSide(color: Theme.of(context).dividerColor)),
-                  ),
-                  child: drawerContent,
-                ),
-              ),
-            )
-          else if (isTablet)
-            NavigationRail(
-              selectedIndex: AppRouter.entries.indexWhere((e) => e.route == controller.activeRoute).clamp(0, 4),
-              onDestinationSelected: (idx) => controller.navigate(AppRouter.entries[idx].route),
-              labelType: NavigationRailLabelType.selected,
-              destinations: AppRouter.entries
-                  .take(5)
-                  .map((e) => NavigationRailDestination(icon: Icon(e.icon), label: Text(e.label)))
-                  .toList(),
-            ),
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(20),
-              child: child,
-            ),
-          ),
-        ],
+  void advanceApplicationStatus(String id, String nextStatus) {
+    final a = _admissions.firstWhere((x) => x.id == id);
+    a.status = nextStatus;
+    _audit('admission.application', 'UPDATE', '\${a.applicant} -> \$nextStatus');
+    notifyListeners();
+  }
+
+  void issueCertificate(String id) {
+    final c = _certificates.firstWhere((x) => x.id == id);
+    c.status = 'issued';
+    _audit('doc.certificate', 'UPDATE', 'Issued \${c.serial} for \${c.studentName}');
+    notifyListeners();
+  }
+
+  void addMeritRecord(String studentId, String category, int points, String note) {
+    final stu = _students.firstWhere((s) => s.id == studentId);
+    stu.merits += points;
+    _discipline.insert(
+      0,
+      DisciplineRecord(
+        id: 'dis-\${DateTime.now().microsecondsSinceEpoch}',
+        campusId: activeCampusId,
+        studentId: studentId,
+        studentName: stu.name,
+        kind: 'merit',
+        category: category,
+        points: points,
+        date: todayIso,
+        status: 'recorded',
+        note: note,
       ),
-      bottomNavigationBar: (isDesktop || isTablet)
-          ? null
-          : NavigationBar(
-              selectedIndex: AppRouter.entries.indexWhere((e) => e.route == controller.activeRoute).clamp(0, 4),
-              onDestinationSelected: (idx) => controller.navigate(AppRouter.entries[idx].route),
-              destinations: AppRouter.entries
-                  .take(5)
-                  .map((e) => NavigationDestination(icon: Icon(e.icon), label: e.label))
-                  .toList(),
-            ),
     );
+    _audit('discipline.record', 'INSERT', 'Awarded +\$points merit to \${stu.name}');
+    notifyListeners();
+  }
+
+  void markAllNotificationsRead() {
+    for (final n in campusNotifications) {
+      n.read = true;
+    }
+    notifyListeners();
   }
 }
 `);
 
-/* ---------- 20 School SaaS Screens ---------- */
-function dartSingleQuoted(value) {
-  return String(value)
-    .replace(/\\/g, '\\\\')
-    .replace(/'/g, "\\'")
-    .replace(/\$/g, '\\$')
-    .replace(/\r?\n/g, '\\n');
-}
+/* ---------- Reusable Widgets & All 24 Interactive Screens ---------- */
+addCampusGridWidgets(add);
+addCampusGridCoreScreens(add);
+addCampusGridCampusScreens(add);
 
-function moduleScreen(className, title, subtitle, schemaRef, bodyCode) {
-  return `
-import 'package:flutter/material.dart';
-import '../state/school_controller.dart';
-import '../widgets/kpi_strip.dart';
-import '../widgets/status_label.dart';
-
-class ${className} extends StatelessWidget {
-  const ${className}({super.key, required this.controller});
-  final SchoolController controller;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('${dartSingleQuoted(schemaRef)}', style: Theme.of(context).textTheme.bodySmall),
-        const SizedBox(height: 4),
-        Text('${dartSingleQuoted(title)}', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
-        const SizedBox(height: 4),
-        Text('${dartSingleQuoted(subtitle)}', style: Theme.of(context).textTheme.bodyMedium),
-        const SizedBox(height: 16),
-${bodyCode}
-      ],
-    );
-  }
-}
-`;
-}
-
-add('lib/screens/dashboard_screen.dart', 'Screens (20)', 'dart', 'Adaptive Staff/Admin, Teacher, Parent/Guardian, and Student dashboards', moduleScreen(
-  'DashboardScreen',
-  'Campus Operations Dashboard',
-  'Role-scoped live workspace for Staff, Teachers, Parents, and Students.',
-  'core.campus · iam.role · sis.student · finance.invoice',
-  `        KpiStrip(metrics: [
-          KpiMetric(label: 'Active Enrollment', value: '\${controller.activeCampus.studentCount}', sub: '\${controller.activeCampus.staffCount} staff'),
-          KpiMetric(label: 'Campus Mode', value: controller.activeCampus.code, sub: controller.activeCampus.term),
-          KpiMetric(label: 'Active Persona', value: controller.activePersona.name.toUpperCase(), sub: 'Switch via topbar'),
-          KpiMetric(label: 'Schema Coverage', value: '26 / 203', sub: 'Schemas & tables mapped'),
-        ]),
-        const SizedBox(height: 16),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Recent Immutable Audit Log', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-                const SizedBox(height: 10),
-                for (final a in controller.auditLogs.take(4))
-                  ListTile(
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(a.summary),
-                    subtitle: Text('\${a.table} · \${a.time}'),
-                    trailing: StatusLabel(status: a.action == 'BLOCK' ? 'blocked' : 'active', label: a.action),
-                  ),
-              ],
-            ),
-          ),
-        ),`
-));
-
-add('lib/screens/students_screen.dart', 'Screens (20)', 'dart', 'Student Management System (SIS) with responsive Table/Cards and allergy profiles', `
-import 'package:flutter/material.dart';
-import '../domain/school_rules.dart';
-import '../models/school_models.dart';
-import '../state/school_controller.dart';
-import '../widgets/responsive_data_view.dart';
-import '../widgets/status_label.dart';
-
-class StudentsScreen extends StatelessWidget {
-  const StudentsScreen({super.key, required this.controller});
-  final SchoolController controller;
-
-  @override
-  Widget build(BuildContext context) {
-    final rows = controller.campusStudents;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('sis.student · people.person · people.guardian', style: Theme.of(context).textTheme.bodySmall),
-        const SizedBox(height: 4),
-        Text('Students & Guardians (SIS)', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
-        const SizedBox(height: 14),
-        ResponsiveDataView<Student>(
-          items: rows,
-          columns: const [
-            DataColumn(label: Text('Student')),
-            DataColumn(label: Text('Program / Section')),
-            DataColumn(label: Text('Guardian')),
-            DataColumn(label: Text('Attendance')),
-          ],
-          rowBuilder: (s) {
-            final pct = SchoolRules.calcAttendancePct(s.attendanceHistory) ?? 0;
-            return DataRow(cells: [
-              DataCell(Text('\${s.name} (\${s.admissionNo})')),
-              DataCell(Text('\${s.gradeOrProgram} · \${s.section}')),
-              DataCell(Text(s.guardianName)),
-              DataCell(StatusLabel(status: pct < 75 ? 'overdue' : 'active', label: '\${pct.toStringAsFixed(1)}%')),
-            ]);
-          },
-          cardBuilder: (s) => Card(
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(s.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-                  Text('\${s.admissionNo} · \${s.gradeOrProgram} · \${s.section}'),
-                  const SizedBox(height: 6),
-                  Text('Guardian: \${s.guardianName} (\${s.guardianPhone})'),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-`);
-
-add('lib/screens/admissions_screen.dart', 'Screens (20)', 'dart', 'Admissions pipeline, inquiries, seat allocation & status transitions', moduleScreen(
-  'AdmissionsScreen',
-  'Admissions Pipeline',
-  'Prospective inquiries, seat caps, assessments, and one-tap status progression.',
-  'admission.inquiry · admission.application · admission.admission_cycle_seat',
-  `        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              children: [
-                for (final a in controller.admissions)
-                  ListTile(
-                    title: Text('\${a.applicant} · \${a.refNo}'),
-                    subtitle: Text('\${a.target} · \${a.source} · \${a.submittedOn}'),
-                    trailing: FilledButton(
-                      onPressed: () => controller.advanceAdmission(a.id, 'offered'),
-                      child: const Text('Offer Seat'),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),`
-));
-
-add('lib/screens/academics_screen.dart', 'Screens (20)', 'dart', 'Academic Management System: programs, grade levels, sections & course offerings', moduleScreen(
-  'AcademicsScreen',
-  'Academic Management System',
-  'K-12 grade levels, homeroom sections, and higher-ed credit-bearing course offerings.',
-  'academic.program · academic.grade_level · academic.course_offering',
-  `        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              children: [
-                for (final o in controller.offerings)
-                  ListTile(
-                    title: Text('\${o.code} · \${o.title}'),
-                    subtitle: Text('Section \${o.section} · \${o.instructor} · Room \${o.room}'),
-                    trailing: Text('\${o.avgScore.toStringAsFixed(1)}%'),
-                  ),
-              ],
-            ),
-          ),
-        ),`
-));
-
-add('lib/screens/timetable_screen.dart', 'Screens (20)', 'dart', 'Clash-free weekly bell timetable & teacher substitutions', moduleScreen(
-  'TimetableScreen',
-  'Timetable & Substitutions',
-  'Room, teacher, and section clash-free schedules with live substitution cover.',
-  'timetable.bell_schedule · timetable.timetable_entry · timetable.substitution',
-  `        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              children: [
-                for (final t in controller.timetable)
-                  ListTile(
-                    title: Text('\${t.day} · \${t.course} (Room \${t.room})'),
-                    subtitle: Text('\${t.period} · \${t.teacher}\${t.substitution != null ? " — " + t.substitution! : ""}'),
-                    trailing: StatusLabel(status: t.substitution != null ? 'pending' : 'active', label: t.substitution != null ? 'Substituted' : 'Scheduled'),
-                  ),
-              ],
-            ),
-          ),
-        ),`
-));
-
-add('lib/screens/attendance_screen.dart', 'Screens (20)', 'dart', 'Attendance Management: P/A/L/E/H/OD weighted rules & leave approvals', moduleScreen(
-  'AttendanceScreen',
-  'Attendance Register & Leaves',
-  'Weighted P/L/OD=1.0, H=0.5, A=0.0, E excluded. Corrections after submit require audit reason.',
-  'attendance.student_attendance_session · attendance.fn_student_attendance_pct',
-  `        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              children: [
-                for (final s in controller.campusStudents)
-                  ListTile(
-                    title: Text('\${s.name} (\${s.section})'),
-                    subtitle: Text('Recent codes: \${s.attendanceHistory.take(8).join(" ")}'),
-                    trailing: const StatusLabel(status: 'active', label: 'Tracked'),
-                  ),
-              ],
-            ),
-          ),
-        ),`
-));
-
-add('lib/screens/exams_screen.dart', 'Screens (20)', 'dart', 'Examination Management: weight cap validation, marks entry, grade bands & GPA', moduleScreen(
-  'ExamsScreen',
-  'Examination & Grading System',
-  'Validates <=100% assessment weights and resolves letter bands & 4.0 GPA points.',
-  'exam.assessment_weight · exam.student_mark · exam.report_card',
-  `        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              children: [
-                for (final e in controller.exams)
-                  ListTile(
-                    title: Text('\${e.name} · \${e.course}'),
-                    subtitle: Text('Weights: \${e.weights.join(" / ")}% · \${e.date}'),
-                    trailing: StatusLabel(status: e.status),
-                  ),
-              ],
-            ),
-          ),
-        ),`
-));
-
-add('lib/screens/lms_screen.dart', 'Screens (20)', 'dart', 'Lesson plans, study materials, assignments & submission grading', moduleScreen(
-  'LmsScreen',
-  'LMS & Coursework',
-  'Publish lesson plans, collect student submissions, and post rubric grades.',
-  'lms.lesson_plan · lms.assignment · lms.assignment_submission',
-  `        const Card(
-          child: Padding(
-            padding: EdgeInsets.all(16),
-            child: Text('Coursework queues, rubrics, late penalties, and study material attachments synced with academic.course_offering.'),
-          ),
-        ),`
-));
-
-add('lib/screens/finance_screen.dart', 'Screens (20)', 'dart', 'Fee & Finance Management with live derived invoice status & payment allocation', moduleScreen(
-  'FinanceScreen',
-  'Fee & Finance Management',
-  'Invoices derive paid, partially_paid, overdue, and issued automatically.',
-  'finance.invoice · finance.payment_allocation · finance.expense',
-  `        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              children: [
-                for (final inv in controller.campusInvoices)
-                  ListTile(
-                    title: Text('\${inv.studentName} · \${inv.number}'),
-                    subtitle: Text('\${inv.item} · Paid \\\$\${inv.paidAmount.toStringAsFixed(2)} / \\\$\${inv.totalAmount.toStringAsFixed(2)}'),
-                    trailing: inv.paidAmount < inv.totalAmount
-                        ? FilledButton(
-                            onPressed: () => controller.recordPayment(inv.id, inv.totalAmount - inv.paidAmount),
-                            child: const Text('Pay Balance'),
-                          )
-                        : const StatusLabel(status: 'paid'),
-                  ),
-              ],
-            ),
-          ),
-        ),`
-));
-
-add('lib/screens/canteen_screen.dart', 'Screens (20)', 'dart', 'Allergy-safe Canteen POS, wallets, daily limits & anaphylaxis HARD BLOCK', moduleScreen(
-  'CanteenScreen',
-  'Canteen & Allergy-Safe Dining',
-  'Enforces anaphylaxis hard blocks and wallet daily spend caps before order creation.',
-  'canteen.menu_item · canteen.person_allergen · canteen.wallet',
-  `        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              children: [
-                for (final item in controller.canteenMenu)
-                  ListTile(
-                    title: Text('\${item.name} · \\\$\${item.price.toStringAsFixed(2)}'),
-                    subtitle: Text('Allergens: \${item.allergens.isEmpty ? "None" : item.allergens.join(", ")} · Stock \${item.available}'),
-                    trailing: FilledButton.tonal(
-                      onPressed: () {
-                        final stu = controller.campusStudents.first;
-                        final msg = controller.attemptCanteenOrder(stu, item);
-                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
-                      },
-                      child: const Text('Test Order'),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),`
-));
-
-add('lib/screens/library_screen.dart', 'Screens (20)', 'dart', 'Library Management: catalog, issue/return loans & overdue fine calc', moduleScreen(
-  'LibraryScreen',
-  'Library Catalog & Circulation',
-  'Issue/return barcoded book copies with automatic overdue fine calculation.',
-  'library.book · library.book_copy · library.loan · library.fn_loan_fine',
-  `        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              children: [
-                for (final l in controller.loans)
-                  ListTile(
-                    title: Text('\${l.title} · \${l.borrower}'),
-                    subtitle: Text('Due \${l.dueOn}'),
-                    trailing: l.returnedOn != null
-                        ? const StatusLabel(status: 'active', label: 'Returned')
-                        : OutlinedButton(onPressed: () => controller.returnLoan(l.id), child: const Text('Return')),
-                  ),
-              ],
-            ),
-          ),
-        ),`
-));
-
-add('lib/screens/transport_screen.dart', 'Screens (20)', 'dart', 'Transport Management: fleet compliance expiry, routes & trip logs', moduleScreen(
-  'TransportScreen',
-  'Transport Fleet & Routes',
-  'Track school bus seat capacities, insurance/fitness expiry dates, and stop check-ins.',
-  'transport.vehicle · transport.route · transport.trip_log',
-  `        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              children: [
-                for (final v in controller.vehicles)
-                  ListTile(
-                    title: Text('\${v.regNo} · \${v.route}'),
-                    subtitle: Text('Driver: \${v.driver} · Seats \${v.assigned}/\${v.capacity} · Insurance \${v.insuranceDue}'),
-                    trailing: StatusLabel(status: v.status),
-                  ),
-              ],
-            ),
-          ),
-        ),`
-));
-
-add('lib/screens/hostel_screen.dart', 'Screens (20)', 'dart', 'Hostel Management: residences, rooms, beds & gate outpass workflow', moduleScreen(
-  'HostelScreen',
-  'Hostel & Outpass Management',
-  'Workflow enforces requested -> approved -> checked_out -> returned.',
-  'hostel.hostel · hostel.bed_allocation · hostel.outpass',
-  `        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              children: [
-                for (final op in controller.outpasses)
-                  ListTile(
-                    title: Text('\${op.studentName} · \${op.hostel}'),
-                    subtitle: Text('\${op.reason} (\${op.window})'),
-                    trailing: op.status == 'requested'
-                        ? FilledButton(onPressed: () => controller.advanceOutpass(op.id, 'approved'), child: const Text('Approve'))
-                        : StatusLabel(status: op.status),
-                  ),
-              ],
-            ),
-          ),
-        ),`
-));
-
-add('lib/screens/inventory_screen.dart', 'Screens (20)', 'dart', 'Inventory, purchase orders, immutable stock ledger & assets', moduleScreen(
-  'InventoryScreen',
-  'Inventory & Asset Management',
-  'Consumables reorder alerts, purchase orders, and append-only stock transactions.',
-  'inventory.item · inventory.purchase_order · inventory.stock_transaction',
-  `        const Card(
-          child: Padding(
-            padding: EdgeInsets.all(16),
-            child: Text('Tracks lab glassware, IT hardware, clinic supplies, reorder points, and asset maintenance schedules.'),
-          ),
-        ),`
-));
-
-add('lib/screens/health_screen.dart', 'Screens (20)', 'dart', 'Clinic visits, immunizations, severe allergy flags & BMI tracking', moduleScreen(
-  'HealthScreen',
-  'Clinic, Allergies & Checkups',
-  'Severe allergy flags sync directly with the canteen POS hard block.',
-  'health.medical_profile · health.clinic_visit · health.health_checkup',
-  `        const Card(
-          child: Padding(
-            padding: EdgeInsets.all(16),
-            child: Text('Nurse clinic visit logs, annual health checkups with generated BMI, and immunization records.'),
-          ),
-        ),`
-));
-
-add('lib/screens/discipline_screen.dart', 'Screens (20)', 'dart', 'Behavior incidents, corrective actions & house merit standings', moduleScreen(
-  'DisciplineScreen',
-  'Discipline & House Merits',
-  'Positive merit ledger feeds live student and house standings.',
-  'discipline.incident · discipline.merit_record · v_house_standing',
-  `        const Card(
-          child: Padding(
-            padding: EdgeInsets.all(16),
-            child: Text('Tracks incidents, restorative actions, peer mentoring merits, and campus house point totals.'),
-          ),
-        ),`
-));
-
-add('lib/screens/visitor_screen.dart', 'Screens (20)', 'dart', 'Visitors on campus, watchlist security alerts & student gate passes', moduleScreen(
-  'VisitorScreen',
-  'Visitors, Watchlist & Gate Passes',
-  'Live check-in board with watchlist alerts and guardian-approved early exit passes.',
-  'visitor.v_on_campus_now · visitor.watchlist · visitor.gate_pass',
-  `        const Card(
-          child: Padding(
-            padding: EdgeInsets.all(16),
-            child: Text('Supports pre-registration, deny_entry/notify_security watchlist checks, and early dismissal approvals.'),
-          ),
-        ),`
-));
-
-add('lib/screens/staff_hr_screen.dart', 'Screens (20)', 'dart', 'Staff Management: faculty directory, dual-role persons, leave balances & payroll', moduleScreen(
-  'StaffHrScreen',
-  'Staff Management, Leave & Payroll',
-  'Unified people.person records allow faculty to also hold guardian roles cleanly.',
-  'hr.staff · hr.leave_request · hr.payroll_run · hr.payslip',
-  `        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              children: [
-                for (final st in controller.campusStaff)
-                  ListTile(
-                    title: Text('\${st.name} (\${st.code})'),
-                    subtitle: Text('\${st.designation} · \${st.department}\${st.alsoGuardian ? " · Also Guardian" : ""}'),
-                    trailing: Text('\${st.leaveBalance}d leave'),
-                  ),
-              ],
-            ),
-          ),
-        ),`
-));
-
-add('lib/screens/comms_events_screen.dart', 'Screens (20)', 'dart', 'Targeted notices, events, PTM slot bookings, alumni & placement drives', moduleScreen(
-  'CommsEventsScreen',
-  'Notices, Events & PTM',
-  'Audience-scoped announcements, RSVP events, PTM conference booking & employer drives.',
-  'comms.notice · events.ptm_slot · alumni.campaign · partner.placement_drive',
-  `        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              children: [
-                for (final n in controller.notices)
-                  ListTile(
-                    title: Text(n.title),
-                    subtitle: Text('\${n.audience} · \${n.date} — \${n.body}'),
-                  ),
-              ],
-            ),
-          ),
-        ),`
-));
-
-add('lib/screens/iam_schema_screen.dart', 'Screens (20)', 'dart', 'IAM RBAC, certificates, append-only audit trail & 26-schema reference', moduleScreen(
-  'IamSchemaScreen',
-  'IAM, Audit & 26-Schema Reference',
-  'Complete mapping to all 26 PostgreSQL schemas, 203 tables, 14 views & 152 triggers.',
-  'iam.role · docs.issued_certificate · audit.row_change_log',
-  `        const KpiStrip(metrics: [
-          KpiMetric(label: 'Schemas', value: '26', sub: '7 domain groups'),
-          KpiMetric(label: 'Tables', value: '203', sub: 'Full SMS DDL'),
-          KpiMetric(label: 'SQL Views', value: '14', sub: 'Reporting views'),
-          KpiMetric(label: 'Triggers', value: '152', sub: 'Integrity & guards'),
-        ]),`
-));
-
-/* ---------- Main Entry ---------- */
-add('lib/main.dart', 'Core & State', 'dart', 'Flutter entrypoint wiring CampusGrid theme, state controller & all 20 screens', `
+/* ---------- App Entrypoint ---------- */
+add('lib/main.dart', 'Core & State', 'dart', 'Flutter entrypoint wiring CampusGrid theme, async seed loader, adaptive shell & all 24 screens', `
 import 'package:flutter/material.dart';
 import 'screens/academics_screen.dart';
 import 'screens/admissions_screen.dart';
+import 'screens/alumni_screen.dart';
 import 'screens/attendance_screen.dart';
 import 'screens/canteen_screen.dart';
 import 'screens/comms_events_screen.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/discipline_screen.dart';
+import 'screens/events_screen.dart';
 import 'screens/exams_screen.dart';
 import 'screens/finance_screen.dart';
 import 'screens/health_screen.dart';
@@ -2256,6 +2853,8 @@ import 'screens/iam_schema_screen.dart';
 import 'screens/inventory_screen.dart';
 import 'screens/library_screen.dart';
 import 'screens/lms_screen.dart';
+import 'screens/partners_screen.dart';
+import 'screens/schema_explorer_screen.dart';
 import 'screens/staff_hr_screen.dart';
 import 'screens/students_screen.dart';
 import 'screens/timetable_screen.dart';
@@ -2279,6 +2878,13 @@ class CampusGridApp extends StatefulWidget {
 
 class _CampusGridAppState extends State<CampusGridApp> {
   final SchoolController _controller = SchoolController();
+  String _route = '/dashboard';
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.initialize();
+  }
 
   @override
   void dispose() {
@@ -2286,13 +2892,15 @@ class _CampusGridAppState extends State<CampusGridApp> {
     super.dispose();
   }
 
-  Widget _buildActiveScreen() {
-    switch (_controller.activeRoute) {
+  Widget _buildScreen() {
+    switch (_route) {
+      case '/dashboard':
+        return DashboardScreen(controller: _controller, onNavigate: _go);
       case '/students':
         return StudentsScreen(controller: _controller);
       case '/admissions':
         return AdmissionsScreen(controller: _controller);
-      case '/academics':
+      case '/academic':
         return AcademicsScreen(controller: _controller);
       case '/timetable':
         return TimetableScreen(controller: _controller);
@@ -2320,15 +2928,27 @@ class _CampusGridAppState extends State<CampusGridApp> {
         return DisciplineScreen(controller: _controller);
       case '/visitor':
         return VisitorScreen(controller: _controller);
-      case '/hr':
-        return StaffHrScreen(controller: _controller);
+      case '/events':
+        return EventsScreen(controller: _controller);
       case '/comms':
         return CommsEventsScreen(controller: _controller);
+      case '/hr':
+        return StaffHrScreen(controller: _controller);
+      case '/alumni':
+        return AlumniScreen(controller: _controller);
+      case '/partners':
+        return PartnersScreen(controller: _controller);
       case '/iam':
         return IamSchemaScreen(controller: _controller);
+      case '/schema':
+        return SchemaExplorerScreen(controller: _controller);
       default:
-        return DashboardScreen(controller: _controller);
+        return DashboardScreen(controller: _controller, onNavigate: _go);
     }
+  }
+
+  void _go(String route) {
+    setState(() => _route = route);
   }
 
   @override
@@ -2339,13 +2959,28 @@ class _CampusGridAppState extends State<CampusGridApp> {
         return MaterialApp(
           title: 'CampusGrid — School SaaS',
           debugShowCheckedModeBanner: false,
-          themeMode: _controller.themeMode,
           theme: CampusTheme.light(),
           darkTheme: CampusTheme.dark(),
-          home: AdaptiveSchoolShell(
-            controller: _controller,
-            child: _buildActiveScreen(),
-          ),
+          themeMode: _controller.themeMode,
+          home: !_controller.loaded
+              ? const Scaffold(
+                  body: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        CircularProgressIndicator(),
+                        SizedBox(height: 12),
+                        Text('Loading CampusGrid workspace...'),
+                      ],
+                    ),
+                  ),
+                )
+              : AdaptiveSchoolShell(
+                  controller: _controller,
+                  currentRoute: _route,
+                  onSelectRoute: _go,
+                  body: _buildScreen(),
+                ),
         );
       },
     );
@@ -2354,7 +2989,7 @@ class _CampusGridAppState extends State<CampusGridApp> {
 `);
 
 /* ---------- Dart Unit Tests ---------- */
-add('test/school_rules_test.dart', 'Tests', 'dart', 'Flutter unit test suite covering attendance, grades, finance, fines & anaphylaxis hard block', `
+add('test/school_rules_test.dart', 'Tests', 'dart', 'Flutter unit test suite covering attendance, grades, GPA, BMI, finance, fines & anaphylaxis hard block', `
 import 'package:campusgrid_flutter/domain/school_rules.dart';
 import 'package:campusgrid_flutter/models/school_models.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -2368,6 +3003,20 @@ void main() {
   test('assessment weights cap at 100%', () {
     expect(SchoolRules.validateWeightsCap([20, 50, 30]), isTrue);
     expect(SchoolRules.validateWeightsCap([40, 40, 30]), isFalse);
+  });
+
+  test('term GPA ignores withheld results and weights by credits', () {
+    final gpa = SchoolRules.calcTermGpa([
+      (credits: 4, gradePoint: 4.0, status: 'published'),
+      (credits: 2, gradePoint: 3.0, status: 'published'),
+      (credits: 3, gradePoint: 0.0, status: 'withheld'),
+    ]);
+    expect(gpa, 3.67);
+  });
+
+  test('BMI calculation handles valid and invalid inputs', () {
+    expect(SchoolRules.calcBmi(70, 175), 22.9);
+    expect(SchoolRules.calcBmi(0, 175), isNull);
   });
 
   test('invoice status derives paid, partially_paid, and overdue', () {
@@ -2397,10 +3046,15 @@ void main() {
     expect(res.blocked, isTrue);
     expect(res.requiresOverride, isFalse);
   });
+
+  test('library overdue fine calculates days * finePerDay', () {
+    expect(SchoolRules.calcLibraryFine('2026-12-10', '2026-12-20', 0.5), 5.0);
+    expect(SchoolRules.calcLibraryFine('2026-12-25', '2026-12-20', 0.5), 0.0);
+  });
 }
 `);
 
-/* Write all files to /campusgrid_flutter/ */
+/* Write all files cleanly to /campusgrid_flutter/ */
 for (const f of files) {
   const dest = path.join(OUT_DIR, f.path);
   fs.mkdirSync(path.dirname(dest), { recursive: true });
@@ -2439,4 +3093,4 @@ const jsOut = `/* Generated cross-platform CampusGrid Flutter project manifest (
 `;
 
 fs.writeFileSync(MANIFEST_OUT, jsOut, 'utf8');
-console.log('Generated', files.length, 'Flutter files under campusgrid_flutter/ and js/campusgrid_flutter_files.js');
+console.log(`Generated ${files.length} Flutter files under campusgrid_flutter/ and js/campusgrid_flutter_files.js`);

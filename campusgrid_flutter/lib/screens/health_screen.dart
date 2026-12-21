@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import '../domain/school_rules.dart';
+import '../models/school_models.dart';
 import '../state/school_controller.dart';
 import '../widgets/kpi_strip.dart';
+import '../widgets/responsive_data_view.dart';
 import '../widgets/status_label.dart';
 
 class HealthScreen extends StatelessWidget {
@@ -9,22 +12,59 @@ class HealthScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('health.medical_profile · health.clinic_visit · health.health_checkup', style: Theme.of(context).textTheme.bodySmall),
-        const SizedBox(height: 4),
-        Text('Clinic, Allergies & Checkups', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
-        const SizedBox(height: 4),
-        Text('Severe allergy flags sync directly with the canteen POS hard block.', style: Theme.of(context).textTheme.bodyMedium),
-        const SizedBox(height: 16),
-        const Card(
-          child: Padding(
-            padding: EdgeInsets.all(16),
-            child: Text('Nurse clinic visit logs, annual health checkups with generated BMI, and immunization records.'),
+    final visits = controller.campusClinicVisits;
+    final severe = visits.where((v) => v.severeFlag).length;
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          KpiStrip(
+            metrics: [
+              KpiMetric(label: 'Clinic Visits', value: '${visits.length}'),
+              KpiMetric(label: 'Severe Flags', value: '$severe', tone: severe > 0 ? StatusTone.danger : StatusTone.ok),
+            ],
           ),
-        ),
-      ],
+          const SizedBox(height: 16),
+          ResponsiveDataView<ClinicVisit>(
+            items: visits,
+            searchHint: 'Search student, complaint, action...',
+            searchMatcher: (v, q) =>
+                v.studentName.toLowerCase().contains(q) ||
+                v.complaint.toLowerCase().contains(q),
+            columns: const [
+              DataColumn(label: Text('Student')),
+              DataColumn(label: Text('Date')),
+              DataColumn(label: Text('Complaint')),
+              DataColumn(label: Text('Action Taken')),
+              DataColumn(label: Text('BMI')),
+              DataColumn(label: Text('Severity')),
+            ],
+            rowCells: (v) {
+              final bmi = SchoolRules.calcBmi(v.weightKg, v.heightCm);
+              return [
+                DataCell(Text(v.studentName, style: const TextStyle(fontWeight: FontWeight.w600))),
+                DataCell(Text(v.date)),
+                DataCell(Text(v.complaint)),
+                DataCell(Text(v.action)),
+                DataCell(Text(bmi != null ? bmi.toStringAsFixed(1) : '—')),
+                DataCell(StatusLabel(label: v.severeFlag ? 'Severe' : 'Routine', tone: v.severeFlag ? StatusTone.danger : StatusTone.ok)),
+              ];
+            },
+            cardBuilder: (_, v) {
+              final bmi = SchoolRules.calcBmi(v.weightKg, v.heightCm);
+              return Card(
+                child: ListTile(
+                  title: Text('${v.studentName} · ${v.complaint}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                  subtitle: Text('${v.date} · ${v.action} · BMI ${bmi?.toStringAsFixed(1) ?? "—"}', style: const TextStyle(fontSize: 12)),
+                  trailing: StatusLabel(label: v.severeFlag ? 'Severe' : 'OK', tone: v.severeFlag ? StatusTone.danger : StatusTone.ok),
+                ),
+              );
+            },
+          ),
+        ],
+      ),
     );
   }
 }

@@ -36,7 +36,7 @@ function loadGlobals() {
   };
 }
 
-test('campusgrid_flutter manifest includes Web, Android, iOS, and Windows runners on disk', () => {
+test('campusgrid_flutter manifest includes Web, Android, iOS, Windows runners & real seed/schema assets on disk', () => {
   const { project } = loadGlobals();
   const ids = Array.from(project.PLATFORMS.map((p) => p.id)).sort();
   assert.deepEqual(ids, ['android', 'ios', 'web', 'windows']);
@@ -46,6 +46,8 @@ test('campusgrid_flutter manifest includes Web, Android, iOS, and Windows runner
     'pubspec.yaml',
     'analysis_options.yaml',
     'README.md',
+    'assets/data/school_seed.json',
+    'assets/data/schema_catalog.json',
     'web/index.html',
     'web/manifest.json',
     'android/settings.gradle.kts',
@@ -64,6 +66,13 @@ test('campusgrid_flutter manifest includes Web, Android, iOS, and Windows runner
     'lib/state/school_controller.dart',
     'lib/widgets/adaptive_school_shell.dart',
     'lib/widgets/responsive_data_view.dart',
+    'lib/widgets/bar_chart_card.dart',
+    'lib/widgets/donut_chart_card.dart',
+    'lib/widgets/action_dialogs.dart',
+    'lib/screens/events_screen.dart',
+    'lib/screens/alumni_screen.dart',
+    'lib/screens/partners_screen.dart',
+    'lib/screens/schema_explorer_screen.dart',
     'test/school_rules_test.dart',
   ];
 
@@ -71,12 +80,24 @@ test('campusgrid_flutter manifest includes Web, Android, iOS, and Windows runner
     assert.ok(paths.has(rel), `Missing manifest entry: ${rel}`);
     assert.ok(existsSync(resolve('campusgrid_flutter', rel)), `Missing file on disk: campusgrid_flutter/${rel}`);
   }
+
+  const seed = JSON.parse(readFileSync(resolve('campusgrid_flutter/assets/data/school_seed.json'), 'utf-8'));
+  assert.equal(seed.campuses.length, 3);
+  assert.equal(seed.students.length, 12);
+  assert.equal(seed.staff.length, 9);
+
+  const catalog = JSON.parse(readFileSync(resolve('campusgrid_flutter/assets/data/schema_catalog.json'), 'utf-8'));
+  assert.equal(catalog.totalSchemas, 26);
+  assert.equal(catalog.totalTables, 203);
 });
 
-test('all 20 School SaaS Flutter screens exist and Dart files have balanced braces', () => {
+test('all 24 School SaaS Flutter screens exist, match manifest on disk, and use Flutter 3.27+ safe APIs', () => {
   const { project } = loadGlobals();
   const screens = project.FILES.filter((f) => f.path.startsWith('lib/screens/'));
-  assert.equal(screens.length, 20);
+  assert.equal(screens.length, 24);
+
+  const widgets = project.FILES.filter((f) => f.path.startsWith('lib/widgets/'));
+  assert.equal(widgets.length, 7);
 
   for (const f of project.FILES) {
     if (!f.path.endsWith('.dart')) continue;
@@ -88,7 +109,7 @@ test('all 20 School SaaS Flutter screens exist and Dart files have balanced brac
     }
     assert.equal(depth, 0, `Unclosed brace in ${f.path}`);
     assert.doesNotMatch(f.content, /\$(schemaRef|title|subtitle)\b/, `Uninterpolated JS variable leaked into ${f.path}`);
-    assert.doesNotMatch(f.content, /\bCardTheme\(/, `Use CardThemeData(...) instead of CardTheme(...) in ${f.path}`);
+    assert.doesNotMatch(f.content, /\b(CardTheme|DialogTheme|TabBarTheme)\(/, `Use *ThemeData(...) in ${f.path}`);
     assert.doesNotMatch(f.content, /\\\$\{/, `Unexpected escaped interpolation in ${f.path}`);
     assert.equal(
       readFileSync(resolve('campusgrid_flutter', f.path), 'utf-8'),
@@ -100,10 +121,16 @@ test('all 20 School SaaS Flutter screens exist and Dart files have balanced brac
   const themeFile = project.FILES.find((f) => f.path === 'lib/theme/campus_theme.dart');
   assert.ok(themeFile);
   assert.equal((themeFile.content.match(/\bCardThemeData\(/g) || []).length, 2);
+  assert.equal((themeFile.content.match(/\bDialogThemeData\(/g) || []).length, 2);
+  assert.equal((themeFile.content.match(/\bTabBarThemeData\(/g) || []).length, 2);
+
+  const pubspec = readFileSync(resolve('campusgrid_flutter/pubspec.yaml'), 'utf-8');
+  assert.match(pubspec, /assets\/data\//);
 });
 
-test('campusgrid_flutter builds a valid PKZip archive matching all 46 entries', () => {
+test('campusgrid_flutter builds a valid PKZip archive matching all 55 entries', () => {
   const { project, zip } = loadGlobals();
+  assert.equal(project.FILES.length, 55);
   const bytes = zip.buildZipBytes(project.FILES, { rootFolder: project.PROJECT_NAME });
   const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   assert.equal(dv.getUint32(0, true), 0x04034B50);

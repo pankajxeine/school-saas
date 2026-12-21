@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../state/school_controller.dart';
+import '../widgets/action_dialogs.dart';
 import '../widgets/kpi_strip.dart';
 import '../widgets/status_label.dart';
 
@@ -9,30 +10,54 @@ class CommsEventsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('comms.notice · events.ptm_slot · alumni.campaign · partner.placement_drive', style: Theme.of(context).textTheme.bodySmall),
-        const SizedBox(height: 4),
-        Text('Notices, Events & PTM', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
-        const SizedBox(height: 4),
-        Text('Audience-scoped announcements, RSVP events, PTM conference booking & employer drives.', style: Theme.of(context).textTheme.bodyMedium),
-        const SizedBox(height: 16),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              children: [
-                for (final n in controller.notices)
-                  ListTile(
-                    title: Text(n.title),
-                    subtitle: Text('${n.audience} · ${n.date} — ${n.body}'),
-                  ),
-              ],
+    final notices = controller.campusNotices;
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          KpiStrip(
+            metrics: [
+              KpiMetric(label: 'Published Notices', value: '${notices.length}', tone: StatusTone.info),
+              KpiMetric(label: 'Campus', value: controller.activeCampus.code),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Align(
+            alignment: Alignment.centerRight,
+            child: FilledButton.icon(
+              onPressed: () => ActionDialogs.showPublishNoticeDialog(context, controller),
+              icon: const Icon(Icons.campaign_outlined, size: 18),
+              label: const Text('Publish Notice'),
             ),
           ),
-        ),
-      ],
+          const SizedBox(height: 12),
+          ...notices.map((n) => Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(child: Text(n.title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14))),
+                            StatusLabel(label: n.status, tone: StatusLabel.toneFor(n.status)),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Text('${n.audience} · By ${n.author} · ${n.date}', style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65))),
+                        const SizedBox(height: 8),
+                        Text(n.body, style: const TextStyle(fontSize: 13)),
+                      ],
+                    ),
+                  ),
+                ),
+              )),
+        ],
+      ),
     );
   }
 }

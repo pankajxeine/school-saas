@@ -30,6 +30,14 @@
       layers: '<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>',
       apps: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
       search: '<circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/>',
+      workflow: '<rect x="3" y="4" width="6" height="5" rx="1"/><rect x="15" y="4" width="6" height="5" rx="1"/><rect x="9" y="15" width="6" height="5" rx="1"/><path d="M9 6.5h6M6 9v2.5a2 2 0 0 0 2 2h4v1.5M18 9v2.5a2 2 0 0 1-2 2h-4"/>',
+      play: '<polygon points="6 4 20 12 6 20 6 4"/>',
+      trash: '<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>',
+      copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+      bolt: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
+      save: '<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>',
+      check: '<polyline points="20 6 9 17 4 12"/>',
+      layout: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><path d="M10 6.5h4a2 2 0 0 1 2 2V14"/>',
     };
     return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (paths[name] || paths.database) + '</svg>';
   }
@@ -341,10 +349,12 @@
       }
 
       closeModal();
+      var wfSum = (res.payload && res.payload.workflowSummary) || null;
+      var wfNote = wfSum && wfSum.ran ? (' · ' + wfSum.ran + ' workflow' + (wfSum.ran > 1 ? 's' : '') + ' ran') : '';
       var warnNote = (res.payload && res.payload.warnings && res.payload.warnings.length)
         ? ' (' + res.payload.warnings[0].message + ')'
         : '';
-      toast(schema.title + ' ' + (mode === 'create' ? 'created' : 'updated') + '.' + warnNote);
+      toast(schema.title + ' ' + (mode === 'create' ? 'created' : 'updated') + '.' + wfNote + warnNote);
       if (onSaved) onSaved(res.payload.data);
     });
   }
@@ -715,7 +725,12 @@
         var id = btn.getAttribute('data-act-del');
         var delRes = await client.execute(schema, 'delete', { id: id });
         if (!delRes.ok) toast(delRes.error || 'Delete failed.', true);
-        else { toast(schema.title + ' deleted.'); refresh(); }
+        else {
+          var wfSumD = (delRes.payload && delRes.payload.workflowSummary) || null;
+          var wfNoteD = wfSumD && wfSumD.ran ? (' · ' + wfSumD.ran + ' workflow' + (wfSumD.ran > 1 ? 's' : '') + ' ran') : '';
+          toast(schema.title + ' deleted.' + wfNoteD);
+          refresh();
+        }
       });
     });
   }

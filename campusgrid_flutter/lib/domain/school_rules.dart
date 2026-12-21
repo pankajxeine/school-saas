@@ -1,12 +1,7 @@
 import '../models/school_models.dart';
 
 class GradeBand {
-  const GradeBand({
-    required this.letter,
-    required this.point,
-    required this.status,
-  });
-
+  const GradeBand({required this.letter, required this.point, required this.status});
   final String letter;
   final double point;
   final String status;
@@ -14,52 +9,50 @@ class GradeBand {
 
 class AllergenCheckResult {
   const AllergenCheckResult({
+    required this.safe,
     required this.blocked,
     required this.requiresOverride,
     required this.conflicts,
   });
 
+  final bool safe;
   final bool blocked;
   final bool requiresOverride;
-  final List<String> conflicts;
+  final List<AllergenProfile> conflicts;
 }
 
 class SchoolRules {
   const SchoolRules._();
 
-  /// Mirrors attendance.fn_student_attendance_pct (E excluded, H = 0.5).
+  static const Map<String, double?> attendanceWeights = {
+    'P': 1.0,
+    'L': 1.0,
+    'OD': 1.0,
+    'H': 0.5,
+    'A': 0.0,
+    'E': null,
+  };
+
   static double? calcAttendancePct(List<String> marks) {
-    double numSum = 0;
-    int denom = 0;
+    if (marks.isEmpty) return null;
+    double numerator = 0;
+    double denominator = 0;
     for (final raw in marks) {
-      switch (raw.toUpperCase()) {
-        case 'P':
-        case 'L':
-        case 'OD':
-          numSum += 1.0;
-          denom++;
-          break;
-        case 'H':
-          numSum += 0.5;
-          denom++;
-          break;
-        case 'A':
-          denom++;
-          break;
-        case 'E':
-          break;
-      }
+      final code = raw.toUpperCase();
+      if (!attendanceWeights.containsKey(code)) continue;
+      final weight = attendanceWeights[code];
+      if (weight == null) continue;
+      denominator += 1;
+      numerator += weight;
     }
-    if (denom == 0) return null;
-    return ((numSum / denom) * 1000).round() / 10;
+    if (denominator == 0) return null;
+    return ((numerator / denominator) * 1000).round() / 10.0;
   }
 
-  static bool isLowAttendance(double? pct, {double threshold = 75}) {
-    return pct != null && pct < threshold;
-  }
+  static bool isLowAttendance(double pct, {double threshold = 75}) => pct < threshold;
 
   static GradeBand resolveGradeBand(double percentage) {
-    final pct = percentage.clamp(0.0, 100.0);
+    final pct = percentage.clamp(0, 100).toDouble();
     if (pct >= 93) return const GradeBand(letter: 'A', point: 4.0, status: 'pass');
     if (pct >= 90) return const GradeBand(letter: 'A-', point: 3.7, status: 'pass');
     if (pct >= 87) return const GradeBand(letter: 'B+', point: 3.3, status: 'pass');
@@ -73,59 +66,75 @@ class SchoolRules {
   }
 
   static bool validateWeightsCap(List<double> weights) {
-    final total = weights.fold<double>(0, (sum, w) => sum + w);
-    return weights.every((w) => w >= 0) && total <= 100.0;
+    double sum = 0;
+    for (final w in weights) {
+      if (w < 0) return false;
+      sum += w;
+    }
+    return ((sum * 100).round() / 100.0) <= 100.0;
   }
 
-  static String deriveInvoiceStatus(FeeInvoice invoice, String asOfDate) {
-    if (invoice.baseStatus == 'draft' || invoice.baseStatus == 'cancelled') {
-      return invoice.baseStatus;
+  static double? calcTermGpa(List<({int credits, double gradePoint, String status})> results) {
+    if (results.isEmpty) return null;
+    double creditsSum = 0;
+    double pointsSum = 0;
+    for (final r in results) {
+      if (r.status == 'withheld' || r.status == 'incomplete' || r.credits <= 0) continue;
+      creditsSum += r.credits;
+      pointsSum += r.credits * r.gradePoint;
     }
-    if (invoice.paidAmount >= invoice.totalAmount && invoice.totalAmount > 0) {
-      return 'paid';
-    }
-    if (invoice.paidAmount > 0) {
-      return 'partially_paid';
-    }
-    if (invoice.dueOn.compareTo(asOfDate) < 0) {
-      return 'overdue';
-    }
+    if (creditsSum <= 0) return null;
+    return ((pointsSum / creditsSum) * 100).round() / 100.0;
+  }
+
+  static String deriveInvoiceStatus(FeeInvoice invoice, String asOfIsoDate) {
+    final base = invoice.status.toLowerCase();
+    if (base == 'draft' || base == 'cancelled') return base;
+    if (invoice.paidAmount >= invoice.totalAmount && invoice.totalAmount > 0) return 'paid';
+    if (invoice.paidAmount > 0) return 'partially_paid';
+    if (invoice.dueOn.isNotEmpty && invoice.dueOn.compareTo(asOfIsoDate) < 0) return 'overdue';
     return 'issued';
   }
 
-  static double calcLibraryFine(String dueOn, String returnedOn, double ratePerDay) {
-    final due = DateTime.tryParse(dueOn);
-    final ret = DateTime.tryParse(returnedOn);
+  static double calcLibraryFine(String dueIsoDate, String returnedIsoDate, double finePerDay) {
+    final due = DateTime.tryParse(dueIsoDate);
+    final ret = DateTime.tryParse(returnedIsoDate);
     if (due == null || ret == null) return 0;
     final daysLate = ret.difference(due).inDays;
     if (daysLate <= 0) return 0;
-    return (daysLate * ratePerDay * 100).round() / 100;
+    return ((daysLate * finePerDay) * 100).round() / 100.0;
   }
 
-  /// Mirrors canteen.tg_canteen_order_validate (anaphylaxis HARD BLOCK).
   static AllergenCheckResult checkAllergenConflict(
     List<String> itemAllergens,
     List<AllergenProfile> personAllergens,
   ) {
-    var blocked = false;
-    var warn = false;
-    final hits = <String>[];
-    for (final code in itemAllergens) {
+    final conflicts = <AllergenProfile>[];
+    bool blocked = false;
+    bool warn = false;
+    for (final itemCode in itemAllergens) {
+      final low = itemCode.toLowerCase();
       for (final pa in personAllergens) {
-        if (pa.allergen.toLowerCase() == code.toLowerCase()) {
-          hits.add('${pa.allergen} (${pa.severity})');
-          if (pa.severity.toLowerCase() == 'anaphylaxis') {
-            blocked = true;
-          } else {
-            warn = true;
-          }
+        if (pa.allergen.toLowerCase() != low) continue;
+        conflicts.add(pa);
+        if (pa.severity.toLowerCase() == 'anaphylaxis') {
+          blocked = true;
+        } else {
+          warn = true;
         }
       }
     }
     return AllergenCheckResult(
+      safe: conflicts.isEmpty,
       blocked: blocked,
       requiresOverride: !blocked && warn,
-      conflicts: hits,
+      conflicts: conflicts,
     );
+  }
+
+  static double? calcBmi(double weightKg, double heightCm) {
+    final h = heightCm / 100.0;
+    if (weightKg <= 0 || h <= 0) return null;
+    return ((weightKg / (h * h)) * 10).round() / 10.0;
   }
 }

@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'screens/academics_screen.dart';
 import 'screens/admissions_screen.dart';
+import 'screens/alumni_screen.dart';
 import 'screens/attendance_screen.dart';
 import 'screens/canteen_screen.dart';
 import 'screens/comms_events_screen.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/discipline_screen.dart';
+import 'screens/events_screen.dart';
 import 'screens/exams_screen.dart';
 import 'screens/finance_screen.dart';
 import 'screens/health_screen.dart';
@@ -14,6 +16,8 @@ import 'screens/iam_schema_screen.dart';
 import 'screens/inventory_screen.dart';
 import 'screens/library_screen.dart';
 import 'screens/lms_screen.dart';
+import 'screens/partners_screen.dart';
+import 'screens/schema_explorer_screen.dart';
 import 'screens/staff_hr_screen.dart';
 import 'screens/students_screen.dart';
 import 'screens/timetable_screen.dart';
@@ -37,6 +41,13 @@ class CampusGridApp extends StatefulWidget {
 
 class _CampusGridAppState extends State<CampusGridApp> {
   final SchoolController _controller = SchoolController();
+  String _route = '/dashboard';
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.initialize();
+  }
 
   @override
   void dispose() {
@@ -44,13 +55,15 @@ class _CampusGridAppState extends State<CampusGridApp> {
     super.dispose();
   }
 
-  Widget _buildActiveScreen() {
-    switch (_controller.activeRoute) {
+  Widget _buildScreen() {
+    switch (_route) {
+      case '/dashboard':
+        return DashboardScreen(controller: _controller, onNavigate: _go);
       case '/students':
         return StudentsScreen(controller: _controller);
       case '/admissions':
         return AdmissionsScreen(controller: _controller);
-      case '/academics':
+      case '/academic':
         return AcademicsScreen(controller: _controller);
       case '/timetable':
         return TimetableScreen(controller: _controller);
@@ -78,15 +91,27 @@ class _CampusGridAppState extends State<CampusGridApp> {
         return DisciplineScreen(controller: _controller);
       case '/visitor':
         return VisitorScreen(controller: _controller);
-      case '/hr':
-        return StaffHrScreen(controller: _controller);
+      case '/events':
+        return EventsScreen(controller: _controller);
       case '/comms':
         return CommsEventsScreen(controller: _controller);
+      case '/hr':
+        return StaffHrScreen(controller: _controller);
+      case '/alumni':
+        return AlumniScreen(controller: _controller);
+      case '/partners':
+        return PartnersScreen(controller: _controller);
       case '/iam':
         return IamSchemaScreen(controller: _controller);
+      case '/schema':
+        return SchemaExplorerScreen(controller: _controller);
       default:
-        return DashboardScreen(controller: _controller);
+        return DashboardScreen(controller: _controller, onNavigate: _go);
     }
+  }
+
+  void _go(String route) {
+    setState(() => _route = route);
   }
 
   @override
@@ -97,13 +122,28 @@ class _CampusGridAppState extends State<CampusGridApp> {
         return MaterialApp(
           title: 'CampusGrid — School SaaS',
           debugShowCheckedModeBanner: false,
-          themeMode: _controller.themeMode,
           theme: CampusTheme.light(),
           darkTheme: CampusTheme.dark(),
-          home: AdaptiveSchoolShell(
-            controller: _controller,
-            child: _buildActiveScreen(),
-          ),
+          themeMode: _controller.themeMode,
+          home: !_controller.loaded
+              ? const Scaffold(
+                  body: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        CircularProgressIndicator(),
+                        SizedBox(height: 12),
+                        Text('Loading CampusGrid workspace...'),
+                      ],
+                    ),
+                  ),
+                )
+              : AdaptiveSchoolShell(
+                  controller: _controller,
+                  currentRoute: _route,
+                  onSelectRoute: _go,
+                  body: _buildScreen(),
+                ),
         );
       },
     );

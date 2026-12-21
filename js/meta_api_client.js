@@ -14,8 +14,11 @@
 
   function nowIso() { return new Date().toISOString(); }
 
+  function getWfEngine() { return root.MetaWorkflowEngine || null; }
+
   function defaultState() {
     var s = root.MetaSchemas;
+    var wfe = getWfEngine();
     return {
       activeTable: 'catalog_module',
       apiMode: 'local', // 'local' | 'remote'
@@ -26,6 +29,8 @@
       data: s.getDefaultData(),
       seq: { catalog_module: 12, catalog_application: 4 },
       logs: [],
+      workflows: wfe ? wfe.getDefaultWorkflows() : [],
+      workflowRuns: [],
     };
   }
 
@@ -36,7 +41,13 @@
       if (!raw) return defaultState();
       var parsed = JSON.parse(raw);
       if (!parsed || !parsed.schemas || !parsed.data) return defaultState();
-      return Object.assign(defaultState(), parsed);
+      var base = Object.assign(defaultState(), parsed);
+      if (!Array.isArray(base.workflows) || base.workflows.length === 0) {
+        var wfe = getWfEngine();
+        if (!Array.isArray(parsed.workflows) && wfe) base.workflows = wfe.getDefaultWorkflows();
+      }
+      if (!Array.isArray(base.workflowRuns)) base.workflowRuns = [];
+      return base;
     } catch {
       return defaultState();
     }
@@ -58,6 +69,34 @@
   function logCall(entry) {
     state.logs.unshift(Object.assign({ id: root.MetaEngine.makeUuid(), ts: nowIso() }, entry));
     if (state.logs.length > 60) state.logs.length = 60;
+    saveState();
+  }
+
+  function recordWorkflowRuns(runs) {
+    if (!Array.isArray(runs) || !runs.length) return;
+    for (var i = runs.length - 1; i >= 0; i--) {
+      var r = runs[i];
+      state.workflowRuns.unshift({
+        id: root.MetaEngine.makeUuid(),
+        workflowId: r.workflowId,
+        workflowName: r.workflowName,
+        entity: r.entity,
+        event: r.event,
+        status: r.status,
+        dryRun: Boolean(r.dryRun),
+        blocked: Boolean(r.blocked),
+        blockMessage: r.blockMessage || null,
+        mutations: r.mutations || {},
+        warnings: r.warnings || [],
+        notifications: r.notifications || [],
+        webhooks: r.webhooks || [],
+        auditEntries: r.auditEntries || [],
+        steps: r.steps || [],
+        durationMs: r.durationMs || 0,
+        ts: r.timestamp || nowIso(),
+      });
+    }
+    if (state.workflowRuns.length > 80) state.workflowRuns.length = 80;
     saveState();
   }
 
@@ -172,23 +211,51 @@
         response = { ok: true, status: 200, payload: { data: Object.assign({}, found) } };
       }
     } else if (operation === 'create') {
+      var wfeC = getWfEngine();
       var incoming = Object.assign({}, params.body);
-      var check = engine.validateRecord(schema, incoming, 'create', state.permissions, rows);
-      if (!check.ok) {
-        response = { ok: false, status: 422, error: 'Validation or business rule failed.', validation: check };
+      var wfBeforeC = wfeC ? wfeC.executeWorkflowsForEvent(state.workflows, table, 'beforeCreate', incoming, { existingRecords: rows }) : { ok: true, record: incoming, warnings: [], runs: [] };
+      if (wfBeforeC.runs.length) recordWorkflowRuns(wfBeforeC.runs);
+      if (!wfBeforeC.ok) {
+        response = {
+          ok: false,
+          status: 422,
+          error: 'Workflow "' + wfBeforeC.blockedBy + '" blocked create: ' + wfBeforeC.blockMessage,
+          validation: { ok: false, fieldErrors: {}, businessErrors: [{ ruleId: 'workflow', message: wfBeforeC.blockMessage }], businessWarnings: wfBeforeC.warnings },
+        };
       } else {
-        var created = Object.assign({}, check.record);
-        created[pk] = created[pk] || engine.makeUuid();
-        if (schema.fields.some(function (f) { return f.name === 'record_code'; }) && !created.record_code) {
-          created.record_code = nextRecordCode(table);
+        var check = engine.validateRecord(schema, wfBeforeC.record, 'create', state.permissions, rows);
+        if (!check.ok) {
+          response = { ok: false, status: 422, error: 'Validation or business rule failed.', validation: check };
+        } else {
+          var created = Object.assign({}, check.record);
+          created[pk] = created[pk] || engine.makeUuid();
+          if (schema.fields.some(function (f) { return f.name === 'record_code'; }) && !created.record_code) {
+            created.record_code = nextRecordCode(table);
+          }
+          var ts = nowIso();
+          if (schema.fields.some(function (f) { return f.name === 'created_at'; })) created.created_at = ts;
+          if (schema.fields.some(function (f) { return f.name === 'updated_at'; })) created.updated_at = ts;
+          if (schema.fields.some(function (f) { return f.name === 'created_by'; })) created.created_by = '99999999-9999-4999-8999-999999999901';
+          if (schema.fields.some(function (f) { return f.name === 'updated_by'; })) created.updated_by = '99999999-9999-4999-8999-999999999901';
+          rows.unshift(created);
+          var wfAfterC = wfeC ? wfeC.executeWorkflowsForEvent(state.workflows, table, 'afterCreate', created, { existingRecords: rows }) : { warnings: [], notifications: [], webhooks: [], auditEntries: [], runs: [] };
+          if (wfAfterC.runs.length) recordWorkflowRuns(wfAfterC.runs);
+          var cWarnings = (check.businessWarnings || []).concat(wfBeforeC.warnings || [], wfAfterC.warnings || []);
+          response = {
+            ok: true,
+            status: 201,
+            payload: {
+              data: created,
+              warnings: cWarnings,
+              workflowSummary: {
+                ran: wfBeforeC.runs.length + wfAfterC.runs.length,
+                notifications: (wfBeforeC.notifications || []).concat(wfAfterC.notifications || []),
+                webhooks: (wfBeforeC.webhooks || []).concat(wfAfterC.webhooks || []),
+                auditEntries: (wfBeforeC.auditEntries || []).concat(wfAfterC.auditEntries || []),
+              },
+            },
+          };
         }
-        var ts = nowIso();
-        if (schema.fields.some(function (f) { return f.name === 'created_at'; })) created.created_at = ts;
-        if (schema.fields.some(function (f) { return f.name === 'updated_at'; })) created.updated_at = ts;
-        if (schema.fields.some(function (f) { return f.name === 'created_by'; })) created.created_by = '99999999-9999-4999-8999-999999999901';
-        if (schema.fields.some(function (f) { return f.name === 'updated_by'; })) created.updated_by = '99999999-9999-4999-8999-999999999901';
-        rows.unshift(created);
-        response = { ok: true, status: 201, payload: { data: created, warnings: check.businessWarnings } };
       }
     } else if (operation === 'update') {
       var uid = params && params.id;
@@ -196,17 +263,46 @@
       if (idx === -1) {
         response = { ok: false, status: 404, error: schema.entity + ' not found.' };
       } else {
+        var wfeU = getWfEngine();
         var merged = Object.assign({}, rows[idx], params.body);
         merged[pk] = rows[idx][pk];
-        var uCheck = engine.validateRecord(schema, merged, 'edit', state.permissions, rows);
-        if (!uCheck.ok) {
-          response = { ok: false, status: 422, error: 'Validation or business rule failed.', validation: uCheck };
+        var wfBeforeU = wfeU ? wfeU.executeWorkflowsForEvent(state.workflows, table, 'beforeUpdate', merged, { previousRecord: rows[idx], existingRecords: rows }) : { ok: true, record: merged, warnings: [], runs: [] };
+        if (wfBeforeU.runs.length) recordWorkflowRuns(wfBeforeU.runs);
+        if (!wfBeforeU.ok) {
+          response = {
+            ok: false,
+            status: 422,
+            error: 'Workflow "' + wfBeforeU.blockedBy + '" blocked update: ' + wfBeforeU.blockMessage,
+            validation: { ok: false, fieldErrors: {}, businessErrors: [{ ruleId: 'workflow', message: wfBeforeU.blockMessage }], businessWarnings: wfBeforeU.warnings },
+          };
         } else {
-          var updated = Object.assign({}, uCheck.record);
-          if (schema.fields.some(function (f) { return f.name === 'updated_at'; })) updated.updated_at = nowIso();
-          if (schema.fields.some(function (f) { return f.name === 'updated_by'; })) updated.updated_by = '99999999-9999-4999-8999-999999999901';
-          rows[idx] = updated;
-          response = { ok: true, status: 200, payload: { data: updated, warnings: uCheck.businessWarnings } };
+          var uCheck = engine.validateRecord(schema, wfBeforeU.record, 'edit', state.permissions, rows);
+          if (!uCheck.ok) {
+            response = { ok: false, status: 422, error: 'Validation or business rule failed.', validation: uCheck };
+          } else {
+            var updated = Object.assign({}, uCheck.record);
+            if (schema.fields.some(function (f) { return f.name === 'updated_at'; })) updated.updated_at = nowIso();
+            if (schema.fields.some(function (f) { return f.name === 'updated_by'; })) updated.updated_by = '99999999-9999-4999-8999-999999999901';
+            var prevSnap = rows[idx];
+            rows[idx] = updated;
+            var wfAfterU = wfeU ? wfeU.executeWorkflowsForEvent(state.workflows, table, 'afterUpdate', updated, { previousRecord: prevSnap, existingRecords: rows }) : { warnings: [], notifications: [], webhooks: [], auditEntries: [], runs: [] };
+            if (wfAfterU.runs.length) recordWorkflowRuns(wfAfterU.runs);
+            var uWarnings = (uCheck.businessWarnings || []).concat(wfBeforeU.warnings || [], wfAfterU.warnings || []);
+            response = {
+              ok: true,
+              status: 200,
+              payload: {
+                data: updated,
+                warnings: uWarnings,
+                workflowSummary: {
+                  ran: wfBeforeU.runs.length + wfAfterU.runs.length,
+                  notifications: (wfBeforeU.notifications || []).concat(wfAfterU.notifications || []),
+                  webhooks: (wfBeforeU.webhooks || []).concat(wfAfterU.webhooks || []),
+                  auditEntries: (wfBeforeU.auditEntries || []).concat(wfAfterU.auditEntries || []),
+                },
+              },
+            };
+          }
         }
       }
     } else if (operation === 'delete') {
@@ -215,12 +311,38 @@
       if (dIdx === -1) {
         response = { ok: false, status: 404, error: schema.entity + ' not found.' };
       } else {
-        var delRule = engine.evaluateBusinessRules(schema, rows[dIdx], 'beforeDelete', { existingRecords: rows });
-        if (!delRule.ok) {
-          response = { ok: false, status: 409, error: delRule.errors.map(function (e) { return e.message; }).join(' '), businessErrors: delRule.errors };
+        var wfeD = getWfEngine();
+        var wfBeforeD = wfeD ? wfeD.executeWorkflowsForEvent(state.workflows, table, 'beforeDelete', rows[dIdx], { existingRecords: rows }) : { ok: true, warnings: [], runs: [] };
+        if (wfBeforeD.runs.length) recordWorkflowRuns(wfBeforeD.runs);
+        if (!wfBeforeD.ok) {
+          response = {
+            ok: false,
+            status: 409,
+            error: 'Workflow "' + wfBeforeD.blockedBy + '" blocked delete: ' + wfBeforeD.blockMessage,
+            businessErrors: [{ ruleId: 'workflow', message: wfBeforeD.blockMessage }],
+          };
         } else {
-          var removed = rows.splice(dIdx, 1)[0];
-          response = { ok: true, status: 200, payload: { deleted: removed[pk] } };
+          var delRule = engine.evaluateBusinessRules(schema, rows[dIdx], 'beforeDelete', { existingRecords: rows });
+          if (!delRule.ok) {
+            response = { ok: false, status: 409, error: delRule.errors.map(function (e) { return e.message; }).join(' '), businessErrors: delRule.errors };
+          } else {
+            var removed = rows.splice(dIdx, 1)[0];
+            var wfAfterD = wfeD ? wfeD.executeWorkflowsForEvent(state.workflows, table, 'afterDelete', removed, { existingRecords: rows }) : { warnings: [], notifications: [], webhooks: [], auditEntries: [], runs: [] };
+            if (wfAfterD.runs.length) recordWorkflowRuns(wfAfterD.runs);
+            response = {
+              ok: true,
+              status: 200,
+              payload: {
+                deleted: removed[pk],
+                workflowSummary: {
+                  ran: wfBeforeD.runs.length + wfAfterD.runs.length,
+                  notifications: (wfBeforeD.notifications || []).concat(wfAfterD.notifications || []),
+                  webhooks: (wfBeforeD.webhooks || []).concat(wfAfterD.webhooks || []),
+                  auditEntries: (wfBeforeD.auditEntries || []).concat(wfAfterD.auditEntries || []),
+                },
+              },
+            };
+          }
         }
       }
     } else {
@@ -289,6 +411,36 @@
       emit();
     },
     clearLogs: function () { state.logs = []; emit(); },
+    getWorkflows: function () { return state.workflows || []; },
+    getWorkflowRuns: function () { return state.workflowRuns || []; },
+    saveWorkflow: function (wf) {
+      var wfe = getWfEngine();
+      if (!wfe) return { ok: false, errors: ['Workflow engine unavailable.'] };
+      var check = wfe.validateWorkflow(wf);
+      if (!check.ok) return check;
+      var saved = wfe.clone(wf);
+      if (!saved.id) saved.id = wfe.makeId('wf');
+      saved.updatedAt = nowIso();
+      var idx = state.workflows.findIndex(function (item) { return item.id === saved.id; });
+      if (idx === -1) state.workflows.push(saved);
+      else state.workflows[idx] = saved;
+      emit();
+      return { ok: true, errors: [], warnings: check.warnings || [], workflow: saved };
+    },
+    deleteWorkflow: function (id) {
+      state.workflows = state.workflows.filter(function (item) { return item.id !== id; });
+      emit();
+    },
+    toggleWorkflow: function (id, enabled) {
+      var target = state.workflows.find(function (item) { return item.id === id; });
+      if (target) { target.enabled = Boolean(enabled); emit(); }
+    },
+    recordDryRun: function (run) {
+      if (!run) return;
+      recordWorkflowRuns([Object.assign({}, run, { dryRun: true })]);
+      emit();
+    },
+    clearWorkflowRuns: function () { state.workflowRuns = []; emit(); },
     resetAll: function () { state = defaultState(); emit(); },
     execute: execute,
     fetchLookup: fetchLookup,

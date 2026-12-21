@@ -8,7 +8,7 @@
 
   function getRoute() {
     var h = (window.location.hash || '#/data').replace(/^#\/?/, '').split('?')[0];
-    if (h === 'editor' || h === 'api' || h === 'flutter' || h === 'data') return h;
+    if (h === 'editor' || h === 'api' || h === 'flutter' || h === 'workflows' || h === 'data') return h;
     return 'data';
   }
 
@@ -49,6 +49,7 @@
         '</div>' +
         '<div class="ms-nav-group">' +
           '<div class="ms-nav-label">Engine Tools</div>' +
+          '<button type="button" class="ms-nav-item' + (route === 'workflows' ? ' is-active' : '') + '" data-route="workflows">' + w.icon('workflow') + '<span>Workflows</span><span class="ms-nav-count">' + (state.workflows ? state.workflows.length : 0) + '</span></button>' +
           '<button type="button" class="ms-nav-item' + (route === 'editor' ? ' is-active' : '') + '" data-route="editor">' + w.icon('code') + '<span>Metadata Editor</span></button>' +
           '<button type="button" class="ms-nav-item' + (route === 'api' ? ' is-active' : '') + '" data-route="api">' + w.icon('terminal') + '<span>API &amp; Permissions</span><span class="ms-nav-count">' + state.logs.length + '</span></button>' +
           '<button type="button" class="ms-nav-item' + (route === 'flutter' ? ' is-active' : '') + '" data-route="flutter">' + w.icon('download') + '<span>Flutter Export</span></button>' +
@@ -87,7 +88,7 @@
     var state = client.getState();
     var schema = client.getActiveSchema();
     var route = getRoute();
-    var pageLabel = route === 'editor' ? 'Metadata Editor' : (route === 'api' ? 'API & Permissions' : (route === 'flutter' ? 'Flutter Export' : schema.title));
+    var pageLabel = route === 'workflows' ? 'Workflow Builder' : (route === 'editor' ? 'Metadata Editor' : (route === 'api' ? 'API & Permissions' : (route === 'flutter' ? 'Flutter Export' : schema.title)));
 
     host.innerHTML =
       '<header class="ms-topbar">' +
@@ -119,8 +120,8 @@
       '<nav class="ms-bottom-nav" aria-label="Primary mobile navigation">' +
         '<button type="button" class="ms-bnav-btn' + (route === 'data' && state.activeTable === 'catalog_module' ? ' is-active' : '') + '" data-mb-ent="catalog_module">' + w.icon('database') + '<span>Modules</span></button>' +
         '<button type="button" class="ms-bnav-btn' + (route === 'data' && state.activeTable === 'catalog_application' ? ' is-active' : '') + '" data-mb-ent="catalog_application">' + w.icon('apps') + '<span>Apps</span></button>' +
+        '<button type="button" class="ms-bnav-btn' + (route === 'workflows' ? ' is-active' : '') + '" data-mb-rt="workflows">' + w.icon('workflow') + '<span>Flows</span></button>' +
         '<button type="button" class="ms-bnav-btn' + (route === 'editor' ? ' is-active' : '') + '" data-mb-rt="editor">' + w.icon('code') + '<span>Editor</span></button>' +
-        '<button type="button" class="ms-bnav-btn' + (route === 'api' ? ' is-active' : '') + '" data-mb-rt="api">' + w.icon('terminal') + '<span>API</span></button>' +
       '</nav>';
 
     host.querySelectorAll('[data-mb-ent]').forEach(function (b) {
@@ -144,7 +145,8 @@
     var route = getRoute();
     var schema = window.MetaApiClient.getActiveSchema();
 
-    if (route === 'editor') window.MetaEditorView.renderEditor(main, renderAll);
+    if (route === 'workflows') window.MetaWorkflowsView.renderWorkflowsView(main, renderAll);
+    else if (route === 'editor') window.MetaEditorView.renderEditor(main, renderAll);
     else if (route === 'api') window.MetaApiView.renderApiView(main, renderAll);
     else if (route === 'flutter') window.MetaFlutterView.renderFlutterView(main, renderAll);
     else window.MetaWidgets.renderGenericModuleView(main, schema);
