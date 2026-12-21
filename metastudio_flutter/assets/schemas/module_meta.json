@@ -1,0 +1,1107 @@
+{
+  "schemaVersion": "2.0",
+  "entity": "Module",
+  "title": "Module",
+  "description": "Platform catalog modules linked to applications with dynamic rules, validation, and conditional views.",
+  "table": "catalog_module",
+  "primaryKey": "module_id",
+  "api": [
+    {
+      "path": "/module",
+      "method": "GET",
+      "operation": "list",
+      "enabled": true,
+      "permission": "catalog_module.operation.list"
+    },
+    {
+      "path": "/module",
+      "method": "POST",
+      "operation": "create",
+      "enabled": true,
+      "permission": "catalog_module.operation.create"
+    },
+    {
+      "path": "/module/{module_id}",
+      "method": "GET",
+      "operation": "detail",
+      "enabled": true,
+      "permission": "catalog_module.operation.detail"
+    },
+    {
+      "path": "/module/{module_id}",
+      "method": "PUT",
+      "operation": "update",
+      "enabled": true,
+      "permission": "catalog_module.operation.update"
+    },
+    {
+      "path": "/module/{module_id}",
+      "method": "DELETE",
+      "operation": "delete",
+      "enabled": true,
+      "permission": "catalog_module.operation.delete"
+    }
+  ],
+  "grid": {
+    "pageSize": 8,
+    "defaultView": "table",
+    "defaultSort": {
+      "field": "sort_order",
+      "direction": "asc"
+    },
+    "rowActions": [
+      "detail",
+      "edit",
+      "delete"
+    ],
+    "cardLayout": {
+      "titleField": "name",
+      "subtitleField": "module_code",
+      "descriptionField": "description",
+      "metaFields": [
+        "record_code",
+        "application_id",
+        "category",
+        "sort_order"
+      ],
+      "statusFields": [
+        "is_core",
+        "is_active"
+      ]
+    }
+  },
+  "search": {
+    "quickSearch": [
+      "record_code",
+      "module_code",
+      "name",
+      "description",
+      "category",
+      "application_id"
+    ],
+    "placeholder": "Search code, name, category, or app...",
+    "filters": [
+      {
+        "field": "application_id",
+        "label": "Application",
+        "widget": "reference",
+        "operator": "eq"
+      },
+      {
+        "field": "category",
+        "label": "Category",
+        "widget": "select",
+        "operator": "eq",
+        "options": [
+          {
+            "value": "Core",
+            "label": "Core"
+          },
+          {
+            "value": "Security",
+            "label": "Security"
+          },
+          {
+            "value": "Billing",
+            "label": "Billing"
+          },
+          {
+            "value": "Analytics",
+            "label": "Analytics"
+          },
+          {
+            "value": "Operations",
+            "label": "Operations"
+          },
+          {
+            "value": "Integrations",
+            "label": "Integrations"
+          }
+        ]
+      },
+      {
+        "field": "is_core",
+        "label": "Core Flag",
+        "widget": "select",
+        "operator": "eq",
+        "options": [
+          {
+            "value": "true",
+            "label": "Core Only"
+          },
+          {
+            "value": "false",
+            "label": "Non-Core Only"
+          }
+        ]
+      },
+      {
+        "field": "is_active",
+        "label": "Status",
+        "widget": "select",
+        "operator": "eq",
+        "options": [
+          {
+            "value": "true",
+            "label": "Active"
+          },
+          {
+            "value": "false",
+            "label": "Inactive"
+          }
+        ]
+      }
+    ]
+  },
+  "presentation": {
+    "title": {
+      "fields": [
+        "name",
+        "record_code",
+        "module_code"
+      ],
+      "fallback": "Module"
+    },
+    "description": {
+      "fields": [
+        "description"
+      ]
+    },
+    "icon": "category",
+    "statistics": [
+      {
+        "label": "Total Modules",
+        "source": "pagination.total",
+        "icon": "analytics",
+        "color": "primary"
+      },
+      {
+        "label": "Active Modules",
+        "source": "count(is_active == true)",
+        "icon": "check",
+        "color": "ok"
+      },
+      {
+        "label": "Core Modules",
+        "source": "count(is_core == true)",
+        "icon": "shield",
+        "color": "info"
+      },
+      {
+        "label": "Categories",
+        "source": "distinct(category)",
+        "icon": "layers",
+        "color": "warn"
+      }
+    ]
+  },
+  "sections": [
+    {
+      "id": "basic",
+      "title": "Basic Information",
+      "columns": 2
+    },
+    {
+      "id": "classification",
+      "title": "Classification & Flags",
+      "columns": 2
+    },
+    {
+      "id": "audit",
+      "title": "Audit Trail",
+      "columns": 2
+    }
+  ],
+  "businessRules": [
+    {
+      "id": "br_normalize_code",
+      "name": "Normalize Module Code",
+      "trigger": "beforeSave",
+      "type": "transform",
+      "field": "module_code",
+      "transform": "upperSnake",
+      "when": {
+        "field": "module_code",
+        "op": "notEmpty"
+      },
+      "enabled": true,
+      "message": "Module code automatically normalized to UPPER_SNAKE_CASE."
+    },
+    {
+      "id": "br_unique_code",
+      "name": "Unique Module Code",
+      "trigger": "beforeSave",
+      "type": "unique",
+      "field": "module_code",
+      "when": {
+        "field": "module_code",
+        "op": "notEmpty"
+      },
+      "severity": "error",
+      "enabled": true,
+      "message": "A module with this module_code already exists."
+    },
+    {
+      "id": "br_core_must_be_active",
+      "name": "Core Modules Must Stay Active",
+      "trigger": "beforeSave",
+      "when": {
+        "all": [
+          {
+            "field": "is_core",
+            "op": "isTrue"
+          },
+          {
+            "field": "is_active",
+            "op": "isFalse"
+          }
+        ]
+      },
+      "severity": "error",
+      "enabled": true,
+      "message": "Core system modules cannot be saved as inactive."
+    },
+    {
+      "id": "br_block_core_delete",
+      "name": "Protect Core Modules From Deletion",
+      "trigger": "beforeDelete",
+      "when": {
+        "field": "is_core",
+        "op": "isTrue"
+      },
+      "severity": "error",
+      "enabled": true,
+      "message": "Core modules are protected and cannot be deleted."
+    },
+    {
+      "id": "br_low_sort_non_core_warn",
+      "name": "Priority Sort Warning",
+      "trigger": "beforeSave",
+      "when": {
+        "all": [
+          {
+            "field": "is_core",
+            "op": "isFalse"
+          },
+          {
+            "field": "sort_order",
+            "op": "lt",
+            "value": 10
+          }
+        ]
+      },
+      "severity": "warning",
+      "enabled": true,
+      "message": "Sort order below 10 is typically reserved for Core modules."
+    }
+  ],
+  "conditionalViews": [
+    {
+      "id": "cv_inactive_row",
+      "name": "Dim Inactive Modules",
+      "target": "row",
+      "when": {
+        "field": "is_active",
+        "op": "isFalse"
+      },
+      "style": "muted",
+      "label": "Inactive",
+      "enabled": true
+    },
+    {
+      "id": "cv_core_row",
+      "name": "Highlight Core Modules",
+      "target": "row",
+      "when": {
+        "field": "is_core",
+        "op": "isTrue"
+      },
+      "style": "accent",
+      "label": "Core",
+      "enabled": true
+    },
+    {
+      "id": "cv_security_cell",
+      "name": "Security Category Accent",
+      "target": "cell",
+      "field": "category",
+      "when": {
+        "field": "category",
+        "op": "eq",
+        "value": "Security"
+      },
+      "style": "info",
+      "enabled": true
+    },
+    {
+      "id": "cv_priority_sort",
+      "name": "Priority Order Warning",
+      "target": "cell",
+      "field": "sort_order",
+      "when": {
+        "field": "sort_order",
+        "op": "lte",
+        "value": 5
+      },
+      "style": "warn",
+      "suffix": " (Top)",
+      "enabled": true
+    },
+    {
+      "id": "cv_billing_row",
+      "name": "Billing Row Hint",
+      "target": "cell",
+      "field": "category",
+      "when": {
+        "field": "category",
+        "op": "eq",
+        "value": "Billing"
+      },
+      "style": "ok",
+      "enabled": true
+    }
+  ],
+  "fields": [
+    {
+      "name": "record_code",
+      "label": "Record Code",
+      "section": "basic",
+      "type": "string",
+      "format": "string",
+      "widget": "text",
+      "security": {
+        "permissions": {
+          "read": "module.read",
+          "create": "module.create",
+          "update": "module.update"
+        },
+        "masking": {
+          "enabled": false,
+          "strategy": "none"
+        }
+      },
+      "ui": {
+        "label": "Record Code",
+        "placeholder": "Auto-generated",
+        "hint": null,
+        "tooltip": "System-assigned sequential code",
+        "helperText": "Generated automatically on create",
+        "icon": null,
+        "hidden": false
+      },
+      "visibility": {
+        "show": [
+          "table",
+          "detail"
+        ],
+        "required": [],
+        "readOnly": [
+          "create",
+          "edit"
+        ]
+      },
+      "validationRules": [],
+      "rules": []
+    },
+    {
+      "name": "module_id",
+      "label": "Module ID",
+      "section": "audit",
+      "type": "uuid",
+      "format": "string",
+      "widget": "text",
+      "security": {
+        "permissions": {
+          "read": "module.read",
+          "create": "module.create",
+          "update": "module.update"
+        },
+        "masking": {
+          "enabled": true,
+          "strategy": "last4"
+        }
+      },
+      "ui": {
+        "label": "Module ID",
+        "placeholder": "Auto-generated UUID",
+        "hint": null,
+        "tooltip": null,
+        "helperText": "Masked in list views to last 4 chars",
+        "icon": null,
+        "hidden": false
+      },
+      "visibility": {
+        "show": [
+          "detail"
+        ],
+        "required": [],
+        "readOnly": [
+          "create",
+          "edit"
+        ]
+      },
+      "validationRules": [
+        {
+          "type": "format",
+          "value": "uuid"
+        }
+      ],
+      "rules": []
+    },
+    {
+      "name": "application_id",
+      "label": "Application",
+      "section": "basic",
+      "type": "uuid",
+      "format": "string",
+      "widget": "reference",
+      "group": "Application",
+      "reference": {
+        "table": "catalog_application",
+        "column": "application_id",
+        "responseField": "catalog_application",
+        "lookup": {
+          "endpoint": "/catalog_application",
+          "strategy": "remote",
+          "valueField": "application_id",
+          "displayField": "name"
+        }
+      },
+      "security": {
+        "permissions": {
+          "read": "module.read",
+          "create": "module.create",
+          "update": "module.update"
+        },
+        "masking": {
+          "enabled": false,
+          "strategy": "none"
+        }
+      },
+      "ui": {
+        "label": "Application",
+        "placeholder": "Select Application",
+        "hint": null,
+        "tooltip": null,
+        "helperText": "Resolved from /catalog_application",
+        "icon": null,
+        "hidden": false
+      },
+      "visibility": {
+        "show": [
+          "create",
+          "edit",
+          "table",
+          "detail"
+        ],
+        "required": [
+          "create",
+          "edit"
+        ],
+        "readOnly": []
+      },
+      "validationRules": [
+        {
+          "type": "format",
+          "value": "uuid"
+        }
+      ],
+      "rules": []
+    },
+    {
+      "name": "module_code",
+      "label": "Module Code",
+      "section": "basic",
+      "type": "string",
+      "format": "string",
+      "widget": "text",
+      "security": {
+        "permissions": {
+          "read": "module.read",
+          "create": "module.create",
+          "update": "module.update"
+        },
+        "masking": {
+          "enabled": false,
+          "strategy": "none"
+        }
+      },
+      "ui": {
+        "label": "Module Code",
+        "placeholder": "e.g. AUTH_SSO",
+        "hint": null,
+        "tooltip": null,
+        "helperText": "Unique uppercase key (auto-normalized)",
+        "icon": null,
+        "hidden": false
+      },
+      "visibility": {
+        "show": [
+          "create",
+          "edit",
+          "table",
+          "detail"
+        ],
+        "required": [
+          "create",
+          "edit"
+        ],
+        "readOnly": []
+      },
+      "validationRules": [
+        {
+          "type": "minLength",
+          "value": 2,
+          "message": "Module Code must be at least 2 characters."
+        },
+        {
+          "type": "maxLength",
+          "value": 40,
+          "message": "Module Code must be 40 characters or fewer."
+        },
+        {
+          "type": "pattern",
+          "value": "^[A-Za-z][A-Za-z0-9_ -]*$",
+          "message": "Start with a letter; use letters, numbers, or underscores."
+        }
+      ],
+      "rules": []
+    },
+    {
+      "name": "name",
+      "label": "Name",
+      "section": "basic",
+      "type": "string",
+      "format": "string",
+      "widget": "text",
+      "security": {
+        "permissions": {
+          "read": "module.read",
+          "create": "module.create",
+          "update": "module.update"
+        },
+        "masking": {
+          "enabled": false,
+          "strategy": "none"
+        }
+      },
+      "ui": {
+        "label": "Module Name",
+        "placeholder": "Enter module display name",
+        "hint": null,
+        "tooltip": null,
+        "helperText": null,
+        "icon": null,
+        "hidden": false
+      },
+      "visibility": {
+        "show": [
+          "create",
+          "edit",
+          "table",
+          "detail"
+        ],
+        "required": [
+          "create",
+          "edit"
+        ],
+        "readOnly": []
+      },
+      "validationRules": [
+        {
+          "type": "minLength",
+          "value": 3,
+          "message": "Name must be at least 3 characters."
+        },
+        {
+          "type": "maxLength",
+          "value": 80
+        }
+      ],
+      "rules": []
+    },
+    {
+      "name": "description",
+      "label": "Description",
+      "section": "basic",
+      "type": "string",
+      "format": "string",
+      "widget": "textarea",
+      "nullable": true,
+      "security": {
+        "permissions": {
+          "read": "module.read",
+          "create": "module.create",
+          "update": "module.update"
+        },
+        "masking": {
+          "enabled": false,
+          "strategy": "none"
+        }
+      },
+      "ui": {
+        "label": "Description",
+        "placeholder": "Describe module capabilities and scope...",
+        "hint": null,
+        "tooltip": null,
+        "helperText": "Required when Core module is enabled",
+        "icon": null,
+        "hidden": false
+      },
+      "visibility": {
+        "show": [
+          "create",
+          "edit",
+          "detail"
+        ],
+        "required": [
+          "edit"
+        ],
+        "readOnly": []
+      },
+      "validationRules": [
+        {
+          "type": "maxLength",
+          "value": 300
+        }
+      ],
+      "rules": [
+        {
+          "id": "r_desc_req_if_core",
+          "when": {
+            "field": "is_core",
+            "op": "isTrue"
+          },
+          "actions": [
+            {
+              "action": "require"
+            },
+            {
+              "action": "setHelper",
+              "message": "Required because Is Core is enabled."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "category",
+      "label": "Category",
+      "section": "classification",
+      "type": "string",
+      "format": "string",
+      "widget": "select",
+      "nullable": true,
+      "options": [
+        {
+          "value": "Core",
+          "label": "Core"
+        },
+        {
+          "value": "Security",
+          "label": "Security"
+        },
+        {
+          "value": "Billing",
+          "label": "Billing"
+        },
+        {
+          "value": "Analytics",
+          "label": "Analytics"
+        },
+        {
+          "value": "Operations",
+          "label": "Operations"
+        },
+        {
+          "value": "Integrations",
+          "label": "Integrations"
+        }
+      ],
+      "security": {
+        "permissions": {
+          "read": "module.read",
+          "create": "module.create",
+          "update": "module.update"
+        },
+        "masking": {
+          "enabled": false,
+          "strategy": "none"
+        }
+      },
+      "ui": {
+        "label": "Category",
+        "placeholder": "Select category",
+        "hint": null,
+        "tooltip": null,
+        "helperText": "Controls conditional table styling",
+        "icon": null,
+        "hidden": false
+      },
+      "visibility": {
+        "show": [
+          "create",
+          "edit",
+          "table",
+          "detail"
+        ],
+        "required": [
+          "create",
+          "edit"
+        ],
+        "readOnly": []
+      },
+      "validationRules": [
+        {
+          "type": "maxLength",
+          "value": 30
+        }
+      ],
+      "rules": []
+    },
+    {
+      "name": "sort_order",
+      "label": "Sort Order",
+      "section": "classification",
+      "type": "integer",
+      "format": "int32",
+      "widget": "number",
+      "default": 20,
+      "security": {
+        "permissions": {
+          "read": "module.read",
+          "create": "module.create",
+          "update": "module.update"
+        },
+        "masking": {
+          "enabled": false,
+          "strategy": "none"
+        }
+      },
+      "ui": {
+        "label": "Sort Order",
+        "placeholder": "0 - 9999",
+        "hint": null,
+        "tooltip": null,
+        "helperText": "Values ≤ 5 are highlighted as Top priority",
+        "icon": null,
+        "hidden": false
+      },
+      "visibility": {
+        "show": [
+          "create",
+          "edit",
+          "table",
+          "detail"
+        ],
+        "required": [
+          "create",
+          "edit"
+        ],
+        "readOnly": []
+      },
+      "validationRules": [
+        {
+          "type": "format",
+          "value": "int32"
+        },
+        {
+          "type": "min",
+          "value": 0,
+          "message": "Sort Order cannot be negative."
+        },
+        {
+          "type": "max",
+          "value": 9999,
+          "message": "Sort Order must be 9999 or lower."
+        }
+      ],
+      "rules": []
+    },
+    {
+      "name": "is_core",
+      "label": "Is Core",
+      "section": "classification",
+      "type": "boolean",
+      "format": "boolean",
+      "widget": "switch",
+      "default": false,
+      "security": {
+        "permissions": {
+          "read": "module.read",
+          "create": "module.create",
+          "update": "module.update"
+        },
+        "masking": {
+          "enabled": false,
+          "strategy": "none"
+        }
+      },
+      "ui": {
+        "label": "Core System Module",
+        "placeholder": "",
+        "hint": null,
+        "tooltip": null,
+        "helperText": "Core modules stay active & cannot be deleted",
+        "icon": null,
+        "hidden": false
+      },
+      "visibility": {
+        "show": [
+          "create",
+          "edit",
+          "table",
+          "detail"
+        ],
+        "required": [],
+        "readOnly": []
+      },
+      "validationRules": [],
+      "rules": []
+    },
+    {
+      "name": "is_active",
+      "label": "Is Active",
+      "section": "classification",
+      "type": "boolean",
+      "format": "boolean",
+      "widget": "switch",
+      "default": true,
+      "security": {
+        "permissions": {
+          "read": "module.read",
+          "create": "module.create",
+          "update": "module.update"
+        },
+        "masking": {
+          "enabled": false,
+          "strategy": "none"
+        }
+      },
+      "ui": {
+        "label": "Active",
+        "placeholder": "",
+        "hint": null,
+        "tooltip": null,
+        "helperText": "Locked to Active when Core is enabled",
+        "icon": null,
+        "hidden": false
+      },
+      "visibility": {
+        "show": [
+          "create",
+          "edit",
+          "table",
+          "detail"
+        ],
+        "required": [],
+        "readOnly": []
+      },
+      "validationRules": [],
+      "rules": [
+        {
+          "id": "r_active_lock_when_core",
+          "when": {
+            "field": "is_core",
+            "op": "isTrue"
+          },
+          "actions": [
+            {
+              "action": "setValue",
+              "value": true
+            },
+            {
+              "action": "readOnly"
+            },
+            {
+              "action": "setHelper",
+              "message": "Locked active by Core module policy."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "created_at",
+      "label": "Created At",
+      "section": "audit",
+      "type": "datetime",
+      "format": "date-time",
+      "widget": "datetime",
+      "security": {
+        "permissions": {
+          "read": "module.read",
+          "create": "module.create",
+          "update": "module.update"
+        },
+        "masking": {
+          "enabled": false,
+          "strategy": "none"
+        }
+      },
+      "ui": {
+        "label": "Created At",
+        "placeholder": "",
+        "hint": null,
+        "tooltip": null,
+        "helperText": null,
+        "icon": null,
+        "hidden": false
+      },
+      "visibility": {
+        "show": [
+          "detail"
+        ],
+        "required": [],
+        "readOnly": [
+          "create",
+          "edit"
+        ]
+      },
+      "validationRules": [
+        {
+          "type": "format",
+          "value": "date-time"
+        }
+      ],
+      "rules": []
+    },
+    {
+      "name": "created_by",
+      "label": "Created By",
+      "section": "audit",
+      "type": "uuid",
+      "format": "string",
+      "widget": "text",
+      "nullable": true,
+      "security": {
+        "permissions": {
+          "read": "module.read",
+          "create": "module.create",
+          "update": "module.update"
+        },
+        "masking": {
+          "enabled": false,
+          "strategy": "none"
+        }
+      },
+      "ui": {
+        "label": "Created By",
+        "placeholder": "",
+        "hint": null,
+        "tooltip": null,
+        "helperText": null,
+        "icon": null,
+        "hidden": false
+      },
+      "visibility": {
+        "show": [
+          "detail"
+        ],
+        "required": [],
+        "readOnly": [
+          "create",
+          "edit"
+        ]
+      },
+      "validationRules": [
+        {
+          "type": "format",
+          "value": "uuid"
+        }
+      ],
+      "rules": []
+    },
+    {
+      "name": "updated_at",
+      "label": "Updated At",
+      "section": "audit",
+      "type": "datetime",
+      "format": "date-time",
+      "widget": "datetime",
+      "security": {
+        "permissions": {
+          "read": "module.read",
+          "create": "module.create",
+          "update": "module.update"
+        },
+        "masking": {
+          "enabled": false,
+          "strategy": "none"
+        }
+      },
+      "ui": {
+        "label": "Updated At",
+        "placeholder": "",
+        "hint": null,
+        "tooltip": null,
+        "helperText": null,
+        "icon": null,
+        "hidden": false
+      },
+      "visibility": {
+        "show": [
+          "detail"
+        ],
+        "required": [],
+        "readOnly": [
+          "create",
+          "edit"
+        ]
+      },
+      "validationRules": [
+        {
+          "type": "format",
+          "value": "date-time"
+        }
+      ],
+      "rules": []
+    },
+    {
+      "name": "updated_by",
+      "label": "Updated By",
+      "section": "audit",
+      "type": "uuid",
+      "format": "string",
+      "widget": "text",
+      "nullable": true,
+      "security": {
+        "permissions": {
+          "read": "module.read",
+          "create": "module.create",
+          "update": "module.update"
+        },
+        "masking": {
+          "enabled": false,
+          "strategy": "none"
+        }
+      },
+      "ui": {
+        "label": "Updated By",
+        "placeholder": "",
+        "hint": null,
+        "tooltip": null,
+        "helperText": null,
+        "icon": null,
+        "hidden": false
+      },
+      "visibility": {
+        "show": [
+          "detail"
+        ],
+        "required": [],
+        "readOnly": [
+          "create",
+          "edit"
+        ]
+      },
+      "validationRules": [
+        {
+          "type": "format",
+          "value": "uuid"
+        }
+      ],
+      "rules": []
+    }
+  ]
+}

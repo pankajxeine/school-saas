@@ -1,0 +1,9 @@
+{
+  "name": "MetaStudio",
+  "short_name": "MetaStudio",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#F5F6F8",
+  "theme_color": "#1D4ED8",
+  "description": "Metadata-driven CRUD engine and schema editor."
+}

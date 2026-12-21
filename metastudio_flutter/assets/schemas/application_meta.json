@@ -1,0 +1,509 @@
+{
+  "schemaVersion": "2.0",
+  "entity": "Application",
+  "title": "Application",
+  "description": "Top-level catalog applications referenced by modules via /catalog_application lookup.",
+  "table": "catalog_application",
+  "primaryKey": "application_id",
+  "api": [
+    {
+      "path": "/catalog_application",
+      "method": "GET",
+      "operation": "list",
+      "enabled": true,
+      "permission": "catalog_application.operation.list"
+    },
+    {
+      "path": "/catalog_application",
+      "method": "POST",
+      "operation": "create",
+      "enabled": true,
+      "permission": "catalog_application.operation.create"
+    },
+    {
+      "path": "/catalog_application/{application_id}",
+      "method": "GET",
+      "operation": "detail",
+      "enabled": true,
+      "permission": "catalog_application.operation.detail"
+    },
+    {
+      "path": "/catalog_application/{application_id}",
+      "method": "PUT",
+      "operation": "update",
+      "enabled": true,
+      "permission": "catalog_application.operation.update"
+    },
+    {
+      "path": "/catalog_application/{application_id}",
+      "method": "DELETE",
+      "operation": "delete",
+      "enabled": true,
+      "permission": "catalog_application.operation.delete"
+    }
+  ],
+  "grid": {
+    "pageSize": 10,
+    "defaultView": "table",
+    "defaultSort": {
+      "field": "app_code",
+      "direction": "asc"
+    },
+    "rowActions": [
+      "detail",
+      "edit",
+      "delete"
+    ],
+    "cardLayout": {
+      "titleField": "name",
+      "subtitleField": "app_code",
+      "descriptionField": "description",
+      "metaFields": [
+        "record_code",
+        "environment",
+        "owner_email"
+      ],
+      "statusFields": [
+        "is_active"
+      ]
+    }
+  },
+  "search": {
+    "quickSearch": [
+      "record_code",
+      "app_code",
+      "name",
+      "owner_email"
+    ],
+    "placeholder": "Search applications by code, name, or owner...",
+    "filters": [
+      {
+        "field": "environment",
+        "label": "Environment",
+        "widget": "select",
+        "operator": "eq",
+        "options": [
+          {
+            "value": "production",
+            "label": "Production"
+          },
+          {
+            "value": "staging",
+            "label": "Staging"
+          },
+          {
+            "value": "sandbox",
+            "label": "Sandbox"
+          }
+        ]
+      },
+      {
+        "field": "is_active",
+        "label": "Status",
+        "widget": "select",
+        "operator": "eq",
+        "options": [
+          {
+            "value": "true",
+            "label": "Active"
+          },
+          {
+            "value": "false",
+            "label": "Inactive"
+          }
+        ]
+      }
+    ]
+  },
+  "presentation": {
+    "title": {
+      "fields": [
+        "name",
+        "app_code"
+      ],
+      "fallback": "Application"
+    },
+    "description": {
+      "fields": [
+        "description"
+      ]
+    },
+    "icon": "apps",
+    "statistics": [
+      {
+        "label": "Total Apps",
+        "source": "pagination.total",
+        "color": "primary"
+      },
+      {
+        "label": "Production",
+        "source": "count(environment == production)",
+        "color": "ok"
+      },
+      {
+        "label": "Active Apps",
+        "source": "count(is_active == true)",
+        "color": "info"
+      }
+    ]
+  },
+  "sections": [
+    {
+      "id": "basic",
+      "title": "Application Details",
+      "columns": 2
+    },
+    {
+      "id": "audit",
+      "title": "Audit Trail",
+      "columns": 2
+    }
+  ],
+  "businessRules": [
+    {
+      "id": "br_app_code_upper",
+      "name": "Uppercase App Code",
+      "trigger": "beforeSave",
+      "type": "transform",
+      "field": "app_code",
+      "transform": "upperSnake",
+      "when": {
+        "field": "app_code",
+        "op": "notEmpty"
+      },
+      "enabled": true
+    }
+  ],
+  "conditionalViews": [
+    {
+      "id": "cv_prod",
+      "name": "Production Highlight",
+      "target": "cell",
+      "field": "environment",
+      "when": {
+        "field": "environment",
+        "op": "eq",
+        "value": "production"
+      },
+      "style": "ok",
+      "enabled": true
+    },
+    {
+      "id": "cv_staging",
+      "name": "Staging Hint",
+      "target": "cell",
+      "field": "environment",
+      "when": {
+        "field": "environment",
+        "op": "eq",
+        "value": "staging"
+      },
+      "style": "warn",
+      "enabled": true
+    }
+  ],
+  "fields": [
+    {
+      "name": "record_code",
+      "label": "Record Code",
+      "section": "basic",
+      "type": "string",
+      "format": "string",
+      "widget": "text",
+      "ui": {
+        "label": "Record Code",
+        "placeholder": "Auto-generated"
+      },
+      "visibility": {
+        "show": [
+          "table",
+          "detail"
+        ],
+        "required": [],
+        "readOnly": [
+          "create",
+          "edit"
+        ]
+      },
+      "validationRules": [],
+      "rules": []
+    },
+    {
+      "name": "application_id",
+      "label": "Application ID",
+      "section": "audit",
+      "type": "uuid",
+      "format": "string",
+      "widget": "text",
+      "security": {
+        "masking": {
+          "enabled": true,
+          "strategy": "last4"
+        }
+      },
+      "ui": {
+        "label": "Application ID"
+      },
+      "visibility": {
+        "show": [
+          "detail"
+        ],
+        "required": [],
+        "readOnly": [
+          "create",
+          "edit"
+        ]
+      },
+      "validationRules": [
+        {
+          "type": "format",
+          "value": "uuid"
+        }
+      ],
+      "rules": []
+    },
+    {
+      "name": "app_code",
+      "label": "App Code",
+      "section": "basic",
+      "type": "string",
+      "format": "string",
+      "widget": "text",
+      "ui": {
+        "label": "App Code",
+        "placeholder": "e.g. AUTH_CORE"
+      },
+      "visibility": {
+        "show": [
+          "create",
+          "edit",
+          "table",
+          "detail"
+        ],
+        "required": [
+          "create",
+          "edit"
+        ],
+        "readOnly": []
+      },
+      "validationRules": [
+        {
+          "type": "minLength",
+          "value": 2
+        },
+        {
+          "type": "unique"
+        }
+      ],
+      "rules": []
+    },
+    {
+      "name": "name",
+      "label": "Application Name",
+      "section": "basic",
+      "type": "string",
+      "format": "string",
+      "widget": "text",
+      "ui": {
+        "label": "Name",
+        "placeholder": "Application display name"
+      },
+      "visibility": {
+        "show": [
+          "create",
+          "edit",
+          "table",
+          "detail"
+        ],
+        "required": [
+          "create",
+          "edit"
+        ],
+        "readOnly": []
+      },
+      "validationRules": [
+        {
+          "type": "minLength",
+          "value": 3
+        }
+      ],
+      "rules": []
+    },
+    {
+      "name": "environment",
+      "label": "Environment",
+      "section": "basic",
+      "type": "string",
+      "format": "string",
+      "widget": "select",
+      "default": "production",
+      "options": [
+        {
+          "value": "production",
+          "label": "Production"
+        },
+        {
+          "value": "staging",
+          "label": "Staging"
+        },
+        {
+          "value": "sandbox",
+          "label": "Sandbox"
+        }
+      ],
+      "ui": {
+        "label": "Environment"
+      },
+      "visibility": {
+        "show": [
+          "create",
+          "edit",
+          "table",
+          "detail"
+        ],
+        "required": [
+          "create",
+          "edit"
+        ],
+        "readOnly": []
+      },
+      "validationRules": [],
+      "rules": []
+    },
+    {
+      "name": "owner_email",
+      "label": "Owner Email",
+      "section": "basic",
+      "type": "string",
+      "format": "email",
+      "widget": "text",
+      "ui": {
+        "label": "Owner Email",
+        "placeholder": "team@company.com"
+      },
+      "visibility": {
+        "show": [
+          "create",
+          "edit",
+          "table",
+          "detail"
+        ],
+        "required": [
+          "create",
+          "edit"
+        ],
+        "readOnly": []
+      },
+      "validationRules": [
+        {
+          "type": "format",
+          "value": "email"
+        }
+      ],
+      "rules": []
+    },
+    {
+      "name": "description",
+      "label": "Description",
+      "section": "basic",
+      "type": "string",
+      "format": "string",
+      "widget": "textarea",
+      "ui": {
+        "label": "Description",
+        "placeholder": "Application responsibilities"
+      },
+      "visibility": {
+        "show": [
+          "create",
+          "edit",
+          "detail"
+        ],
+        "required": [],
+        "readOnly": []
+      },
+      "validationRules": [],
+      "rules": []
+    },
+    {
+      "name": "is_active",
+      "label": "Active",
+      "section": "basic",
+      "type": "boolean",
+      "format": "boolean",
+      "widget": "switch",
+      "default": true,
+      "ui": {
+        "label": "Active"
+      },
+      "visibility": {
+        "show": [
+          "create",
+          "edit",
+          "table",
+          "detail"
+        ],
+        "required": [],
+        "readOnly": []
+      },
+      "validationRules": [],
+      "rules": []
+    },
+    {
+      "name": "created_at",
+      "label": "Created At",
+      "section": "audit",
+      "type": "datetime",
+      "format": "date-time",
+      "widget": "datetime",
+      "ui": {
+        "label": "Created At"
+      },
+      "visibility": {
+        "show": [
+          "detail"
+        ],
+        "required": [],
+        "readOnly": [
+          "create",
+          "edit"
+        ]
+      },
+      "validationRules": [
+        {
+          "type": "format",
+          "value": "date-time"
+        }
+      ],
+      "rules": []
+    },
+    {
+      "name": "updated_at",
+      "label": "Updated At",
+      "section": "audit",
+      "type": "datetime",
+      "format": "date-time",
+      "widget": "datetime",
+      "ui": {
+        "label": "Updated At"
+      },
+      "visibility": {
+        "show": [
+          "detail"
+        ],
+        "required": [],
+        "readOnly": [
+          "create",
+          "edit"
+        ]
+      },
+      "validationRules": [
+        {
+          "type": "format",
+          "value": "date-time"
+        }
+      ],
+      "rules": []
+    }
+  ]
+}
