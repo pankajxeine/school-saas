@@ -65,15 +65,53 @@ class _AuricAthleticsAppState extends State<AuricAthleticsApp> {
           darkTheme: AuricTheme.dark(),
           themeMode: ThemeMode.dark,
           home: !_controller.loaded
-              ? const Scaffold(
-                  body: Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        CircularProgressIndicator(color: AuricColors.gold),
-                        SizedBox(height: 14),
-                        Text('Loading Auric Athletics...', style: TextStyle(color: AuricColors.goldInk, fontWeight: FontWeight.w600)),
-                      ],
+              ? Scaffold(
+                  body: Container(
+                    decoration: const BoxDecoration(
+                      gradient: RadialGradient(
+                        center: Alignment(0, -0.2),
+                        radius: 0.9,
+                        colors: [Color(0xFF1A150D), AuricColors.canvas],
+                      ),
+                    ),
+                    child: Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 48,
+                            height: 48,
+                            decoration: BoxDecoration(
+                              gradient: AuricGradients.goldMetal,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            alignment: Alignment.center,
+                            child: const Text(
+                              'A',
+                              style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: AuricColors.inkInverse, letterSpacing: -0.5),
+                            ),
+                          ),
+                          const SizedBox(height: 18),
+                          const Text(
+                            'AURIC ATHLETICS',
+                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, letterSpacing: 4.2, color: AuricColors.goldInk),
+                          ),
+                          const SizedBox(height: 6),
+                          const Text(
+                            'Private Performance Studio',
+                            style: TextStyle(fontSize: 12.5, color: AuricColors.inkMuted, letterSpacing: 0.6),
+                          ),
+                          const SizedBox(height: 22),
+                          const SizedBox(
+                            width: 140,
+                            child: LinearProgressIndicator(
+                              minHeight: 2,
+                              backgroundColor: AuricColors.border,
+                              valueColor: AlwaysStoppedAnimation<Color>(AuricColors.gold),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 )

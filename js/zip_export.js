@@ -44,8 +44,33 @@
     return { date: dosDate & 0xFFFF, time: dosTime & 0xFFFF };
   }
 
+  var B64_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  function decodeBase64(b64) {
+    var clean = b64.replace(/[\s=]+/g, '');
+    if (typeof atob === 'function') {
+      var bin = atob(b64);
+      var outA = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) outA[i] = bin.charCodeAt(i);
+      return outA;
+    }
+    var len = clean.length;
+    var byteLen = Math.floor((len * 3) / 4);
+    var out = new Uint8Array(byteLen);
+    var p = 0;
+    for (var j = 0; j < len; j += 4) {
+      var c0 = B64_CHARS.indexOf(clean.charAt(j));
+      var c1 = B64_CHARS.indexOf(clean.charAt(j + 1));
+      var c2 = j + 2 < len ? B64_CHARS.indexOf(clean.charAt(j + 2)) : -1;
+      var c3 = j + 3 < len ? B64_CHARS.indexOf(clean.charAt(j + 3)) : -1;
+      out[p++] = (c0 << 2) | (c1 >> 4);
+      if (c2 >= 0) out[p++] = ((c1 & 15) << 4) | (c2 >> 2);
+      if (c3 >= 0) out[p++] = ((c2 & 3) << 6) | c3;
+    }
+    return out;
+  }
+
   /**
-   * Build a valid binary .zip Uint8Array from [{ path: string, content: string }].
+   * Build a valid binary .zip Uint8Array from [{ path: string, content: string, encoding?: 'base64' }].
    */
   function buildZipBytes(entries, opts) {
     var rootPrefix = (opts && opts.rootFolder) ? opts.rootFolder.replace(/\/+$/, '') + '/' : '';
@@ -59,7 +84,9 @@
       if (!entry || !entry.path) return;
       var cleanPath = rootPrefix + String(entry.path).replace(/^\/+/, '');
       var nameBytes = encodeUtf8(cleanPath);
-      var dataBytes = encodeUtf8(String(entry.content || ''));
+      var dataBytes = (entry.encoding === 'base64')
+        ? decodeBase64(String(entry.content || ''))
+        : encodeUtf8(String(entry.content || ''));
       var crc = crc32(dataBytes);
       var size = dataBytes.length;
 

@@ -50,10 +50,25 @@ function add(relPath, group, lang, summary, content) {
   FILES.push({ path: relPath, group, lang, summary, content: content.trimStart() });
 }
 
+function addBinary(relPath, group, summary, srcPath) {
+  const buf = fs.readFileSync(srcPath);
+  FILES.push({ path: relPath, group, lang: 'jpg', summary, encoding: 'base64', content: buf.toString('base64') });
+}
+
+/* ---------- Bundled Studio Photography Assets (optimized, ~143 KB total) ---------- */
+const ASSETS_DIR = path.join(ROOT, 'scripts', 'auric_assets');
+if (fs.existsSync(ASSETS_DIR)) {
+  addBinary('assets/images/hero_studio.jpg', 'assets', 'Obsidian & gold luxury athletic studio hero photograph', path.join(ASSETS_DIR, 'hero_studio.jpg'));
+  addBinary('assets/images/training_hiit.jpg', 'assets', 'Moody editorial HIIT conditioning studio backdrop', path.join(ASSETS_DIR, 'training_hiit.jpg'));
+  addBinary('assets/images/trainer_marcus.jpg', 'assets', 'Head strength coach Marcus Vance studio portrait', path.join(ASSETS_DIR, 'trainer_marcus.jpg'));
+  addBinary('assets/images/trainer_elena.jpg', 'assets', 'Performance & HIIT coach Elena Brooks studio portrait', path.join(ASSETS_DIR, 'trainer_elena.jpg'));
+  addBinary('assets/images/trainee_priya.jpg', 'assets', 'Featured athlete Priya Nair studio portrait', path.join(ASSETS_DIR, 'trainee_priya.jpg'));
+}
+
 /* ---------- Config & Docs ---------- */
-add('pubspec.yaml', 'config', 'yaml', 'Flutter 3.27+ package manifest with bundled mock JSON dataset asset', `
+add('pubspec.yaml', 'config', 'yaml', 'Flutter 3.27+ package manifest with bundled mock JSON dataset & studio photography assets', `
 name: auric_fitness_flutter
-description: Auric Athletics black and gold fitness platform supporting Web, Android, iOS, and Windows with full preview parity and bundled mock JSON API.
+description: Auric Athletics luxury black and champagne-gold fitness platform supporting Web, Android, iOS, and Windows with studio photography and bundled mock JSON API.
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -75,6 +90,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/data/
+    - assets/images/
 `);
 
 add('analysis_options.yaml', 'config', 'yaml', 'Recommended Dart lint rules', `
@@ -262,49 +278,123 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
 }
 `);
 
-/* ---------- Theme (Obsidian Black & Brushed Champagne Gold) ---------- */
-add('lib/theme/auric_theme.dart', 'core', 'dart', 'Obsidian black & brushed gold Material 3 theme (CardThemeData, DialogThemeData, TabBarThemeData)', `
+/* ---------- Theme (Obsidian Velvet & Brushed Champagne Gold) ---------- */
+add('lib/theme/auric_theme.dart', 'core', 'dart', 'Luxury obsidian velvet & brushed champagne-gold Material 3 theme, gradients & asset catalog', `
 import 'package:flutter/material.dart';
+
+class AuricAssets {
+  const AuricAssets._();
+
+  static const String heroStudio = 'assets/images/hero_studio.jpg';
+  static const String trainingHiit = 'assets/images/training_hiit.jpg';
+  static const String trainerMarcus = 'assets/images/trainer_marcus.jpg';
+  static const String trainerElena = 'assets/images/trainer_elena.jpg';
+  static const String traineePriya = 'assets/images/trainee_priya.jpg';
+
+  static String? portraitForTrainer(String id) => switch (id) {
+        'co-marcus' => trainerMarcus,
+        'co-elena' => trainerElena,
+        _ => null,
+      };
+
+  static String? portraitForTrainee(String id) => switch (id) {
+        'tr-priya' => traineePriya,
+        _ => null,
+      };
+}
 
 class AuricColors {
   const AuricColors._();
 
-  static const Color canvas = Color(0xFF080808);
-  static const Color sidebar = Color(0xFF0C0C0E);
-  static const Color surface = Color(0xFF121215);
-  static const Color surfaceAlt = Color(0xFF18181C);
-  static const Color border = Color(0xFF2B2720);
-  static const Color borderSubtle = Color(0xFF1E1C18);
+  // 60% obsidian velvet canvas & deep structural surfaces
+  static const Color canvas = Color(0xFF060607);
+  static const Color sidebar = Color(0xFF0A0A0D);
+  static const Color surface = Color(0xFF101014);
+  static const Color surfaceAlt = Color(0xFF16161B);
+  static const Color surfaceElevated = Color(0xFF1C1C22);
 
-  static const Color gold = Color(0xFFD4AF37);
-  static const Color goldHover = Color(0xFFE5C355);
-  static const Color goldDeep = Color(0xFFB38E22);
-  static const Color goldInk = Color(0xFFEBCB68);
-  static const Color goldSoft = Color(0x24D4AF37);
-  static const Color goldBorder = Color(0x5CD4AF37);
+  // Subtle warm-champagne hairline borders
+  static const Color border = Color(0xFF28231B);
+  static const Color borderSubtle = Color(0xFF1A1814);
+  static const Color borderStrong = Color(0xFF3E3524);
 
-  static const Color ink = Color(0xFFF5F2EB);
-  static const Color inkSecondary = Color(0xFFCAC3B6);
-  static const Color inkMuted = Color(0xFF8F8779);
-  static const Color inkInverse = Color(0xFF09090A);
+  // 10% brushed champagne-gold accent spectrum
+  static const Color gold = Color(0xFFD8B652);
+  static const Color goldHover = Color(0xFFEBD07A);
+  static const Color goldBright = Color(0xFFF3DFA0);
+  static const Color goldDeep = Color(0xFFA27F26);
+  static const Color goldInk = Color(0xFFEDD482);
+  static const Color goldSoft = Color(0x1FD8B652);
+  static const Color goldGlow = Color(0x33D8B652);
+  static const Color goldBorder = Color(0x52D8B652);
 
+  // Warm alabaster ink hierarchy (high WCAG contrast on obsidian)
+  static const Color ink = Color(0xFFF7F3EA);
+  static const Color inkSecondary = Color(0xFFC8C0B1);
+  static const Color inkMuted = Color(0xFF8C8476);
+  static const Color inkInverse = Color(0xFF090806);
+
+  // Restrained semantic state hues (always paired with text labels)
   static const Color ok = Color(0xFF4ADE80);
-  static const Color warn = Color(0xFFF59E0B);
-  static const Color danger = Color(0xFFF87171);
-  static const Color info = Color(0xFF7AB8F5);
+  static const Color warn = Color(0xFFF2B34B);
+  static const Color danger = Color(0xFFF27474);
+  static const Color info = Color(0xFF7CB4F0);
+}
+
+class AuricGradients {
+  const AuricGradients._();
+
+  static const LinearGradient goldMetal = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [AuricColors.goldBright, AuricColors.gold, AuricColors.goldDeep],
+  );
+
+  static const LinearGradient goldSheen = LinearGradient(
+    begin: Alignment.centerLeft,
+    end: Alignment.centerRight,
+    colors: [Colors.transparent, AuricColors.gold, Colors.transparent],
+  );
+
+  static const LinearGradient obsidianCard = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFF141311), Color(0xFF0E0E12)],
+  );
+
+  static const LinearGradient goldTintedCard = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFF1D180F), Color(0xFF101014), Color(0xFF0B0B0E)],
+  );
+
+  static const LinearGradient heroScrim = LinearGradient(
+    begin: Alignment.centerLeft,
+    end: Alignment.centerRight,
+    stops: [0.0, 0.56, 1.0],
+    colors: [Color(0xF5060607), Color(0xCC0A0908), Color(0x4A060607)],
+  );
+
+  static const LinearGradient verticalScrim = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [Color(0x88060607), Color(0xCC060607), Color(0xF2060607)],
+  );
 }
 
 class AuricTheme {
   const AuricTheme._();
 
   static ThemeData dark() {
-    final scheme = ColorScheme.dark(
+    const scheme = ColorScheme.dark(
       primary: AuricColors.gold,
       onPrimary: AuricColors.inkInverse,
       secondary: AuricColors.goldInk,
+      onSecondary: AuricColors.inkInverse,
       surface: AuricColors.surface,
       onSurface: AuricColors.ink,
       error: AuricColors.danger,
+      onError: AuricColors.inkInverse,
     );
 
     return ThemeData(
@@ -312,7 +402,8 @@ class AuricTheme {
       brightness: Brightness.dark,
       colorScheme: scheme,
       scaffoldBackgroundColor: AuricColors.canvas,
-      dividerColor: AuricColors.border,
+      dividerColor: AuricColors.borderSubtle,
+      dividerTheme: const DividerThemeData(color: AuricColors.borderSubtle, thickness: 1),
       appBarTheme: const AppBarTheme(
         backgroundColor: AuricColors.sidebar,
         foregroundColor: AuricColors.ink,
@@ -325,7 +416,7 @@ class AuricTheme {
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           side: const BorderSide(color: AuricColors.border),
         ),
       ),
@@ -333,7 +424,7 @@ class AuricTheme {
         backgroundColor: AuricColors.surface,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(16),
           side: const BorderSide(color: AuricColors.goldBorder),
         ),
       ),
@@ -341,28 +432,53 @@ class AuricTheme {
         labelColor: AuricColors.goldInk,
         unselectedLabelColor: AuricColors.inkMuted,
         indicatorColor: AuricColors.gold,
+        dividerColor: AuricColors.borderSubtle,
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: AuricColors.gold,
           foregroundColor: AuricColors.inkInverse,
-          textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+          disabledBackgroundColor: AuricColors.surfaceElevated,
+          disabledForegroundColor: AuricColors.inkMuted,
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13),
+          textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13, letterSpacing: 0.25),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: AuricColors.ink,
-          side: const BorderSide(color: AuricColors.border),
-          textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+          side: const BorderSide(color: AuricColors.borderStrong),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+          textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13, letterSpacing: 0.15),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: AuricColors.goldInk,
+          textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+        ),
+      ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: ButtonStyle(
+          backgroundColor: WidgetStateProperty.resolveWith((states) =>
+              states.contains(WidgetState.selected) ? AuricColors.goldSoft : AuricColors.surface),
+          foregroundColor: WidgetStateProperty.resolveWith((states) =>
+              states.contains(WidgetState.selected) ? AuricColors.goldInk : AuricColors.inkSecondary),
+          side: WidgetStateProperty.resolveWith((states) =>
+              BorderSide(color: states.contains(WidgetState.selected) ? AuricColors.goldBorder : AuricColors.border)),
+          shape: WidgetStateProperty.all(RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))),
+          textStyle: WidgetStateProperty.all(const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: AuricColors.surfaceAlt,
         isDense: true,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+        hintStyle: const TextStyle(color: AuricColors.inkMuted, fontSize: 13),
+        labelStyle: const TextStyle(color: AuricColors.inkSecondary, fontSize: 13),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
           borderSide: const BorderSide(color: AuricColors.border),
@@ -373,7 +489,7 @@ class AuricTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
-          borderSide: const BorderSide(color: AuricColors.gold),
+          borderSide: const BorderSide(color: AuricColors.gold, width: 1.2),
         ),
       ),
       chipTheme: ChipThemeData(
@@ -389,6 +505,36 @@ class AuricTheme {
             states.contains(WidgetState.selected) ? AuricColors.gold : Colors.transparent),
         checkColor: WidgetStateProperty.all(AuricColors.inkInverse),
         side: const BorderSide(color: AuricColors.goldBorder, width: 1.4),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: AuricColors.surfaceElevated,
+        contentTextStyle: const TextStyle(color: AuricColors.ink, fontSize: 13),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+          side: const BorderSide(color: AuricColors.goldBorder),
+        ),
+        behavior: SnackBarBehavior.floating,
+      ),
+      tooltipTheme: TooltipThemeData(
+        decoration: BoxDecoration(
+          color: AuricColors.surfaceElevated,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: AuricColors.goldBorder),
+        ),
+        textStyle: const TextStyle(color: AuricColors.ink, fontSize: 12),
+      ),
+      scrollbarTheme: ScrollbarThemeData(
+        thumbColor: WidgetStateProperty.all(AuricColors.borderStrong),
+        radius: const Radius.circular(6),
+      ),
+      textTheme: const TextTheme(
+        displaySmall: TextStyle(fontSize: 34, fontWeight: FontWeight.w700, letterSpacing: -0.9, height: 1.06, color: AuricColors.ink),
+        headlineMedium: TextStyle(fontSize: 27, fontWeight: FontWeight.w700, letterSpacing: -0.5, height: 1.12, color: AuricColors.ink),
+        titleLarge: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, letterSpacing: -0.2, color: AuricColors.ink),
+        titleMedium: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, letterSpacing: 0.05, color: AuricColors.ink),
+        bodyMedium: TextStyle(fontSize: 13.5, height: 1.48, color: AuricColors.ink),
+        bodySmall: TextStyle(fontSize: 12, height: 1.4, color: AuricColors.inkSecondary),
       ),
     );
   }
@@ -401,14 +547,14 @@ class AuricTheme {
           color: AuricColors.surface,
           elevation: 0,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(14),
             side: const BorderSide(color: AuricColors.border),
           ),
         ),
         dialogTheme: DialogThemeData(
           backgroundColor: AuricColors.surface,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(16),
             side: const BorderSide(color: AuricColors.goldBorder),
           ),
         ),
@@ -1582,15 +1728,53 @@ class _AuricAthleticsAppState extends State<AuricAthleticsApp> {
           darkTheme: AuricTheme.dark(),
           themeMode: ThemeMode.dark,
           home: !_controller.loaded
-              ? const Scaffold(
-                  body: Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        CircularProgressIndicator(color: AuricColors.gold),
-                        SizedBox(height: 14),
-                        Text('Loading Auric Athletics...', style: TextStyle(color: AuricColors.goldInk, fontWeight: FontWeight.w600)),
-                      ],
+              ? Scaffold(
+                  body: Container(
+                    decoration: const BoxDecoration(
+                      gradient: RadialGradient(
+                        center: Alignment(0, -0.2),
+                        radius: 0.9,
+                        colors: [Color(0xFF1A150D), AuricColors.canvas],
+                      ),
+                    ),
+                    child: Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 48,
+                            height: 48,
+                            decoration: BoxDecoration(
+                              gradient: AuricGradients.goldMetal,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            alignment: Alignment.center,
+                            child: const Text(
+                              'A',
+                              style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: AuricColors.inkInverse, letterSpacing: -0.5),
+                            ),
+                          ),
+                          const SizedBox(height: 18),
+                          const Text(
+                            'AURIC ATHLETICS',
+                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, letterSpacing: 4.2, color: AuricColors.goldInk),
+                          ),
+                          const SizedBox(height: 6),
+                          const Text(
+                            'Private Performance Studio',
+                            style: TextStyle(fontSize: 12.5, color: AuricColors.inkMuted, letterSpacing: 0.6),
+                          ),
+                          const SizedBox(height: 22),
+                          const SizedBox(
+                            width: 140,
+                            child: LinearProgressIndicator(
+                              minHeight: 2,
+                              backgroundColor: AuricColors.border,
+                              valueColor: AlwaysStoppedAnimation<Color>(AuricColors.gold),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 )
@@ -1655,7 +1839,11 @@ fs.rmSync(OUT_DIR, { recursive: true, force: true });
 for (const f of FILES) {
   const dest = path.join(OUT_DIR, f.path);
   fs.mkdirSync(path.dirname(dest), { recursive: true });
-  fs.writeFileSync(dest, f.content, 'utf8');
+  if (f.encoding === 'base64') {
+    fs.writeFileSync(dest, Buffer.from(f.content, 'base64'));
+  } else {
+    fs.writeFileSync(dest, f.content, 'utf8');
+  }
 }
 
 const manifestObj = {

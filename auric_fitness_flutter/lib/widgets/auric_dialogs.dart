@@ -15,7 +15,7 @@ class AuricDialogs {
       builder: (ctx) => AlertDialog(
         title: Row(
           children: [
-            AuricAvatarBadge(name: t.name, size: 46),
+            AuricAvatarBadge(name: t.name, size: 48, photoAsset: AuricAssets.portraitForTrainer(t.id)),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -132,7 +132,7 @@ class AuricDialogs {
       builder: (ctx) => AlertDialog(
         title: Row(
           children: [
-            AuricAvatarBadge(name: tr.name, size: 46),
+            AuricAvatarBadge(name: tr.name, size: 48, photoAsset: AuricAssets.portraitForTrainee(tr.id)),
             const SizedBox(width: 12),
             Expanded(
               child: Column(

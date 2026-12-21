@@ -9,6 +9,7 @@ interface ProjectFile {
   group: string;
   lang: string;
   summary: string;
+  encoding?: 'base64';
   content: string;
 }
 
@@ -19,7 +20,7 @@ interface AuricFlutterApi {
 }
 
 interface ZipExportApi {
-  buildZipBytes: (entries: Array<{ path: string; content: string }>, opts?: { rootFolder?: string }) => Uint8Array;
+  buildZipBytes: (entries: Array<{ path: string; content: string; encoding?: 'base64' }>, opts?: { rootFolder?: string }) => Uint8Array;
 }
 
 function loadGlobals() {
@@ -65,6 +66,11 @@ test('auric_fitness_flutter manifest includes Web, Android, iOS, and Windows run
     'lib/widgets/adaptive_auric_shell.dart',
     'lib/main.dart',
     'assets/data/auric_seed.json',
+    'assets/images/hero_studio.jpg',
+    'assets/images/training_hiit.jpg',
+    'assets/images/trainer_marcus.jpg',
+    'assets/images/trainer_elena.jpg',
+    'assets/images/trainee_priya.jpg',
     'test/fit_rules_test.dart',
   ];
 
@@ -80,8 +86,13 @@ test('all 8 Auric Flutter screens exist, match disk, and use Flutter 3.27+ safe 
   assert.equal(screens.length, 8);
 
   for (const f of project.FILES) {
+    const diskBuf = readFileSync(resolve('auric_fitness_flutter', f.path));
+    if (f.encoding === 'base64') {
+      assert.equal(diskBuf.toString('base64'), f.content, `Binary asset drifted from manifest for ${f.path}`);
+      continue;
+    }
     assert.equal(
-      readFileSync(resolve('auric_fitness_flutter', f.path), 'utf-8'),
+      diskBuf.toString('utf-8'),
       f.content,
       `Disk file drifted from manifest for ${f.path}`
     );
@@ -107,6 +118,7 @@ test('all 8 Auric Flutter screens exist, match disk, and use Flutter 3.27+ safe 
   const pubspec = project.FILES.find((f) => f.path === 'pubspec.yaml');
   assert.ok(pubspec);
   assert.match(pubspec.content, /assets\/data\//);
+  assert.match(pubspec.content, /assets\/images\//);
 
   const seedFile = project.FILES.find((f) => f.path === 'assets/data/auric_seed.json');
   assert.ok(seedFile);

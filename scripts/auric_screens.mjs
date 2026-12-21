@@ -1,6 +1,6 @@
-/* Auric Athletics Flutter — All 8 full interactive screens (1:1 web preview parity). */
+/* Auric Athletics Flutter — All 8 luxury editorial interactive screens. */
 export function addAuricScreens(add) {
-  add('lib/screens/overview_screen.dart', 'screens', 'dart', 'Overview dashboard with luxury hero, 4 KPIs, 6 circular progress rings, today workout track & gold weekly bars', `
+  add('lib/screens/overview_screen.dart', 'screens', 'dart', 'Overview dashboard with cinematic photo hero, sparkline KPIs, watchmaker goal rings, workout track & weekly bars', `
 import 'package:flutter/material.dart';
 import '../domain/fit_rules.dart';
 import '../state/fitness_controller.dart';
@@ -22,196 +22,230 @@ class OverviewScreen extends StatelessWidget {
     final trackSum = FitRules.summarizeDailyTrack(today.exercises);
     final bmi = FitRules.calculateBmi(controller.health.weightKg, controller.health.heightCm);
     final totalWeekMin = controller.weeklyVolume.fold<int>(0, (s, v) => s + v.minutes);
+    final volTrend = controller.weeklyVolume.map((v) => v.minutes.toDouble()).toList();
+    final kcalTrend = controller.weeklyVolume.map((v) => v.kcal.toDouble()).toList();
+    final hrvTrend = controller.health.logs.reversed.map((l) => l.hrvMs.toDouble()).toList();
 
     return ListView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.fromLTRB(24, 22, 24, 30),
       children: [
         AuricHeroBanner(
-          kicker: 'Auric Athletics · Obsidian & Gold Performance Studio',
-          title: 'Train With Precision Every Day',
-          subtitle: 'Unify strength, cardio, HIIT, daily trainer prescriptions, macro nutrition, and recovery biometrics across Web, Android, iOS, and Windows.',
+          imageAsset: AuricAssets.heroStudio,
+          kicker: 'Auric Athletics  ·  Private Performance Studio',
+          title: 'Elevate Every Rep, Mile & Recovery Cycle',
+          subtitle: 'Bespoke strength coaching, conditioning protocols, macro precision, and biometric readiness unified across Web, Android, iOS, and Windows.',
           primaryLabel: 'Start Today\\'s Workout',
           onPrimary: () => onNavigate(4),
           secondaryLabel: 'Review Daily Goals',
           onSecondary: () => onNavigate(5),
+          footnote: '\${controller.activeTrainee.name}  ·  \${controller.activeTrainee.phase}  ·  Coach \${controller.coachName(controller.activeTrainee.coachId)}',
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 18),
         AuricKpiStrip(
           items: [
             AuricKpiItem(
-              label: 'Active Calories',
-              value: '\${g.caloriesBurned}',
-              sub: 'Goal \${g.caloriesTarget} kcal · \${FitRules.clampPct(g.caloriesBurned.toDouble(), g.caloriesTarget.toDouble())}%',
+              label: 'Active Burn',
+              value: '\${g.caloriesBurned} kcal',
+              sub: 'Goal \${g.caloriesTarget} kcal · \${FitRules.clampPct(g.caloriesBurned.toDouble(), g.caloriesTarget.toDouble())}% reached',
               highlightGold: true,
+              trend: kcalTrend,
             ),
             AuricKpiItem(
-              label: 'Active Minutes',
-              value: '\${g.activeMin}',
-              sub: 'Target \${g.activeMinTarget} min · \${controller.workouts.length} logged',
+              label: 'Active Time',
+              value: '\${g.activeMin} min',
+              sub: 'Target \${g.activeMinTarget} min · \${controller.workouts.length} sessions logged',
+              trend: volTrend,
             ),
             AuricKpiItem(
-              label: 'Steps Today',
+              label: 'Daily Steps',
               value: '\${g.stepsCurrent}',
               sub: 'Target \${g.stepsTarget} · \${g.streakDays}-day streak',
+              trend: g.weeklyConsistency.map((e) => e.toDouble()).toList(),
             ),
             AuricKpiItem(
-              label: 'Readiness & BMI',
+              label: 'Readiness',
               value: '\${controller.health.readinessScore}',
               sub: 'HRV \${controller.health.hrvMs} ms · BMI \${bmi.bmi} (\${bmi.category})',
+              trend: hrvTrend,
             ),
           ],
         ),
-        const SizedBox(height: 16),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 10,
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text('Daily Goal Progress', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AuricColors.ink)),
-                        const SizedBox(height: 2),
-                        Text('\${goalEval.metCount} of \${goalEval.totalCount} targets met · \${goalEval.overallPct}% overall completion', style: const TextStyle(fontSize: 12.5, color: AuricColors.inkMuted)),
-                      ],
-                    ),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        OutlinedButton(onPressed: () => controller.incrementGoal(waterDelta: 0.25), child: const Text('+250 ml Water')),
-                        OutlinedButton(onPressed: () => controller.incrementGoal(stepsDelta: 1000), child: const Text('+1,000 Steps')),
-                        OutlinedButton(onPressed: () => AuricDialogs.showEditGoals(context, controller), child: const Text('Edit Goals')),
-                      ],
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                LayoutBuilder(
-                  builder: (context, c) {
-                    final cols = c.maxWidth >= 900 ? 6 : (c.maxWidth >= 540 ? 3 : 2);
-                    final w = (c.maxWidth - (cols - 1) * 10) / cols;
-                    return Wrap(
-                      spacing: 10,
-                      runSpacing: 10,
-                      children: [
-                        SizedBox(width: w, child: AuricProgressRing(label: 'Steps', valueText: '\${g.stepsCurrent}', targetText: '\${g.stepsTarget}', percent: FitRules.clampPct(g.stepsCurrent.toDouble(), g.stepsTarget.toDouble()))),
-                        SizedBox(width: w, child: AuricProgressRing(label: 'Burn', valueText: '\${g.caloriesBurned}', targetText: '\${g.caloriesTarget}', percent: FitRules.clampPct(g.caloriesBurned.toDouble(), g.caloriesTarget.toDouble()))),
-                        SizedBox(width: w, child: AuricProgressRing(label: 'Hydration', valueText: '\${g.waterL.toStringAsFixed(1)}L', targetText: '\${g.waterTargetL}L', percent: FitRules.clampPct(g.waterL, g.waterTargetL))),
-                        SizedBox(width: w, child: AuricProgressRing(label: 'Protein', valueText: '\${mealSum.proteinG}g', targetText: '\${g.proteinTargetG}g', percent: FitRules.clampPct(mealSum.proteinG.toDouble(), g.proteinTargetG.toDouble()))),
-                        SizedBox(width: w, child: AuricProgressRing(label: 'Active', valueText: '\${g.activeMin}m', targetText: '\${g.activeMinTarget}m', percent: FitRules.clampPct(g.activeMin.toDouble(), g.activeMinTarget.toDouble()))),
-                        SizedBox(width: w, child: AuricProgressRing(label: 'Sleep', valueText: '\${g.sleepHrs}h', targetText: '\${g.sleepTargetHrs}h', percent: FitRules.clampPct(g.sleepHrs, g.sleepTargetHrs))),
-                      ],
-                    );
-                  },
-                ),
-              ],
-            ),
+        const SizedBox(height: 18),
+        AuricSurfaceCard(
+          padding: const EdgeInsets.all(22),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Daily Targets',
+                        style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, letterSpacing: -0.2, color: AuricColors.ink),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        '\${goalEval.metCount} of \${goalEval.totalCount} targets complete · \${goalEval.overallPct}% overall readiness index',
+                        style: const TextStyle(fontSize: 12.5, color: AuricColors.inkMuted),
+                      ),
+                    ],
+                  ),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      OutlinedButton(onPressed: () => controller.incrementGoal(waterDelta: 0.25), child: const Text('+250 ml Water')),
+                      OutlinedButton(onPressed: () => controller.incrementGoal(stepsDelta: 1000), child: const Text('+1,000 Steps')),
+                      OutlinedButton(onPressed: () => AuricDialogs.showEditGoals(context, controller), child: const Text('Edit Targets')),
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 18),
+              LayoutBuilder(
+                builder: (context, c) {
+                  final cols = c.maxWidth >= 900 ? 6 : (c.maxWidth >= 540 ? 3 : 2);
+                  final w = (c.maxWidth - (cols - 1) * 12) / cols;
+                  return Wrap(
+                    spacing: 12,
+                    runSpacing: 12,
+                    children: [
+                      SizedBox(width: w, child: AuricProgressRing(label: 'Steps', valueText: '\${g.stepsCurrent}', targetText: '\${g.stepsTarget}', percent: FitRules.clampPct(g.stepsCurrent.toDouble(), g.stepsTarget.toDouble()))),
+                      SizedBox(width: w, child: AuricProgressRing(label: 'Burn', valueText: '\${g.caloriesBurned}', targetText: '\${g.caloriesTarget}', percent: FitRules.clampPct(g.caloriesBurned.toDouble(), g.caloriesTarget.toDouble()))),
+                      SizedBox(width: w, child: AuricProgressRing(label: 'Hydration', valueText: '\${g.waterL.toStringAsFixed(1)}L', targetText: '\${g.waterTargetL}L', percent: FitRules.clampPct(g.waterL, g.waterTargetL))),
+                      SizedBox(width: w, child: AuricProgressRing(label: 'Protein', valueText: '\${mealSum.proteinG}g', targetText: '\${g.proteinTargetG}g', percent: FitRules.clampPct(mealSum.proteinG.toDouble(), g.proteinTargetG.toDouble()))),
+                      SizedBox(width: w, child: AuricProgressRing(label: 'Active', valueText: '\${g.activeMin}m', targetText: '\${g.activeMinTarget}m', percent: FitRules.clampPct(g.activeMin.toDouble(), g.activeMinTarget.toDouble()))),
+                      SizedBox(width: w, child: AuricProgressRing(label: 'Sleep', valueText: '\${g.sleepHrs}h', targetText: '\${g.sleepTargetHrs}h', percent: FitRules.clampPct(g.sleepHrs, g.sleepTargetHrs))),
+                    ],
+                  );
+                },
+              ),
+            ],
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 18),
         LayoutBuilder(
           builder: (context, c) {
-            final trackCard = Card(
-              child: Padding(
-                padding: const EdgeInsets.all(18),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        const Expanded(child: Text('Today\\'s Trainer Workout Track', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
-                        AuricStatusLabel(
-                          label: today.completed ? 'Completed' : '\${trackSum.completionPct}% done',
-                          tone: today.completed ? AuricTone.ok : AuricTone.gold,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    Text(today.sessionTitle, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AuricColors.goldInk)),
-                    const SizedBox(height: 3),
-                    Text('\${today.modality} · Coach \${controller.coachName(today.coachId)} · \${today.targetMin} min · \${trackSum.doneSets}/\${trackSum.totalSets} sets', style: const TextStyle(fontSize: 12.5, color: AuricColors.inkMuted)),
-                    const SizedBox(height: 10),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(5),
-                      child: LinearProgressIndicator(
-                        value: trackSum.completionPct / 100.0,
-                        minHeight: 7,
-                        backgroundColor: AuricColors.border,
-                        valueColor: AlwaysStoppedAnimation<Color>(today.completed ? AuricColors.ok : AuricColors.gold),
+            final trackCard = AuricSurfaceCard(
+              padding: const EdgeInsets.all(22),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text('Today\\'s Prescription', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, letterSpacing: -0.2)),
                       ),
+                      AuricStatusLabel(
+                        label: today.completed ? 'Signed Off' : '\${trackSum.completionPct}% complete',
+                        tone: today.completed ? AuricTone.ok : AuricTone.gold,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Text(today.sessionTitle, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AuricColors.goldInk)),
+                  const SizedBox(height: 4),
+                  Text(
+                    '\${today.modality} · Coach \${controller.coachName(today.coachId)} · \${today.targetMin} min · \${trackSum.doneSets}/\${trackSum.totalSets} sets',
+                    style: const TextStyle(fontSize: 12.5, color: AuricColors.inkMuted),
+                  ),
+                  const SizedBox(height: 12),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: LinearProgressIndicator(
+                      value: trackSum.completionPct / 100.0,
+                      minHeight: 5,
+                      backgroundColor: AuricColors.border,
+                      valueColor: AlwaysStoppedAnimation<Color>(today.completed ? AuricColors.ok : AuricColors.gold),
                     ),
-                    const SizedBox(height: 12),
-                    ...today.exercises.take(3).map((ex) {
-                      final done = ex.sets.where((s) => s.done).length;
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 6),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(ex.name, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
-                                  Text('Tempo \${ex.tempo} · Rest \${ex.restSec}s', style: const TextStyle(fontSize: 11.5, color: AuricColors.inkMuted)),
-                                ],
-                              ),
+                  ),
+                  const SizedBox(height: 14),
+                  ...today.exercises.take(4).map((ex) {
+                    final done = ex.sets.where((s) => s.done).length;
+                    return Container(
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      decoration: const BoxDecoration(
+                        border: Border(bottom: BorderSide(color: AuricColors.borderSubtle)),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(ex.name, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: AuricColors.ink)),
+                                const SizedBox(height: 2),
+                                Text('Tempo \${ex.tempo} · Rest \${ex.restSec}s', style: const TextStyle(fontSize: 11.5, color: AuricColors.inkMuted)),
+                              ],
                             ),
-                            Text('\$done / \${ex.sets.length} sets', style: const TextStyle(fontSize: 12, color: AuricColors.inkSecondary, fontFeatures: [FontFeature.tabularFigures()])),
-                          ],
-                        ),
-                      );
-                    }),
-                    const SizedBox(height: 10),
-                    FilledButton(onPressed: () => onNavigate(4), child: const Text('Open Full Workout Track')),
-                  ],
-                ),
+                          ),
+                          Text(
+                            '\$done / \${ex.sets.length} sets',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: done == ex.sets.length ? AuricColors.ok : AuricColors.inkSecondary,
+                              fontFeatures: const [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }),
+                  const SizedBox(height: 16),
+                  FilledButton(onPressed: () => onNavigate(4), child: const Text('Open Workout Track')),
+                ],
               ),
             );
 
-            final barCard = Card(
-              child: Padding(
-                padding: const EdgeInsets.all(18),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        const Expanded(child: Text('Weekly Training Minutes', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
-                        Text('\$totalWeekMin min total', style: const TextStyle(fontSize: 12, color: AuricColors.goldInk, fontFeatures: [FontFeature.tabularFigures()])),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    AuricWeeklyBarChart(
-                      bars: controller.weeklyVolume
-                          .map((v) => AuricWeeklyBarItem(day: v.day, minutes: v.minutes, kcal: v.kcal, label: v.label))
-                          .toList(),
-                    ),
-                    const SizedBox(height: 10),
-                    const Text('Highlighted brushed-gold bar marks peak training volume this week.', style: TextStyle(fontSize: 12, color: AuricColors.inkMuted)),
-                  ],
-                ),
+            final barCard = AuricSurfaceCard(
+              padding: const EdgeInsets.all(22),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text('Weekly Volume', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, letterSpacing: -0.2)),
+                      ),
+                      Text(
+                        '\$totalWeekMin min total',
+                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AuricColors.goldInk, fontFeatures: [FontFeature.tabularFigures()]),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Champagne highlight indicates your highest conditioning output this week.',
+                    style: TextStyle(fontSize: 12.5, color: AuricColors.inkMuted),
+                  ),
+                  const SizedBox(height: 20),
+                  AuricWeeklyBarChart(
+                    bars: controller.weeklyVolume
+                        .map((v) => AuricWeeklyBarItem(day: v.day, minutes: v.minutes, kcal: v.kcal, label: v.label))
+                        .toList(),
+                  ),
+                ],
               ),
             );
 
-            if (c.maxWidth >= 860) {
+            if (c.maxWidth >= 880) {
               return Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(child: trackCard),
-                  const SizedBox(width: 16),
+                  const SizedBox(width: 18),
                   Expanded(child: barCard),
                 ],
               );
             }
-            return Column(children: [trackCard, const SizedBox(height: 16), barCard]);
+            return Column(children: [trackCard, const SizedBox(height: 18), barCard]);
           },
         ),
       ],
@@ -220,7 +254,7 @@ class OverviewScreen extends StatelessWidget {
 }
 `);
 
-  add('lib/screens/trainers_screen.dart', 'screens', 'dart', 'Trainer Portfolio with specialty filters, coach cards, Inspect modal & Add Trainer modal', `
+  add('lib/screens/trainers_screen.dart', 'screens', 'dart', 'Editorial Trainer Portfolio with real studio portraits, underline specialty tabs & Inspect Coach modal', `
 import 'package:flutter/material.dart';
 import '../state/fitness_controller.dart';
 import '../theme/auric_theme.dart';
@@ -246,106 +280,128 @@ class _TrainersScreenState extends State<TrainersScreen> {
     final list = ctrl.trainers.where((t) => _filter == 'All' || t.specialty == _filter).toList();
 
     return ListView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.fromLTRB(24, 22, 24, 30),
       children: [
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Trainer Portfolio', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
-                SizedBox(height: 4),
-                Text('Certified performance coaches leading strength, HIIT, conditioning, mobility & nutrition.', style: TextStyle(color: AuricColors.inkSecondary, fontSize: 13.5)),
-              ],
-            ),
-            FilledButton.icon(
-              onPressed: () => AuricDialogs.showAddTrainer(context, ctrl),
-              icon: const Icon(Icons.person_add_outlined, size: 18),
-              label: const Text('Add Trainer'),
-            ),
-          ],
+        AuricSectionHeader(
+          title: 'Coaching Faculty',
+          subtitle: 'Certified performance specialists leading strength, HIIT conditioning, mobility, and precision nutrition.',
+          trailing: FilledButton.icon(
+            onPressed: () => AuricDialogs.showAddTrainer(context, ctrl),
+            icon: const Icon(Icons.person_add_outlined, size: 17),
+            label: const Text('Add Trainer'),
+          ),
         ),
         const SizedBox(height: 16),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: _specs.map((s) {
-            return ChoiceChip(
-              label: Text(s),
-              selected: _filter == s,
-              onSelected: (_) => setState(() => _filter = s),
-            );
-          }).toList(),
+        AuricUnderlineTabs(
+          items: _specs,
+          selected: _filter,
+          onSelected: (s) => setState(() => _filter = s),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 20),
         if (list.isEmpty)
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(28),
-              child: Text('No coaches listed under \$_filter yet. Add a trainer or pick another specialty.', textAlign: TextAlign.center, style: const TextStyle(color: AuricColors.inkMuted)),
+          AuricSurfaceCard(
+            padding: const EdgeInsets.all(32),
+            child: Column(
+              children: [
+                Text('No coaches assigned to \$_filter yet.', style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
+                const SizedBox(height: 6),
+                const Text('Add a specialist or choose another discipline above.', style: TextStyle(color: AuricColors.inkMuted, fontSize: 13)),
+              ],
             ),
           )
         else
           LayoutBuilder(
             builder: (context, c) {
               final cols = c.maxWidth >= 980 ? 3 : (c.maxWidth >= 600 ? 2 : 1);
-              final w = (c.maxWidth - (cols - 1) * 14) / cols;
+              final w = (c.maxWidth - (cols - 1) * 16) / cols;
               return Wrap(
-                spacing: 14,
-                runSpacing: 14,
+                spacing: 16,
+                runSpacing: 16,
                 children: list.map((t) {
                   return SizedBox(
                     width: w,
-                    child: Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                AuricAvatarBadge(name: t.name, size: 52),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text('\${t.specialty} · \${t.experienceYears} yrs', style: const TextStyle(fontSize: 11.5, color: AuricColors.goldInk, fontWeight: FontWeight.w600)),
-                                      Text(t.name, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-                                      Text(t.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: AuricColors.inkMuted)),
-                                    ],
-                                  ),
+                    child: AuricSurfaceCard(
+                      goldAccent: t.id == 'co-marcus',
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              AuricAvatarBadge(
+                                name: t.name,
+                                size: 64,
+                                photoAsset: AuricAssets.portraitForTrainer(t.id),
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      '\${t.specialty} · \${t.experienceYears} yrs',
+                                      style: const TextStyle(fontSize: 11.5, color: AuricColors.goldInk, fontWeight: FontWeight.w600),
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      t.name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700, letterSpacing: -0.3),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      t.title,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(fontSize: 12, color: AuricColors.inkMuted),
+                                    ),
+                                  ],
                                 ),
-                              ],
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            t.bio,
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 13, color: AuricColors.inkSecondary, height: 1.5),
+                          ),
+                          const SizedBox(height: 16),
+                          Container(
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            decoration: const BoxDecoration(
+                              border: Border(
+                                top: BorderSide(color: AuricColors.borderSubtle),
+                                bottom: BorderSide(color: AuricColors.borderSubtle),
+                              ),
                             ),
-                            const SizedBox(height: 12),
-                            Text(t.bio, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: AuricColors.inkSecondary, height: 1.4)),
-                            const SizedBox(height: 12),
-                            Row(
+                            child: Row(
                               children: [
-                                Expanded(child: _miniStat('Trainees', '\${t.activeTrainees}')),
-                                Expanded(child: _miniStat('Rating', '\${t.rating.toStringAsFixed(1)} ★')),
+                                Expanded(child: _stat('Roster', '\${t.activeTrainees} athletes')),
+                                Container(width: 1, height: 28, color: AuricColors.borderSubtle),
+                                const SizedBox(width: 14),
+                                Expanded(child: _stat('Rating', '\${t.rating.toStringAsFixed(1)} / 5.0', gold: true)),
                               ],
                             ),
-                            const SizedBox(height: 10),
-                            Text(t.certifications.join(' · '), style: const TextStyle(fontSize: 11, color: AuricColors.inkMuted)),
-                            const SizedBox(height: 12),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: FilledButton(
-                                    onPressed: () => AuricDialogs.showTrainerDetail(context, ctrl, t, widget.onOpenTrack),
-                                    child: const Text('Inspect Coach'),
-                                  ),
-                                ),
-                              ],
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            t.certifications.join(' · '),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 11.5, color: AuricColors.inkMuted),
+                          ),
+                          const SizedBox(height: 16),
+                          SizedBox(
+                            width: double.infinity,
+                            child: FilledButton(
+                              onPressed: () => AuricDialogs.showTrainerDetail(context, ctrl, t, widget.onOpenTrack),
+                              child: const Text('Inspect Coach'),
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
                     ),
                   );
@@ -357,26 +413,26 @@ class _TrainersScreenState extends State<TrainersScreen> {
     );
   }
 
-  Widget _miniStat(String label, String val) => Container(
-        margin: const EdgeInsets.only(right: 6),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-        decoration: BoxDecoration(
-          color: AuricColors.surfaceAlt,
-          borderRadius: BorderRadius.circular(7),
-          border: Border.all(color: AuricColors.borderSubtle),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label.toUpperCase(), style: const TextStyle(fontSize: 9.5, color: AuricColors.inkMuted, letterSpacing: 0.7)),
-            Text(val, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AuricColors.ink, fontFeatures: [FontFeature.tabularFigures()])),
-          ],
-        ),
+  Widget _stat(String label, String val, {bool gold = false}) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: const TextStyle(fontSize: 11, color: AuricColors.inkMuted)),
+          const SizedBox(height: 2),
+          Text(
+            val,
+            style: TextStyle(
+              fontSize: 14.5,
+              fontWeight: FontWeight.w700,
+              color: gold ? AuricColors.goldBright : AuricColors.ink,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
       );
 }
 `);
 
-  add('lib/screens/trainees_screen.dart', 'screens', 'dart', 'Trainee Portfolio with PRs, body composition, active switcher, Inspect & Add Trainee modals', `
+  add('lib/screens/trainees_screen.dart', 'screens', 'dart', 'Trainee Portfolio with active athlete spotlight banner, portrait cards, strength PRs & roster switcher', `
 import 'package:flutter/material.dart';
 import '../state/fitness_controller.dart';
 import '../theme/auric_theme.dart';
@@ -389,71 +445,126 @@ class TraineesScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final active = controller.activeTrainee;
+    final activeDelta = '\${active.weightDeltaKg > 0 ? "+" : ""}\${active.weightDeltaKg.toStringAsFixed(1)} kg';
+
     return ListView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.fromLTRB(24, 22, 24, 30),
       children: [
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Trainee Portfolio', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
-                SizedBox(height: 4),
-                Text('Athlete profiles tracking phase, body composition delta, strength PRs & adherence.', style: TextStyle(color: AuricColors.inkSecondary, fontSize: 13.5)),
-              ],
-            ),
-            FilledButton.icon(
-              onPressed: () => AuricDialogs.showAddTrainee(context, controller),
-              icon: const Icon(Icons.person_add_outlined, size: 18),
-              label: const Text('Add Trainee'),
-            ),
-          ],
+        AuricSectionHeader(
+          title: 'Athlete Roster',
+          subtitle: 'Individual training blocks, body composition deltas, strength PR benchmarks, and program adherence.',
+          trailing: FilledButton.icon(
+            onPressed: () => AuricDialogs.showAddTrainee(context, controller),
+            icon: const Icon(Icons.person_add_outlined, size: 17),
+            label: const Text('Add Trainee'),
+          ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 18),
+        AuricSurfaceCard(
+          goldAccent: true,
+          padding: const EdgeInsets.all(22),
+          child: Wrap(
+            spacing: 22,
+            runSpacing: 16,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AuricAvatarBadge(
+                    name: active.name,
+                    size: 76,
+                    photoAsset: AuricAssets.portraitForTrainee(active.id),
+                  ),
+                  const SizedBox(width: 18),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 420),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Active Profile · Coach \${controller.coachName(active.coachId)}', style: const TextStyle(fontSize: 11.5, color: AuricColors.goldInk, fontWeight: FontWeight.w600)),
+                        const SizedBox(height: 3),
+                        Text(active.name, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700, letterSpacing: -0.45)),
+                        const SizedBox(height: 3),
+                        Text('\${active.goal} · \${active.phase}', style: const TextStyle(fontSize: 13, color: AuricColors.inkSecondary)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              Wrap(
+                spacing: 24,
+                runSpacing: 12,
+                children: [
+                  _spot('Weight', '\${active.weightKg} kg'),
+                  _spot('Block Delta', activeDelta, gold: true),
+                  _spot('Bench PR', '\${active.benchKg} kg'),
+                  _spot('Squat PR', '\${active.squatKg} kg'),
+                  _spot('Deadlift PR', '\${active.deadliftKg} kg'),
+                  _spot('5K Pace', active.run5k),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
         LayoutBuilder(
           builder: (context, c) {
             final cols = c.maxWidth >= 820 ? 2 : 1;
-            final w = (c.maxWidth - (cols - 1) * 14) / cols;
+            final w = (c.maxWidth - (cols - 1) * 16) / cols;
             return Wrap(
-              spacing: 14,
-              runSpacing: 14,
+              spacing: 16,
+              runSpacing: 16,
               children: controller.trainees.map((tr) {
                 final isSelected = tr.id == controller.activeTraineeId;
                 final deltaTxt = '\${tr.weightDeltaKg > 0 ? "+" : ""}\${tr.weightDeltaKg.toStringAsFixed(1)} kg';
                 return SizedBox(
                   width: w,
-                  child: Card(
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      side: BorderSide(color: isSelected ? AuricColors.goldBorder : AuricColors.border),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              AuricAvatarBadge(name: tr.name, size: 56, goldBorder: isSelected),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text('\${tr.phase} · Coach \${controller.coachName(tr.coachId)}', style: const TextStyle(fontSize: 11.5, color: AuricColors.inkMuted)),
-                                    Text(tr.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-                                    Text(tr.goal, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: AuricColors.inkSecondary)),
-                                  ],
-                                ),
+                  child: AuricSurfaceCard(
+                    goldAccent: isSelected,
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            AuricAvatarBadge(
+                              name: tr.name,
+                              size: 56,
+                              goldBorder: isSelected,
+                              photoAsset: AuricAssets.portraitForTrainee(tr.id),
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '\${tr.phase} · Coach \${controller.coachName(tr.coachId)}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 11.5, color: AuricColors.inkMuted),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(tr.name, style: const TextStyle(fontSize: 18.5, fontWeight: FontWeight.w700, letterSpacing: -0.25)),
+                                  Text(tr.goal, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: AuricColors.inkSecondary)),
+                                ],
                               ),
-                            ],
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        Container(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          decoration: const BoxDecoration(
+                            border: Border(
+                              top: BorderSide(color: AuricColors.borderSubtle),
+                              bottom: BorderSide(color: AuricColors.borderSubtle),
+                            ),
                           ),
-                          const SizedBox(height: 14),
-                          Row(
+                          child: Row(
                             children: [
                               Expanded(child: _cell('Weight', '\${tr.weightKg} kg', false)),
                               Expanded(child: _cell('Delta', deltaTxt, true)),
@@ -461,28 +572,28 @@ class TraineesScreen extends StatelessWidget {
                               Expanded(child: _cell('Adherence', '\${tr.adherencePct}%', false)),
                             ],
                           ),
-                          const SizedBox(height: 12),
-                          Text(
-                            'PRs: Bench \${tr.benchKg}kg · Squat \${tr.squatKg}kg · Deadlift \${tr.deadliftKg}kg · 5K \${tr.run5k}',
-                            style: const TextStyle(fontSize: 11.5, color: AuricColors.inkSecondary, fontFeatures: [FontFeature.tabularFigures()]),
-                          ),
-                          const SizedBox(height: 14),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: [
-                              FilledButton(
-                                onPressed: () => AuricDialogs.showTraineeDetail(context, controller, tr),
-                                child: const Text('Inspect Portfolio'),
-                              ),
-                              OutlinedButton(
-                                onPressed: () => controller.setActiveTrainee(tr.id),
-                                child: Text(isSelected ? 'Active Profile' : 'Set Active'),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          'Bench \${tr.benchKg} kg  ·  Squat \${tr.squatKg} kg  ·  Deadlift \${tr.deadliftKg} kg  ·  5K \${tr.run5k}',
+                          style: const TextStyle(fontSize: 12, color: AuricColors.inkSecondary, fontFeatures: [FontFeature.tabularFigures()]),
+                        ),
+                        const SizedBox(height: 16),
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 8,
+                          children: [
+                            FilledButton(
+                              onPressed: () => AuricDialogs.showTraineeDetail(context, controller, tr),
+                              child: const Text('Inspect Portfolio'),
+                            ),
+                            OutlinedButton(
+                              onPressed: () => controller.setActiveTrainee(tr.id),
+                              child: Text(isSelected ? 'Active Profile' : 'Set Active'),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
                 );
@@ -494,18 +605,43 @@ class TraineesScreen extends StatelessWidget {
     );
   }
 
+  Widget _spot(String label, String val, {bool gold = false}) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: const TextStyle(fontSize: 11, color: AuricColors.inkMuted)),
+          const SizedBox(height: 2),
+          Text(
+            val,
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: gold ? AuricColors.goldBright : AuricColors.ink,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
+      );
+
   Widget _cell(String label, String val, bool gold) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label.toUpperCase(), style: const TextStyle(fontSize: 9.5, color: AuricColors.inkMuted, letterSpacing: 0.6)),
+          Text(label, style: const TextStyle(fontSize: 11, color: AuricColors.inkMuted)),
           const SizedBox(height: 2),
-          Text(val, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: gold ? AuricColors.goldInk : AuricColors.ink, fontFeatures: const [FontFeature.tabularFigures()])),
+          Text(
+            val,
+            style: TextStyle(
+              fontSize: 14.5,
+              fontWeight: FontWeight.w700,
+              color: gold ? AuricColors.goldBright : AuricColors.ink,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
         ],
       );
 }
 `);
 
-  add('lib/screens/training_screen.dart', 'screens', 'dart', 'Training Profiles (Weight/Cardio/HIIT/Mobility/Cross) + Live HIIT Interval Timer + Workout Log Table/Cards', `
+  add('lib/screens/training_screen.dart', 'screens', 'dart', 'Training Profiles with cinematic HIIT photo banner, bespoke chronograph timer dial, underline filters & workout log', `
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../domain/fit_rules.dart';
@@ -599,133 +735,178 @@ class _TrainingScreenState extends State<TrainingScreen> {
     final profiles = ctrl.trainingProfiles.where((p) => _modality == 'All' || p.modality == _modality).toList();
     final logs = ctrl.workouts.where((w) => _modality == 'All' || w.modality == _modality).toList();
     final totalHiit = FitRules.calculateHiitDurationSec(_rounds, _workSec, _restSec);
+    final phaseDenom = _phase == 'rest' ? (_restSec == 0 ? 1 : _restSec) : _workSec;
+    final dialProgress = _phase == 'done' ? 1.0 : (_remaining / phaseDenom).clamp(0.0, 1.0).toDouble();
+    final accent = _phase == 'rest' ? AuricColors.info : (_phase == 'done' ? AuricColors.ok : AuricColors.gold);
 
     return ListView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.fromLTRB(24, 22, 24, 30),
       children: [
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+        AuricSectionHeader(
+          title: 'Training Profiles',
+          subtitle: 'Structured weight training, cardio, HIIT, mobility, and cross-training protocols paired with a live studio chronograph.',
+          trailing: FilledButton.icon(
+            onPressed: () => AuricDialogs.showLogWorkout(context, ctrl),
+            icon: const Icon(Icons.add, size: 17),
+            label: const Text('Log Workout'),
+          ),
+        ),
+        const SizedBox(height: 18),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(16),
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AuricColors.goldBorder),
+              gradient: AuricGradients.goldTintedCard,
+            ),
+            child: Stack(
               children: [
-                Text('Training Profiles & Fitness Track', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
-                SizedBox(height: 4),
-                Text('Weight training, cardio, HIIT, mobility & cross-training blueprints with live interval timer.', style: TextStyle(color: AuricColors.inkSecondary, fontSize: 13.5)),
+                Positioned.fill(
+                  child: Image.asset(
+                    AuricAssets.trainingHiit,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                  ),
+                ),
+                Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(gradient: AuricGradients.heroScrim),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(26),
+                  child: Wrap(
+                    spacing: 28,
+                    runSpacing: 22,
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          AuricHiitDial(
+                            clockText: FitRules.formatClock(_remaining),
+                            phaseLabel: _phase == 'done' ? 'COMPLETE' : _phase.toUpperCase(),
+                            progress: dialProgress,
+                            accentColor: accent,
+                          ),
+                          const SizedBox(width: 24),
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 320),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Interval Chronograph',
+                                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: -0.4, color: AuricColors.ink),
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  'Round \$_round of \$_rounds  ·  \${_workSec}s work / \${_restSec}s rest',
+                                  style: const TextStyle(fontSize: 13, color: AuricColors.goldInk, fontWeight: FontWeight.w600, fontFeatures: [FontFeature.tabularFigures()]),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  'Total protocol length \${FitRules.formatClock(totalHiit)}',
+                                  style: const TextStyle(fontSize: 12.5, color: AuricColors.inkSecondary, fontFeatures: [FontFeature.tabularFigures()]),
+                                ),
+                                const SizedBox(height: 16),
+                                Wrap(
+                                  spacing: 10,
+                                  runSpacing: 8,
+                                  children: [
+                                    FilledButton.icon(
+                                      onPressed: _toggleTimer,
+                                      icon: Icon(_running ? Icons.pause : Icons.play_arrow, size: 18),
+                                      label: Text(_running ? 'Pause' : 'Start Timer'),
+                                    ),
+                                    OutlinedButton(
+                                      onPressed: () => setState(_advancePhase),
+                                      child: const Text('Next'),
+                                    ),
+                                    OutlinedButton(
+                                      onPressed: _resetTimer,
+                                      child: const Text('Reset'),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 10,
+                        children: [
+                          _presetButton('Classic 40/20', 6, 40, 20),
+                          _presetButton('Tabata 20/10', 8, 20, 10),
+                          _presetButton('EMOM 45/15', 10, 45, 15),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
               ],
             ),
-            FilledButton.icon(
-              onPressed: () => AuricDialogs.showLogWorkout(context, ctrl),
-              icon: const Icon(Icons.add, size: 18),
-              label: const Text('Log Workout'),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        Container(
-          padding: const EdgeInsets.all(22),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AuricColors.goldBorder),
-            gradient: const LinearGradient(
-              colors: [Color(0xFF1D180F), Color(0xFF0C0C0E)],
-            ),
-          ),
-          child: Wrap(
-            spacing: 20,
-            runSpacing: 16,
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.end,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'LIVE HIIT INTERVAL TIMER · ROUND \$_round OF \$_rounds · \${_phase == "done" ? "COMPLETE" : _phase.toUpperCase()}',
-                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.0, color: AuricColors.goldInk),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    FitRules.formatClock(_remaining),
-                    style: TextStyle(
-                      fontSize: 52,
-                      height: 1.0,
-                      fontWeight: FontWeight.w800,
-                      color: _phase == 'rest' ? AuricColors.info : (_phase == 'done' ? AuricColors.ok : AuricColors.gold),
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    '\${_workSec}s work / \${_restSec}s rest · Total \${FitRules.formatClock(totalHiit)}',
-                    style: const TextStyle(fontSize: 12.5, color: AuricColors.inkSecondary),
-                  ),
-                ],
-              ),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  FilledButton.icon(
-                    onPressed: _toggleTimer,
-                    icon: Icon(_running ? Icons.pause : Icons.play_arrow, size: 18),
-                    label: Text(_running ? 'Pause' : 'Start Timer'),
-                  ),
-                  OutlinedButton(
-                    onPressed: () => setState(_advancePhase),
-                    child: const Text('Next Interval'),
-                  ),
-                  OutlinedButton(
-                    onPressed: _resetTimer,
-                    child: const Text('Reset'),
-                  ),
-                ],
-              ),
-            ],
           ),
         ),
-        const SizedBox(height: 16),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: mods.map((m) {
-            return ChoiceChip(
-              label: Text(m),
-              selected: _modality == m,
-              onSelected: (_) => setState(() => _modality = m),
-            );
-          }).toList(),
+        const SizedBox(height: 20),
+        AuricUnderlineTabs(
+          items: mods,
+          selected: _modality,
+          onSelected: (m) => setState(() => _modality = m),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 18),
         LayoutBuilder(
           builder: (context, c) {
-            final cols = c.maxWidth >= 960 ? 3 : (c.maxWidth >= 600 ? 2 : 1);
-            final w = (c.maxWidth - (cols - 1) * 12) / cols;
+            final cols = c.maxWidth >= 900 ? 3 : (c.maxWidth >= 560 ? 2 : 1);
+            final w = (c.maxWidth - (cols - 1) * 16) / cols;
             return Wrap(
-              spacing: 12,
-              runSpacing: 12,
+              spacing: 16,
+              runSpacing: 16,
               children: profiles.map((p) {
                 return SizedBox(
                   width: w,
-                  child: Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('\${p.modality} · \${p.frequency}', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AuricColors.goldInk)),
-                          const SizedBox(height: 6),
-                          Text(p.title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-                          const SizedBox(height: 6),
-                          Text(p.focus, style: const TextStyle(fontSize: 12.5, color: AuricColors.inkSecondary)),
-                          const SizedBox(height: 8),
-                          Text('Avg \${p.avgDuration} · \${p.targetZone}', style: const TextStyle(fontSize: 11.5, color: AuricColors.inkMuted)),
-                          Text(p.equipment, style: const TextStyle(fontSize: 11.5, color: AuricColors.inkMuted)),
-                        ],
-                      ),
+                  child: AuricSurfaceCard(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            AuricStatusLabel(label: p.modality, tone: AuricTone.gold),
+                            Text(p.frequency, style: const TextStyle(fontSize: 11.5, color: AuricColors.inkMuted)),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Text(p.title, style: const TextStyle(fontSize: 17.5, fontWeight: FontWeight.w700, letterSpacing: -0.2)),
+                        const SizedBox(height: 6),
+                        Text(p.focus, style: const TextStyle(fontSize: 12.5, color: AuricColors.inkSecondary, height: 1.45)),
+                        const SizedBox(height: 14),
+                        Container(
+                          padding: const EdgeInsets.only(top: 12),
+                          decoration: const BoxDecoration(
+                            border: Border(top: BorderSide(color: AuricColors.borderSubtle)),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text('\${p.avgDuration} · \${p.targetZone}', style: const TextStyle(fontSize: 11.5, color: AuricColors.inkMuted)),
+                              Flexible(
+                                child: Text(
+                                  p.equipment,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontSize: 11.5, color: AuricColors.inkSecondary),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 );
@@ -733,45 +914,35 @@ class _TrainingScreenState extends State<TrainingScreen> {
             );
           },
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 20),
         AuricResponsiveDataView<WorkoutLog>(
-          title: 'Workout History',
+          title: 'Logged Workouts',
           items: logs,
-          searchHint: 'Search title, modality, notes...',
-          searchMatcher: (w, q) =>
-              w.title.toLowerCase().contains(q) ||
-              w.modality.toLowerCase().contains(q) ||
-              w.notes.toLowerCase().contains(q),
+          searchHint: 'Search title or modality...',
+          searchMatcher: (w, q) => w.title.toLowerCase().contains(q) || w.modality.toLowerCase().contains(q),
           columns: const [
-            DataColumn(label: Text('Workout')),
+            DataColumn(label: Text('Session')),
             DataColumn(label: Text('Modality')),
-            DataColumn(label: Text('Coach')),
+            DataColumn(label: Text('Date')),
             DataColumn(label: Text('Duration')),
             DataColumn(label: Text('Calories')),
             DataColumn(label: Text('Volume')),
             DataColumn(label: Text('Action')),
           ],
           rowCells: (w) => [
-            DataCell(Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(w.title, style: const TextStyle(fontWeight: FontWeight.w700)),
-                Text(w.date, style: const TextStyle(fontSize: 11, color: AuricColors.inkMuted)),
-              ],
-            )),
-            DataCell(AuricStatusLabel(label: w.modality, tone: w.modality == 'HIIT' ? AuricTone.gold : (w.modality == 'Mobility' ? AuricTone.ok : AuricTone.info))),
-            DataCell(Text(ctrl.coachName(w.coachId))),
-            DataCell(Text('\${w.durationMin} min')),
-            DataCell(Text('\${w.calories} kcal')),
-            DataCell(Text(w.volumeKg > 0 ? '\${w.volumeKg.toStringAsFixed(0)} kg' : '—')),
+            DataCell(Text(w.title, style: const TextStyle(fontWeight: FontWeight.w600))),
+            DataCell(AuricStatusLabel(label: w.modality, tone: AuricTone.gold)),
+            DataCell(Text(w.date, style: const TextStyle(color: AuricColors.inkSecondary))),
+            DataCell(Text('\${w.durationMin} min', style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()]))),
+            DataCell(Text('\${w.calories} kcal', style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()]))),
+            DataCell(Text('\${w.volumeKg.toInt()} kg', style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()]))),
             DataCell(TextButton(
               onPressed: () => ctrl.deleteWorkout(w.id),
-              child: const Text('Delete', style: TextStyle(color: AuricColors.danger)),
+              child: const Text('Remove', style: TextStyle(color: AuricColors.danger)),
             )),
           ],
           cardBuilder: (_, w) => Container(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(15),
             decoration: BoxDecoration(
               color: AuricColors.surfaceAlt,
               borderRadius: BorderRadius.circular(10),
@@ -786,18 +957,15 @@ class _TrainingScreenState extends State<TrainingScreen> {
                     AuricStatusLabel(label: w.modality, tone: AuricTone.gold),
                   ],
                 ),
-                const SizedBox(height: 4),
-                Text('\${w.date} · \${ctrl.coachName(w.coachId)} · \${w.durationMin} min · \${w.calories} kcal', style: const TextStyle(fontSize: 12, color: AuricColors.inkMuted)),
+                const SizedBox(height: 5),
+                Text('\${w.date} · \${w.durationMin} min · \${w.calories} kcal · \${w.volumeKg.toInt()} kg', style: const TextStyle(fontSize: 12, color: AuricColors.inkMuted, fontFeatures: [FontFeature.tabularFigures()])),
                 if (w.notes.isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Text(w.notes, style: const TextStyle(fontSize: 12, color: AuricColors.inkSecondary)),
+                  const SizedBox(height: 5),
+                  Text(w.notes, style: const TextStyle(fontSize: 12.5, color: AuricColors.inkSecondary)),
                 ],
                 Align(
                   alignment: Alignment.centerRight,
-                  child: TextButton(
-                    onPressed: () => ctrl.deleteWorkout(w.id),
-                    child: const Text('Delete', style: TextStyle(color: AuricColors.danger)),
-                  ),
+                  child: TextButton(onPressed: () => ctrl.deleteWorkout(w.id), child: const Text('Remove', style: TextStyle(color: AuricColors.danger))),
                 ),
               ],
             ),
@@ -806,10 +974,45 @@ class _TrainingScreenState extends State<TrainingScreen> {
       ],
     );
   }
+
+  Widget _presetButton(String label, int r, int w, int rest) {
+    final active = _rounds == r && _workSec == w && _restSec == rest;
+    return InkWell(
+      borderRadius: BorderRadius.circular(8),
+      onTap: () {
+        _timer?.cancel();
+        setState(() {
+          _running = false;
+          _rounds = r;
+          _workSec = w;
+          _restSec = rest;
+          _round = 1;
+          _phase = 'work';
+          _remaining = w;
+        });
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: active ? AuricColors.goldSoft : const Color(0xCC0C0C10),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: active ? AuricColors.gold : AuricColors.border),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: active ? AuricColors.goldBright : AuricColors.inkSecondary,
+          ),
+        ),
+      ),
+    );
+  }
 }
 `);
 
-  add('lib/screens/daily_track_screen.dart', 'screens', 'dart', 'Daily Trainer Workout Track with 7-day strip, Trainee/Trainer toggle, set checkboxes, live volume & sign-off', `
+  add('lib/screens/daily_track_screen.dart', 'screens', 'dart', 'Daily Trainer Workout Track with sculpted calendar strip, role toggle, set steppers & volume sign-off', `
 import 'package:flutter/material.dart';
 import '../domain/fit_rules.dart';
 import '../state/fitness_controller.dart';
@@ -828,47 +1031,35 @@ class DailyTrackScreen extends StatelessWidget {
     final isTrainer = controller.roleView == 'trainer';
 
     return ListView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.fromLTRB(24, 22, 24, 30),
       children: [
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Daily Trainer Workout Track', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
-                SizedBox(height: 4),
-                Text('Coach-prescribed schedule with set checkboxes, weight/rep adjustments & volume sign-off.', style: TextStyle(color: AuricColors.inkSecondary, fontSize: 13.5)),
-              ],
-            ),
-            Wrap(
-              spacing: 10,
-              runSpacing: 8,
-              children: [
-                SegmentedButton<String>(
-                  showSelectedIcon: false,
-                  segments: const [
-                    ButtonSegment(value: 'trainee', label: Text('Trainee View')),
-                    ButtonSegment(value: 'trainer', label: Text('Trainer View')),
-                  ],
-                  selected: {controller.roleView},
-                  onSelectionChanged: (s) {
-                    if (s.isNotEmpty) controller.setRoleView(s.first);
-                  },
-                ),
-                FilledButton.icon(
-                  onPressed: () => AuricDialogs.showAddExercise(context, controller),
-                  icon: const Icon(Icons.add, size: 18),
-                  label: const Text('Add Exercise'),
-                ),
-              ],
-            ),
-          ],
+        AuricSectionHeader(
+          title: 'Daily Workout Track',
+          subtitle: 'Coach-prescribed schedule with set completion toggles, progressive load steppers, and daily volume sign-off.',
+          trailing: Wrap(
+            spacing: 10,
+            runSpacing: 8,
+            children: [
+              SegmentedButton<String>(
+                showSelectedIcon: false,
+                segments: const [
+                  ButtonSegment(value: 'trainee', label: Text('Trainee')),
+                  ButtonSegment(value: 'trainer', label: Text('Trainer')),
+                ],
+                selected: {controller.roleView},
+                onSelectionChanged: (s) {
+                  if (s.isNotEmpty) controller.setRoleView(s.first);
+                },
+              ),
+              FilledButton.icon(
+                onPressed: () => AuricDialogs.showAddExercise(context, controller),
+                icon: const Icon(Icons.add, size: 17),
+                label: const Text('Add Exercise'),
+              ),
+            ],
+          ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 18),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(
@@ -876,25 +1067,40 @@ class DailyTrackScreen extends StatelessWidget {
               final d = controller.dailyTracks[idx];
               final active = idx == controller.activeDayIndex;
               return Padding(
-                padding: const EdgeInsets.only(right: 8),
+                padding: const EdgeInsets.only(right: 10),
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(12),
                   onTap: () => controller.setActiveDay(idx),
-                  child: Container(
-                    width: 82,
-                    padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 160),
+                    width: 88,
+                    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
                     decoration: BoxDecoration(
-                      color: active ? AuricColors.goldSoft : AuricColors.surface,
-                      borderRadius: BorderRadius.circular(10),
+                      gradient: active ? AuricGradients.goldTintedCard : null,
+                      color: active ? null : AuricColors.surface,
+                      borderRadius: BorderRadius.circular(12),
                       border: Border.all(color: active ? AuricColors.gold : AuricColors.border),
                     ),
                     child: Column(
                       children: [
-                        Text(d.dow.toUpperCase(), style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: active ? AuricColors.goldInk : AuricColors.inkMuted)),
-                        const SizedBox(height: 2),
-                        Text(d.num, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: active ? AuricColors.gold : AuricColors.ink)),
-                        const SizedBox(height: 2),
-                        Text(d.completed ? 'Done' : d.tag, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10.5, color: d.completed ? AuricColors.ok : AuricColors.inkSecondary)),
+                        Text(d.dow, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: active ? AuricColors.goldInk : AuricColors.inkMuted)),
+                        const SizedBox(height: 3),
+                        Text(
+                          d.num,
+                          style: TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w700,
+                            color: active ? AuricColors.goldBright : AuricColors.ink,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          d.completed ? 'Done' : d.tag,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: d.completed ? AuricColors.ok : AuricColors.inkSecondary),
+                        ),
                       ],
                     ),
                   ),
@@ -903,138 +1109,185 @@ class DailyTrackScreen extends StatelessWidget {
             }),
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 18),
         AuricKpiStrip(
           items: [
             AuricKpiItem(label: 'Session Focus', value: day.modality, sub: 'Coach \${controller.coachName(day.coachId)}'),
             AuricKpiItem(label: 'Completion', value: '\${sum.completionPct}%', sub: '\${sum.doneSets} / \${sum.totalSets} sets checked', highlightGold: true),
-            AuricKpiItem(label: 'Completed Volume', value: '\${sum.doneVolumeKg} kg', sub: 'Planned \${sum.totalVolumeKg} kg'),
-            AuricKpiItem(label: 'Status', value: day.completed ? 'Signed Off' : 'In Progress', sub: 'Target \${day.targetMin} min'),
+            AuricKpiItem(label: 'Volume Logged', value: '\${sum.doneVolumeKg} kg', sub: 'Planned \${sum.totalVolumeKg} kg'),
+            AuricKpiItem(label: 'Status', value: day.completed ? 'Signed Off' : 'Active', sub: 'Target \${day.targetMin} min'),
           ],
         ),
-        const SizedBox(height: 16),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 10,
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(day.sessionTitle, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-                        const SizedBox(height: 3),
-                        Text('\${isTrainer ? "Trainer Cue" : "Coach Note"}: \${day.trainerCue}', style: const TextStyle(fontSize: 12.5, color: AuricColors.inkSecondary)),
-                      ],
-                    ),
-                    FilledButton(
-                      onPressed: day.completed ? null : () => AuricDialogs.showCompleteDay(context, controller),
-                      child: Text(day.completed ? 'Completed' : 'Complete & Save'),
-                    ),
-                  ],
-                ),
-                if (day.feedback.isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(color: AuricColors.ok.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8)),
-                    child: Text('Sign-off Feedback: \${day.feedback}', style: const TextStyle(fontSize: 12.5, color: AuricColors.ok)),
+        const SizedBox(height: 18),
+        AuricSurfaceCard(
+          padding: const EdgeInsets.all(22),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Wrap(
+                spacing: 14,
+                runSpacing: 12,
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(day.sessionTitle, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, letterSpacing: -0.3)),
+                      const SizedBox(height: 4),
+                      Text(
+                        '\${isTrainer ? "Trainer Prescription Cue" : "Coach Guidance"}: \${day.trainerCue}',
+                        style: const TextStyle(fontSize: 13, color: AuricColors.inkSecondary),
+                      ),
+                    ],
+                  ),
+                  FilledButton(
+                    onPressed: day.completed ? null : () => AuricDialogs.showCompleteDay(context, controller),
+                    child: Text(day.completed ? 'Signed Off' : 'Complete & Sign Off'),
                   ),
                 ],
-                const Divider(height: 24),
-                ...day.exercises.map((ex) => Container(
-                      margin: const EdgeInsets.only(bottom: 14),
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: AuricColors.surfaceAlt,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: AuricColors.borderSubtle),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(child: Text(ex.name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AuricColors.goldInk))),
-                              Text('Tempo \${ex.tempo} · Rest \${ex.restSec}s', style: const TextStyle(fontSize: 11.5, color: AuricColors.inkMuted)),
-                            ],
-                          ),
-                          if (ex.cue.isNotEmpty) ...[
-                            const SizedBox(height: 3),
-                            Text(ex.cue, style: const TextStyle(fontSize: 12, color: AuricColors.inkSecondary)),
+              ),
+              const SizedBox(height: 14),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(
+                  value: sum.completionPct / 100.0,
+                  minHeight: 5,
+                  backgroundColor: AuricColors.border,
+                  valueColor: AlwaysStoppedAnimation<Color>(day.completed ? AuricColors.ok : AuricColors.gold),
+                ),
+              ),
+              if (day.feedback.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                  decoration: BoxDecoration(
+                    color: AuricColors.ok.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: AuricColors.ok.withValues(alpha: 0.3)),
+                  ),
+                  child: Text('Sign-off note: \${day.feedback}', style: const TextStyle(fontSize: 12.5, color: AuricColors.ok)),
+                ),
+              ],
+              const SizedBox(height: 18),
+              ...day.exercises.map((ex) => Container(
+                    margin: const EdgeInsets.only(bottom: 16),
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: AuricColors.surfaceAlt.withValues(alpha: 0.6),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AuricColors.borderSubtle),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(ex.name, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    'Tempo \${ex.tempo}  ·  Rest \${ex.restSec}s  ·  \${ex.cue}',
+                                    style: const TextStyle(fontSize: 12, color: AuricColors.inkMuted),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Text(
+                              '\${ex.sets.where((s) => s.done).length}/\${ex.sets.length} done',
+                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AuricColors.goldInk, fontFeatures: [FontFeature.tabularFigures()]),
+                            ),
                           ],
-                          const SizedBox(height: 10),
-                          ...ex.sets.map((s) {
-                            return Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 4),
+                        ),
+                        const SizedBox(height: 10),
+                        ...ex.sets.map((s) => Container(
+                              padding: const EdgeInsets.symmetric(vertical: 6),
+                              decoration: const BoxDecoration(
+                                border: Border(top: BorderSide(color: AuricColors.borderSubtle)),
+                              ),
                               child: Wrap(
                                 spacing: 10,
                                 runSpacing: 6,
                                 crossAxisAlignment: WrapCrossAlignment.center,
-                                alignment: WrapAlignment.spaceBetween,
                                 children: [
-                                  Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Checkbox(
-                                        value: s.done,
-                                        onChanged: (_) => controller.toggleSetDone(ex.id, s.setNo),
-                                      ),
-                                      Text('Set \${s.setNo}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-                                    ],
+                                  Checkbox(
+                                    value: s.done,
+                                    onChanged: (_) => controller.toggleSetDone(ex.id, s.setNo),
                                   ),
-                                  Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      IconButton(
-                                        visualDensity: VisualDensity.compact,
-                                        onPressed: () => controller.adjustSet(ex.id, s.setNo, weightDelta: -2.5),
-                                        icon: const Icon(Icons.remove_circle_outline, size: 18),
+                                  SizedBox(
+                                    width: 52,
+                                    child: Text(
+                                      'Set \${s.setNo}',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        color: s.done ? AuricColors.ok : AuricColors.ink,
                                       ),
-                                      Text('\${s.weightKg.toStringAsFixed(1)} kg', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, fontFeatures: [FontFeature.tabularFigures()])),
-                                      IconButton(
-                                        visualDensity: VisualDensity.compact,
-                                        onPressed: () => controller.adjustSet(ex.id, s.setNo, weightDelta: 2.5),
-                                        icon: const Icon(Icons.add_circle_outline, size: 18),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      IconButton(
-                                        visualDensity: VisualDensity.compact,
-                                        onPressed: () => controller.adjustSet(ex.id, s.setNo, repsDelta: -1),
-                                        icon: const Icon(Icons.remove, size: 16),
-                                      ),
-                                      Text('\${s.reps} reps', style: const TextStyle(fontSize: 13, fontFeatures: [FontFeature.tabularFigures()])),
-                                      IconButton(
-                                        visualDensity: VisualDensity.compact,
-                                        onPressed: () => controller.adjustSet(ex.id, s.setNo, repsDelta: 1),
-                                        icon: const Icon(Icons.add, size: 16),
-                                      ),
-                                    ],
+                                    ),
                                   ),
+                                  _stepper(
+                                    valueText: '\${s.weightKg.toStringAsFixed(1)} kg',
+                                    onMinus: () => controller.adjustSet(ex.id, s.setNo, weightDelta: -2.5),
+                                    onPlus: () => controller.adjustSet(ex.id, s.setNo, weightDelta: 2.5),
+                                  ),
+                                  _stepper(
+                                    valueText: '\${s.reps} reps',
+                                    onMinus: () => controller.adjustSet(ex.id, s.setNo, repsDelta: -1),
+                                    onPlus: () => controller.adjustSet(ex.id, s.setNo, repsDelta: 1),
+                                  ),
+                                  if (s.done) const AuricStatusLabel(label: 'Logged', tone: AuricTone.ok),
                                 ],
                               ),
-                            );
-                          }),
-                        ],
-                      ),
-                    )),
-              ],
-            ),
+                            )),
+                      ],
+                    ),
+                  )),
+            ],
           ),
         ),
       ],
     );
   }
+
+  Widget _stepper({required String valueText, required VoidCallback onMinus, required VoidCallback onPlus}) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AuricColors.surface,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: AuricColors.border),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+            padding: EdgeInsets.zero,
+            onPressed: onMinus,
+            icon: const Icon(Icons.remove, size: 15, color: AuricColors.inkSecondary),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: Text(
+              valueText,
+              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, fontFeatures: [FontFeature.tabularFigures()]),
+            ),
+          ),
+          IconButton(
+            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+            padding: EdgeInsets.zero,
+            onPressed: onPlus,
+            icon: const Icon(Icons.add, size: 15, color: AuricColors.goldInk),
+          ),
+        ],
+      ),
+    );
+  }
 }
 `);
 
-  add('lib/screens/goals_screen.dart', 'screens', 'dart', 'Daily Goals with 6 circular rings, quick check-ins, 7-day consistency bars & Edit Targets modal', `
+  add('lib/screens/goals_screen.dart', 'screens', 'dart', 'Daily Goals with watchmaker ring gallery, quick check-in console & 7-day consistency trend', `
 import 'package:flutter/material.dart';
 import '../domain/fit_rules.dart';
 import '../state/fitness_controller.dart';
@@ -1052,133 +1305,104 @@ class GoalsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final g = controller.goals;
     final mealSum = FitRules.summarizeMeals(controller.meals);
-    final ev = FitRules.evaluateGoals(g, mealSum.proteinG);
+    final eval = FitRules.evaluateGoals(g, mealSum.proteinG);
     final avgConsistency = g.weeklyConsistency.isEmpty
         ? 0
         : (g.weeklyConsistency.fold<int>(0, (a, b) => a + b) / g.weeklyConsistency.length).round();
 
     return ListView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.fromLTRB(24, 22, 24, 30),
       children: [
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Daily Goals', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
-                SizedBox(height: 4),
-                Text('Steps, active burn, hydration, protein, training minutes & sleep consistency.', style: TextStyle(color: AuricColors.inkSecondary, fontSize: 13.5)),
-              ],
-            ),
-            FilledButton.icon(
-              onPressed: () => AuricDialogs.showEditGoals(context, controller),
-              icon: const Icon(Icons.tune, size: 18),
-              label: const Text('Edit Targets'),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        AuricKpiStrip(
-          items: [
-            AuricKpiItem(label: 'Daily Completion', value: '\${ev.overallPct}%', sub: '\${ev.metCount} of \${ev.totalCount} targets met', highlightGold: true),
-            AuricKpiItem(label: 'Current Streak', value: '\${g.streakDays} days', sub: 'Consecutive active days'),
-            AuricKpiItem(label: 'Hydration', value: '\${g.waterL.toStringAsFixed(2)} L', sub: 'Target \${g.waterTargetL} L'),
-            AuricKpiItem(label: 'Protein Today', value: '\${mealSum.proteinG} g', sub: 'Target \${g.proteinTargetG} g'),
-          ],
-        ),
-        const SizedBox(height: 16),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 8,
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    const Text('Quick Daily Check-In', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        OutlinedButton(onPressed: () => controller.incrementGoal(waterDelta: 0.25), child: const Text('+250 ml Water')),
-                        OutlinedButton(onPressed: () => controller.incrementGoal(stepsDelta: 1000), child: const Text('+1,000 Steps')),
-                        OutlinedButton(onPressed: () => controller.incrementGoal(activeMinDelta: 15), child: const Text('+15 Active Min')),
-                        OutlinedButton(onPressed: () => controller.incrementGoal(caloriesDelta: 150), child: const Text('+150 kcal Burn')),
-                      ],
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                LayoutBuilder(
-                  builder: (context, c) {
-                    final cols = c.maxWidth >= 900 ? 6 : (c.maxWidth >= 540 ? 3 : 2);
-                    final w = (c.maxWidth - (cols - 1) * 10) / cols;
-                    return Wrap(
-                      spacing: 10,
-                      runSpacing: 10,
-                      children: [
-                        SizedBox(width: w, child: AuricProgressRing(label: 'Steps', valueText: '\${g.stepsCurrent}', targetText: '\${g.stepsTarget}', percent: FitRules.clampPct(g.stepsCurrent.toDouble(), g.stepsTarget.toDouble()))),
-                        SizedBox(width: w, child: AuricProgressRing(label: 'Active kcal', valueText: '\${g.caloriesBurned}', targetText: '\${g.caloriesTarget}', percent: FitRules.clampPct(g.caloriesBurned.toDouble(), g.caloriesTarget.toDouble()))),
-                        SizedBox(width: w, child: AuricProgressRing(label: 'Water', valueText: '\${g.waterL.toStringAsFixed(1)}L', targetText: '\${g.waterTargetL}L', percent: FitRules.clampPct(g.waterL, g.waterTargetL))),
-                        SizedBox(width: w, child: AuricProgressRing(label: 'Protein', valueText: '\${mealSum.proteinG}g', targetText: '\${g.proteinTargetG}g', percent: FitRules.clampPct(mealSum.proteinG.toDouble(), g.proteinTargetG.toDouble()))),
-                        SizedBox(width: w, child: AuricProgressRing(label: 'Minutes', valueText: '\${g.activeMin}m', targetText: '\${g.activeMinTarget}m', percent: FitRules.clampPct(g.activeMin.toDouble(), g.activeMinTarget.toDouble()))),
-                        SizedBox(width: w, child: AuricProgressRing(label: 'Sleep', valueText: '\${g.sleepHrs}h', targetText: '\${g.sleepTargetHrs}h', percent: FitRules.clampPct(g.sleepHrs, g.sleepTargetHrs))),
-                      ],
-                    );
-                  },
-                ),
-              ],
-            ),
+        AuricSectionHeader(
+          title: 'Daily Goals',
+          subtitle: 'Live progress rings synchronized with logged workouts, meal protein, hydration, and nightly recovery.',
+          trailing: FilledButton.icon(
+            onPressed: () => AuricDialogs.showEditGoals(context, controller),
+            icon: const Icon(Icons.tune, size: 17),
+            label: const Text('Edit Targets'),
           ),
         ),
-        const SizedBox(height: 16),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    const Expanded(child: Text('7-Day Goal Consistency', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
-                    Text('Weekly avg \$avgConsistency%', style: const TextStyle(fontSize: 12, color: AuricColors.goldInk)),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                ...List.generate(g.weeklyConsistency.length.clamp(0, 7).toInt(), (i) {
-                  final pct = g.weeklyConsistency[i];
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: Row(
-                      children: [
-                        SizedBox(width: 44, child: Text(_days[i], style: const TextStyle(color: AuricColors.inkSecondary, fontSize: 13))),
-                        Expanded(
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(5),
-                            child: LinearProgressIndicator(
-                              value: (pct / 100.0).clamp(0.0, 1.0).toDouble(),
-                              minHeight: 9,
-                              backgroundColor: AuricColors.border,
-                              valueColor: AlwaysStoppedAnimation<Color>(pct >= 100 ? AuricColors.ok : AuricColors.gold),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        SizedBox(width: 42, child: Text('\$pct%', textAlign: TextAlign.right, style: const TextStyle(fontSize: 12, color: AuricColors.inkMuted, fontFeatures: [FontFeature.tabularFigures()]))),
-                      ],
-                    ),
-                  );
-                }),
-              ],
+        const SizedBox(height: 18),
+        AuricKpiStrip(
+          items: [
+            AuricKpiItem(
+              label: 'Overall Completion',
+              value: '\${eval.overallPct}%',
+              sub: '\${eval.metCount} of \${eval.totalCount} targets achieved',
+              highlightGold: true,
+              trend: g.weeklyConsistency.map((e) => e.toDouble()).toList(),
             ),
+            AuricKpiItem(label: 'Active Streak', value: '\${g.streakDays} days', sub: 'Consecutive 80%+ days'),
+            AuricKpiItem(label: '7-Day Average', value: '\$avgConsistency%', sub: 'Weekly target adherence'),
+            AuricKpiItem(label: 'Hydration Today', value: '\${g.waterL.toStringAsFixed(1)} L', sub: 'Goal \${g.waterTargetL} L'),
+          ],
+        ),
+        const SizedBox(height: 18),
+        AuricSurfaceCard(
+          padding: const EdgeInsets.all(22),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Wrap(
+                spacing: 12,
+                runSpacing: 10,
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  const Text('Watchmaker Progress Rings', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      OutlinedButton(onPressed: () => controller.incrementGoal(stepsDelta: 1000), child: const Text('+1,000 Steps')),
+                      OutlinedButton(onPressed: () => controller.incrementGoal(waterDelta: 0.25), child: const Text('+250 ml Water')),
+                      OutlinedButton(onPressed: () => controller.incrementGoal(caloriesDelta: 120, activeMinDelta: 15), child: const Text('+15 min Activity')),
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 18),
+              LayoutBuilder(
+                builder: (context, c) {
+                  final cols = c.maxWidth >= 900 ? 6 : (c.maxWidth >= 540 ? 3 : 2);
+                  final w = (c.maxWidth - (cols - 1) * 12) / cols;
+                  return Wrap(
+                    spacing: 12,
+                    runSpacing: 12,
+                    children: [
+                      SizedBox(width: w, child: AuricProgressRing(size: 98, label: 'Steps', valueText: '\${g.stepsCurrent}', targetText: '\${g.stepsTarget}', percent: FitRules.clampPct(g.stepsCurrent.toDouble(), g.stepsTarget.toDouble()))),
+                      SizedBox(width: w, child: AuricProgressRing(size: 98, label: 'Calories', valueText: '\${g.caloriesBurned}', targetText: '\${g.caloriesTarget}', percent: FitRules.clampPct(g.caloriesBurned.toDouble(), g.caloriesTarget.toDouble()))),
+                      SizedBox(width: w, child: AuricProgressRing(size: 98, label: 'Water', valueText: '\${g.waterL.toStringAsFixed(1)}L', targetText: '\${g.waterTargetL}L', percent: FitRules.clampPct(g.waterL, g.waterTargetL))),
+                      SizedBox(width: w, child: AuricProgressRing(size: 98, label: 'Protein', valueText: '\${mealSum.proteinG}g', targetText: '\${g.proteinTargetG}g', percent: FitRules.clampPct(mealSum.proteinG.toDouble(), g.proteinTargetG.toDouble()))),
+                      SizedBox(width: w, child: AuricProgressRing(size: 98, label: 'Active', valueText: '\${g.activeMin}m', targetText: '\${g.activeMinTarget}m', percent: FitRules.clampPct(g.activeMin.toDouble(), g.activeMinTarget.toDouble()))),
+                      SizedBox(width: w, child: AuricProgressRing(size: 98, label: 'Sleep', valueText: '\${g.sleepHrs}h', targetText: '\${g.sleepTargetHrs}h', percent: FitRules.clampPct(g.sleepHrs, g.sleepTargetHrs))),
+                    ],
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+        AuricSurfaceCard(
+          padding: const EdgeInsets.all(22),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Expanded(child: Text('7-Day Consistency Curve', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700))),
+                  Text('Avg \$avgConsistency%', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AuricColors.goldInk, fontFeatures: [FontFeature.tabularFigures()])),
+                ],
+              ),
+              const SizedBox(height: 18),
+              AuricTrendAreaChart(
+                labels: List.generate(g.weeklyConsistency.length.clamp(0, 7).toInt(), (i) => _days[i]),
+                values: g.weeklyConsistency.take(7).map((v) => v.toDouble()).toList(),
+                unit: '%',
+                height: 170,
+              ),
+            ],
           ),
         ),
       ],
@@ -1187,7 +1411,7 @@ class GoalsScreen extends StatelessWidget {
 }
 `);
 
-  add('lib/screens/nutrition_screen.dart', 'screens', 'dart', 'Nutrition Profile with macro presets, live TDEE targets, searchable meal Table/Cards & supplements checklist', `
+  add('lib/screens/nutrition_screen.dart', 'screens', 'dart', 'Nutrition Profile with underline macro presets, bespoke caloric donut chart, meal ledger & supplements', `
 import 'package:flutter/material.dart';
 import '../domain/fit_rules.dart';
 import '../models/fitness_models.dart';
@@ -1206,50 +1430,35 @@ class NutritionScreen extends StatelessWidget {
     final targets = FitRules.computeMacroTargets(tdee, controller.nutritionPreset);
     final sum = FitRules.summarizeMeals(controller.meals);
     final rem = targets.calories - sum.calories;
+    final presetKeys = FitRules.macroPresets.keys.toList();
 
     return ListView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.fromLTRB(24, 22, 24, 30),
       children: [
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('Nutrition Profile', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
-                const SizedBox(height: 4),
-                Text('\${controller.dietStyle} · Targets auto-computed from live TDEE (\$tdee kcal).', style: const TextStyle(color: AuricColors.inkSecondary, fontSize: 13.5)),
-              ],
-            ),
-            Wrap(
-              spacing: 8,
-              children: [
-                OutlinedButton(onPressed: () => controller.incrementGoal(waterDelta: 0.25), child: const Text('+250 ml Water')),
-                FilledButton.icon(
-                  onPressed: () => AuricDialogs.showAddMeal(context, controller),
-                  icon: const Icon(Icons.add, size: 18),
-                  label: const Text('Add Meal'),
-                ),
-              ],
-            ),
-          ],
+        AuricSectionHeader(
+          title: 'Nutrition Profile',
+          subtitle: '\${controller.dietStyle} · Targets dynamically calibrated from live TDEE (\$tdee kcal).',
+          trailing: Wrap(
+            spacing: 10,
+            runSpacing: 8,
+            children: [
+              OutlinedButton(onPressed: () => controller.incrementGoal(waterDelta: 0.25), child: const Text('+250 ml Water')),
+              FilledButton.icon(
+                onPressed: () => AuricDialogs.showAddMeal(context, controller),
+                icon: const Icon(Icons.add, size: 17),
+                label: const Text('Add Meal'),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 16),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: FitRules.macroPresets.entries.map((e) {
-            return ChoiceChip(
-              label: Text(e.value.label),
-              selected: controller.nutritionPreset == e.key,
-              onSelected: (_) => controller.setMacroPreset(e.key),
-            );
-          }).toList(),
+        AuricUnderlineTabs(
+          items: presetKeys,
+          selected: controller.nutritionPreset,
+          labelBuilder: (k) => FitRules.macroPresets[k]?.label ?? k,
+          onSelected: controller.setMacroPreset,
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 18),
         AuricKpiStrip(
           items: [
             AuricKpiItem(
@@ -1260,10 +1469,71 @@ class NutritionScreen extends StatelessWidget {
             ),
             AuricKpiItem(label: 'Protein', value: '\${sum.proteinG} g', sub: 'Target \${targets.proteinG} g · \${FitRules.clampPct(sum.proteinG.toDouble(), targets.proteinG.toDouble())}%'),
             AuricKpiItem(label: 'Carbohydrates', value: '\${sum.carbsG} g', sub: 'Target \${targets.carbsG} g · Fiber \${sum.fiberG} g'),
-            AuricKpiItem(label: 'Fats & Water', value: '\${sum.fatG} g', sub: 'Target \${targets.fatG} g · \${controller.goals.waterL.toStringAsFixed(1)} L'),
+            AuricKpiItem(label: 'Healthy Fats', value: '\${sum.fatG} g', sub: 'Target \${targets.fatG} g · \${controller.goals.waterL.toStringAsFixed(1)} L water'),
           ],
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 18),
+        LayoutBuilder(
+          builder: (context, c) {
+            final donutCard = AuricSurfaceCard(
+              padding: const EdgeInsets.all(22),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Caloric Split', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 18),
+                  Center(
+                    child: AuricMacroDonutChart(
+                      proteinG: sum.proteinG.toDouble(),
+                      carbsG: sum.carbsG.toDouble(),
+                      fatG: sum.fatG.toDouble(),
+                      calories: sum.calories,
+                    ),
+                  ),
+                ],
+              ),
+            );
+
+            final barsCard = AuricSurfaceCard(
+              padding: const EdgeInsets.all(22),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Macro Progress & Supplements', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 16),
+                  _bar('Protein', sum.proteinG.toDouble(), targets.proteinG.toDouble(), 'g', AuricColors.gold),
+                  _bar('Carbohydrates', sum.carbsG.toDouble(), targets.carbsG.toDouble(), 'g', AuricColors.info),
+                  _bar('Healthy Fats', sum.fatG.toDouble(), targets.fatG.toDouble(), 'g', AuricColors.goldDeep),
+                  _bar('Hydration', controller.goals.waterL, controller.goals.waterTargetL, 'L', AuricColors.ok),
+                  const Divider(height: 26),
+                  const Text('Daily Supplements', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AuricColors.goldInk)),
+                  const SizedBox(height: 6),
+                  ...controller.supplements.map((sp) => CheckboxListTile(
+                        contentPadding: EdgeInsets.zero,
+                        dense: true,
+                        value: sp.taken,
+                        title: Text(sp.name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5)),
+                        subtitle: Text(sp.dose, style: const TextStyle(fontSize: 12, color: AuricColors.inkMuted)),
+                        onChanged: (_) => controller.toggleSupplement(sp.id),
+                      )),
+                ],
+              ),
+            );
+
+            if (c.maxWidth >= 860) {
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(width: 310, child: donutCard),
+                  const SizedBox(width: 18),
+                  Expanded(child: barsCard),
+                ],
+              );
+            }
+            return Column(children: [donutCard, const SizedBox(height: 18), barsCard]);
+          },
+        ),
+        const SizedBox(height: 18),
         AuricResponsiveDataView<MealEntry>(
           title: 'Daily Meals',
           items: controller.meals,
@@ -1283,22 +1553,22 @@ class NutritionScreen extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(m.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                Text(m.name, style: const TextStyle(fontWeight: FontWeight.w600)),
                 Text('\${m.time} · Fiber \${m.fiberG.toInt()} g', style: const TextStyle(fontSize: 11, color: AuricColors.inkMuted)),
               ],
             )),
             DataCell(AuricStatusLabel(label: m.slot, tone: AuricTone.gold)),
-            DataCell(Text('\${m.proteinG.toInt()} g')),
-            DataCell(Text('\${m.carbsG.toInt()} g')),
-            DataCell(Text('\${m.fatG.toInt()} g')),
-            DataCell(Text('\${m.calories} kcal')),
+            DataCell(Text('\${m.proteinG.toInt()} g', style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()]))),
+            DataCell(Text('\${m.carbsG.toInt()} g', style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()]))),
+            DataCell(Text('\${m.fatG.toInt()} g', style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()]))),
+            DataCell(Text('\${m.calories} kcal', style: const TextStyle(color: AuricColors.goldInk, fontWeight: FontWeight.w600, fontFeatures: [FontFeature.tabularFigures()]))),
             DataCell(TextButton(
               onPressed: () => controller.deleteMeal(m.id),
               child: const Text('Remove', style: TextStyle(color: AuricColors.danger)),
             )),
           ],
           cardBuilder: (_, m) => Container(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(15),
             decoration: BoxDecoration(
               color: AuricColors.surfaceAlt,
               borderRadius: BorderRadius.circular(10),
@@ -1310,11 +1580,11 @@ class NutritionScreen extends StatelessWidget {
                 Row(
                   children: [
                     Expanded(child: Text(m.name, style: const TextStyle(fontWeight: FontWeight.w700))),
-                    Text('\${m.calories} kcal', style: const TextStyle(color: AuricColors.goldInk, fontWeight: FontWeight.w700)),
+                    Text('\${m.calories} kcal', style: const TextStyle(color: AuricColors.goldBright, fontWeight: FontWeight.w700, fontFeatures: [FontFeature.tabularFigures()])),
                   ],
                 ),
                 const SizedBox(height: 4),
-                Text('\${m.slot} · \${m.time} · P \${m.proteinG.toInt()}g · C \${m.carbsG.toInt()}g · F \${m.fatG.toInt()}g', style: const TextStyle(fontSize: 12, color: AuricColors.inkMuted)),
+                Text('\${m.slot} · \${m.time} · P \${m.proteinG.toInt()}g · C \${m.carbsG.toInt()}g · F \${m.fatG.toInt()}g', style: const TextStyle(fontSize: 12, color: AuricColors.inkMuted, fontFeatures: [FontFeature.tabularFigures()])),
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton(onPressed: () => controller.deleteMeal(m.id), child: const Text('Remove', style: TextStyle(color: AuricColors.danger))),
@@ -1323,58 +1593,34 @@ class NutritionScreen extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(height: 16),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('Macro Split & Daily Supplements', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                const SizedBox(height: 14),
-                _bar('Protein', sum.proteinG.toDouble(), targets.proteinG.toDouble(), 'g'),
-                _bar('Carbohydrates', sum.carbsG.toDouble(), targets.carbsG.toDouble(), 'g'),
-                _bar('Healthy Fats', sum.fatG.toDouble(), targets.fatG.toDouble(), 'g'),
-                _bar('Hydration', controller.goals.waterL, controller.goals.waterTargetL, 'L'),
-                const Divider(height: 24),
-                const Text('DAILY SUPPLEMENTS', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, letterSpacing: 0.9, color: AuricColors.inkMuted)),
-                const SizedBox(height: 6),
-                ...controller.supplements.map((sp) => CheckboxListTile(
-                      contentPadding: EdgeInsets.zero,
-                      value: sp.taken,
-                      title: Text(sp.name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5)),
-                      subtitle: Text(sp.dose, style: const TextStyle(fontSize: 12, color: AuricColors.inkMuted)),
-                      onChanged: (_) => controller.toggleSupplement(sp.id),
-                    )),
-              ],
-            ),
-          ),
-        ),
       ],
     );
   }
 
-  Widget _bar(String label, double cur, double tgt, String unit) {
+  Widget _bar(String label, double cur, double tgt, String unit, Color color) {
     final pct = FitRules.clampPct(cur, tgt);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: 13),
       child: Column(
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-              Text('\${cur.toStringAsFixed(unit == "L" ? 1 : 0)} / \${tgt.toStringAsFixed(unit == "L" ? 1 : 0)} \$unit (\$pct%)', style: const TextStyle(fontSize: 12, color: AuricColors.inkMuted, fontFeatures: [FontFeature.tabularFigures()])),
+              Text(
+                '\${cur.toStringAsFixed(unit == "L" ? 1 : 0)} / \${tgt.toStringAsFixed(unit == "L" ? 1 : 0)} \$unit (\$pct%)',
+                style: const TextStyle(fontSize: 12, color: AuricColors.inkMuted, fontFeatures: [FontFeature.tabularFigures()]),
+              ),
             ],
           ),
-          const SizedBox(height: 5),
+          const SizedBox(height: 6),
           ClipRRect(
-            borderRadius: BorderRadius.circular(5),
+            borderRadius: BorderRadius.circular(4),
             child: LinearProgressIndicator(
               value: pct / 100.0,
-              minHeight: 8,
+              minHeight: 6,
               backgroundColor: AuricColors.border,
-              valueColor: AlwaysStoppedAnimation<Color>(pct >= 100 ? AuricColors.ok : AuricColors.gold),
+              valueColor: AlwaysStoppedAnimation<Color>(pct >= 100 ? AuricColors.ok : color),
             ),
           ),
         ],
@@ -1384,7 +1630,7 @@ class NutritionScreen extends StatelessWidget {
 }
 `);
 
-  add('lib/screens/health_screen.dart', 'screens', 'dart', 'Health Profile & Biometrics with BMI/BMR/TDEE, clinical notes, check-in history & Update modal', `
+  add('lib/screens/health_screen.dart', 'screens', 'dart', 'Health Profile & Biometrics with readiness dial, HRV/weight smooth area trend chart & clinical ledger', `
 import 'package:flutter/material.dart';
 import '../domain/fit_rules.dart';
 import '../models/fitness_models.dart';
@@ -1393,42 +1639,50 @@ import '../theme/auric_theme.dart';
 import '../widgets/auric_dialogs.dart';
 import '../widgets/gold_widgets.dart';
 
-class HealthScreen extends StatelessWidget {
+class HealthScreen extends StatefulWidget {
   const HealthScreen({super.key, required this.controller});
   final FitnessController controller;
 
   @override
+  State<HealthScreen> createState() => _HealthScreenState();
+}
+
+class _HealthScreenState extends State<HealthScreen> {
+  String _metric = 'HRV';
+
+  @override
   Widget build(BuildContext context) {
-    final h = controller.health;
+    final ctrl = widget.controller;
+    final h = ctrl.health;
     final bmi = FitRules.calculateBmi(h.weightKg, h.heightCm);
     final bmr = FitRules.calculateBmr(h);
     final tdee = FitRules.calculateTdee(h);
+    final ordered = h.logs.reversed.toList();
+    final labels = ordered.map((e) => e.date.length >= 10 ? e.date.substring(5) : e.date).toList();
+    final values = switch (_metric) {
+      'Weight' => ordered.map((e) => e.weightKg).toList(),
+      'Sleep' => ordered.map((e) => e.sleepHrs).toList(),
+      _ => ordered.map((e) => e.hrvMs.toDouble()).toList(),
+    };
+    final unit = switch (_metric) {
+      'Weight' => ' kg',
+      'Sleep' => ' h',
+      _ => ' ms',
+    };
 
     return ListView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.fromLTRB(24, 22, 24, 30),
       children: [
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Health Profile & Biometrics', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
-                SizedBox(height: 4),
-                Text('Body composition, resting cardiovascular markers, metabolic baselines & safety notes.', style: TextStyle(color: AuricColors.inkSecondary, fontSize: 13.5)),
-              ],
-            ),
-            FilledButton.icon(
-              onPressed: () => AuricDialogs.showEditHealth(context, controller),
-              icon: const Icon(Icons.monitor_heart_outlined, size: 18),
-              label: const Text('Update Biometrics'),
-            ),
-          ],
+        AuricSectionHeader(
+          title: 'Health & Biometrics',
+          subtitle: 'Cardiovascular recovery markers, metabolic baselines, body composition trends, and coaching safety notes.',
+          trailing: FilledButton.icon(
+            onPressed: () => AuricDialogs.showEditHealth(context, ctrl),
+            icon: const Icon(Icons.monitor_heart_outlined, size: 17),
+            label: const Text('Update Biometrics'),
+          ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 18),
         AuricKpiStrip(
           items: [
             AuricKpiItem(label: 'BMI & Body Fat', value: '\${bmi.bmi}', sub: '\${bmi.category} · \${h.bodyFatPct}% body fat', highlightGold: true),
@@ -1437,25 +1691,92 @@ class HealthScreen extends StatelessWidget {
             AuricKpiItem(label: 'HRV & Readiness', value: '\${h.readinessScore}', sub: 'HRV \${h.hrvMs} ms · \${h.weightKg} kg'),
           ],
         ),
-        const SizedBox(height: 16),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('Profile & Clinical Notes', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                const SizedBox(height: 12),
-                _kv('Height / Weight', '\${h.heightCm} cm · \${h.weightKg} kg'),
-                _kv('Age / Sex', '\${h.age} yrs · \${h.sex}'),
-                _kv('Blood Pressure', '\${h.bloodPressure} mmHg'),
-                _kv('Allergies', h.allergies.isEmpty ? 'None listed' : h.allergies),
-                _kv('Injury Notes', h.injuries.isEmpty ? 'Cleared for full training' : h.injuries),
-              ],
-            ),
+        const SizedBox(height: 18),
+        LayoutBuilder(
+          builder: (context, c) {
+            final readinessCard = AuricSurfaceCard(
+              goldAccent: true,
+              padding: const EdgeInsets.all(22),
+              child: Column(
+                children: [
+                  const Text('Recovery Readiness', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 18),
+                  AuricProgressRing(
+                    size: 132,
+                    label: 'Readiness Score',
+                    valueText: '\${h.readinessScore}',
+                    targetText: '100',
+                    percent: h.readinessScore,
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    'HRV \${h.hrvMs} ms · RHR \${h.restingHr} bpm',
+                    style: const TextStyle(fontSize: 12.5, color: AuricColors.inkSecondary, fontFeatures: [FontFeature.tabularFigures()]),
+                  ),
+                ],
+              ),
+            );
+
+            final trendCard = AuricSurfaceCard(
+              padding: const EdgeInsets.all(22),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 8,
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      const Text('Biometric Trend', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                      AuricUnderlineTabs(
+                        items: const ['HRV', 'Weight', 'Sleep'],
+                        selected: _metric,
+                        onSelected: (m) => setState(() => _metric = m),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  AuricTrendAreaChart(
+                    labels: labels,
+                    values: values,
+                    unit: unit,
+                    accentColor: _metric == 'Sleep' ? AuricColors.info : AuricColors.gold,
+                  ),
+                ],
+              ),
+            );
+
+            if (c.maxWidth >= 860) {
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(width: 280, child: readinessCard),
+                  const SizedBox(width: 18),
+                  Expanded(child: trendCard),
+                ],
+              );
+            }
+            return Column(children: [readinessCard, const SizedBox(height: 18), trendCard]);
+          },
+        ),
+        const SizedBox(height: 18),
+        AuricSurfaceCard(
+          padding: const EdgeInsets.all(22),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Profile & Clinical Notes', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 12),
+              _kv('Height / Weight', '\${h.heightCm} cm · \${h.weightKg} kg'),
+              _kv('Age / Sex', '\${h.age} yrs · \${h.sex}'),
+              _kv('Blood Pressure', '\${h.bloodPressure} mmHg'),
+              _kv('Allergies', h.allergies.isEmpty ? 'None listed' : h.allergies),
+              _kv('Injury Notes', h.injuries.isEmpty ? 'Cleared for full training' : h.injuries),
+            ],
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 18),
         AuricResponsiveDataView<HealthLogEntry>(
           title: 'Biometric Check-Ins',
           items: h.logs,
@@ -1471,14 +1792,14 @@ class HealthScreen extends StatelessWidget {
           ],
           rowCells: (r) => [
             DataCell(Text(r.date, style: const TextStyle(fontWeight: FontWeight.w600))),
-            DataCell(Text('\${r.weightKg} kg')),
-            DataCell(Text('\${r.restingHr} bpm')),
-            DataCell(Text('\${r.hrvMs} ms')),
-            DataCell(Text('\${r.sleepHrs} hrs')),
+            DataCell(Text('\${r.weightKg} kg', style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()]))),
+            DataCell(Text('\${r.restingHr} bpm', style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()]))),
+            DataCell(Text('\${r.hrvMs} ms', style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()]))),
+            DataCell(Text('\${r.sleepHrs} hrs', style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()]))),
             DataCell(AuricStatusLabel(label: r.energy, tone: r.energy == 'High' ? AuricTone.ok : AuricTone.gold)),
           ],
           cardBuilder: (_, r) => Container(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(15),
             decoration: BoxDecoration(
               color: AuricColors.surfaceAlt,
               borderRadius: BorderRadius.circular(10),
@@ -1494,8 +1815,8 @@ class HealthScreen extends StatelessWidget {
                     AuricStatusLabel(label: r.energy, tone: r.energy == 'High' ? AuricTone.ok : AuricTone.gold),
                   ],
                 ),
-                const SizedBox(height: 4),
-                Text('\${r.weightKg} kg · RHR \${r.restingHr} bpm · HRV \${r.hrvMs} ms · \${r.sleepHrs} hrs sleep', style: const TextStyle(fontSize: 12, color: AuricColors.inkMuted)),
+                const SizedBox(height: 5),
+                Text('\${r.weightKg} kg · RHR \${r.restingHr} bpm · HRV \${r.hrvMs} ms · \${r.sleepHrs} hrs sleep', style: const TextStyle(fontSize: 12, color: AuricColors.inkMuted, fontFeatures: [FontFeature.tabularFigures()])),
               ],
             ),
           ),
@@ -1504,8 +1825,11 @@ class HealthScreen extends StatelessWidget {
     );
   }
 
-  Widget _kv(String k, String v) => Padding(
-        padding: const EdgeInsets.only(bottom: 10),
+  Widget _kv(String k, String v) => Container(
+        padding: const EdgeInsets.symmetric(vertical: 9),
+        decoration: const BoxDecoration(
+          border: Border(bottom: BorderSide(color: AuricColors.borderSubtle)),
+        ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

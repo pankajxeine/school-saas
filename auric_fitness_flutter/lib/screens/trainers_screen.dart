@@ -23,106 +23,128 @@ class _TrainersScreenState extends State<TrainersScreen> {
     final list = ctrl.trainers.where((t) => _filter == 'All' || t.specialty == _filter).toList();
 
     return ListView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.fromLTRB(24, 22, 24, 30),
       children: [
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Trainer Portfolio', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
-                SizedBox(height: 4),
-                Text('Certified performance coaches leading strength, HIIT, conditioning, mobility & nutrition.', style: TextStyle(color: AuricColors.inkSecondary, fontSize: 13.5)),
-              ],
-            ),
-            FilledButton.icon(
-              onPressed: () => AuricDialogs.showAddTrainer(context, ctrl),
-              icon: const Icon(Icons.person_add_outlined, size: 18),
-              label: const Text('Add Trainer'),
-            ),
-          ],
+        AuricSectionHeader(
+          title: 'Coaching Faculty',
+          subtitle: 'Certified performance specialists leading strength, HIIT conditioning, mobility, and precision nutrition.',
+          trailing: FilledButton.icon(
+            onPressed: () => AuricDialogs.showAddTrainer(context, ctrl),
+            icon: const Icon(Icons.person_add_outlined, size: 17),
+            label: const Text('Add Trainer'),
+          ),
         ),
         const SizedBox(height: 16),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: _specs.map((s) {
-            return ChoiceChip(
-              label: Text(s),
-              selected: _filter == s,
-              onSelected: (_) => setState(() => _filter = s),
-            );
-          }).toList(),
+        AuricUnderlineTabs(
+          items: _specs,
+          selected: _filter,
+          onSelected: (s) => setState(() => _filter = s),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 20),
         if (list.isEmpty)
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(28),
-              child: Text('No coaches listed under $_filter yet. Add a trainer or pick another specialty.', textAlign: TextAlign.center, style: const TextStyle(color: AuricColors.inkMuted)),
+          AuricSurfaceCard(
+            padding: const EdgeInsets.all(32),
+            child: Column(
+              children: [
+                Text('No coaches assigned to $_filter yet.', style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
+                const SizedBox(height: 6),
+                const Text('Add a specialist or choose another discipline above.', style: TextStyle(color: AuricColors.inkMuted, fontSize: 13)),
+              ],
             ),
           )
         else
           LayoutBuilder(
             builder: (context, c) {
               final cols = c.maxWidth >= 980 ? 3 : (c.maxWidth >= 600 ? 2 : 1);
-              final w = (c.maxWidth - (cols - 1) * 14) / cols;
+              final w = (c.maxWidth - (cols - 1) * 16) / cols;
               return Wrap(
-                spacing: 14,
-                runSpacing: 14,
+                spacing: 16,
+                runSpacing: 16,
                 children: list.map((t) {
                   return SizedBox(
                     width: w,
-                    child: Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                AuricAvatarBadge(name: t.name, size: 52),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text('${t.specialty} · ${t.experienceYears} yrs', style: const TextStyle(fontSize: 11.5, color: AuricColors.goldInk, fontWeight: FontWeight.w600)),
-                                      Text(t.name, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-                                      Text(t.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: AuricColors.inkMuted)),
-                                    ],
-                                  ),
+                    child: AuricSurfaceCard(
+                      goldAccent: t.id == 'co-marcus',
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              AuricAvatarBadge(
+                                name: t.name,
+                                size: 64,
+                                photoAsset: AuricAssets.portraitForTrainer(t.id),
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      '${t.specialty} · ${t.experienceYears} yrs',
+                                      style: const TextStyle(fontSize: 11.5, color: AuricColors.goldInk, fontWeight: FontWeight.w600),
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      t.name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700, letterSpacing: -0.3),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      t.title,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(fontSize: 12, color: AuricColors.inkMuted),
+                                    ),
+                                  ],
                                 ),
-                              ],
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            t.bio,
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 13, color: AuricColors.inkSecondary, height: 1.5),
+                          ),
+                          const SizedBox(height: 16),
+                          Container(
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            decoration: const BoxDecoration(
+                              border: Border(
+                                top: BorderSide(color: AuricColors.borderSubtle),
+                                bottom: BorderSide(color: AuricColors.borderSubtle),
+                              ),
                             ),
-                            const SizedBox(height: 12),
-                            Text(t.bio, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: AuricColors.inkSecondary, height: 1.4)),
-                            const SizedBox(height: 12),
-                            Row(
+                            child: Row(
                               children: [
-                                Expanded(child: _miniStat('Trainees', '${t.activeTrainees}')),
-                                Expanded(child: _miniStat('Rating', '${t.rating.toStringAsFixed(1)} ★')),
+                                Expanded(child: _stat('Roster', '${t.activeTrainees} athletes')),
+                                Container(width: 1, height: 28, color: AuricColors.borderSubtle),
+                                const SizedBox(width: 14),
+                                Expanded(child: _stat('Rating', '${t.rating.toStringAsFixed(1)} / 5.0', gold: true)),
                               ],
                             ),
-                            const SizedBox(height: 10),
-                            Text(t.certifications.join(' · '), style: const TextStyle(fontSize: 11, color: AuricColors.inkMuted)),
-                            const SizedBox(height: 12),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: FilledButton(
-                                    onPressed: () => AuricDialogs.showTrainerDetail(context, ctrl, t, widget.onOpenTrack),
-                                    child: const Text('Inspect Coach'),
-                                  ),
-                                ),
-                              ],
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            t.certifications.join(' · '),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 11.5, color: AuricColors.inkMuted),
+                          ),
+                          const SizedBox(height: 16),
+                          SizedBox(
+                            width: double.infinity,
+                            child: FilledButton(
+                              onPressed: () => AuricDialogs.showTrainerDetail(context, ctrl, t, widget.onOpenTrack),
+                              child: const Text('Inspect Coach'),
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
                     ),
                   );
@@ -134,20 +156,20 @@ class _TrainersScreenState extends State<TrainersScreen> {
     );
   }
 
-  Widget _miniStat(String label, String val) => Container(
-        margin: const EdgeInsets.only(right: 6),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-        decoration: BoxDecoration(
-          color: AuricColors.surfaceAlt,
-          borderRadius: BorderRadius.circular(7),
-          border: Border.all(color: AuricColors.borderSubtle),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label.toUpperCase(), style: const TextStyle(fontSize: 9.5, color: AuricColors.inkMuted, letterSpacing: 0.7)),
-            Text(val, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AuricColors.ink, fontFeatures: [FontFeature.tabularFigures()])),
-          ],
-        ),
+  Widget _stat(String label, String val, {bool gold = false}) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: const TextStyle(fontSize: 11, color: AuricColors.inkMuted)),
+          const SizedBox(height: 2),
+          Text(
+            val,
+            style: TextStyle(
+              fontSize: 14.5,
+              fontWeight: FontWeight.w700,
+              color: gold ? AuricColors.goldBright : AuricColors.ink,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
       );
 }
