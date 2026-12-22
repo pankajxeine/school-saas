@@ -29,21 +29,25 @@ class AdaptiveAuricShell extends StatelessWidget {
 
   static const _items = [
     _NavItem(index: 0, group: 'Studio', label: 'Overview', shortLabel: 'Home', icon: Icons.dashboard_outlined),
-    _NavItem(index: 1, group: 'Studio', label: 'Trainer Portfolio', shortLabel: 'Coaches', icon: Icons.badge_outlined),
-    _NavItem(index: 2, group: 'Studio', label: 'Trainee Portfolio', shortLabel: 'Athletes', icon: Icons.groups_outlined),
+    _NavItem(index: 1, group: 'Studio', label: 'Coaching Faculty', shortLabel: 'Coaches', icon: Icons.badge_outlined),
+    _NavItem(index: 2, group: 'Studio', label: 'Athlete Roster', shortLabel: 'Athletes', icon: Icons.groups_outlined),
     _NavItem(index: 3, group: 'Training', label: 'Training Profiles', shortLabel: 'Training', icon: Icons.fitness_center_outlined),
     _NavItem(index: 4, group: 'Training', label: 'Daily Workout Track', shortLabel: 'Track', icon: Icons.calendar_today_outlined),
-    _NavItem(index: 5, group: 'Training', label: 'Daily Goals', shortLabel: 'Goals', icon: Icons.track_changes_outlined),
-    _NavItem(index: 6, group: 'Body & Recovery', label: 'Nutrition Profile', shortLabel: 'Nutrition', icon: Icons.local_fire_department_outlined),
-    _NavItem(index: 7, group: 'Body & Recovery', label: 'Health Profile', shortLabel: 'Health', icon: Icons.favorite_outline),
+    _NavItem(index: 5, group: 'Training', label: 'Exercise Library', shortLabel: 'Library', icon: Icons.menu_book_outlined),
+    _NavItem(index: 6, group: 'Training', label: 'Weekly Programs', shortLabel: 'Programs', icon: Icons.view_week_outlined),
+    _NavItem(index: 7, group: 'Training', label: 'PRs & 1RM Lab', shortLabel: '1RM Lab', icon: Icons.emoji_events_outlined),
+    _NavItem(index: 8, group: 'Wellness', label: 'Daily Goals', shortLabel: 'Goals', icon: Icons.track_changes_outlined),
+    _NavItem(index: 9, group: 'Wellness', label: 'Nutrition Profile', shortLabel: 'Nutrition', icon: Icons.local_fire_department_outlined),
+    _NavItem(index: 10, group: 'Wellness', label: 'Health & Biometrics', shortLabel: 'Health', icon: Icons.favorite_outline),
   ];
 
-  static const _groups = ['Studio', 'Training', 'Body & Recovery'];
+  static const _groups = ['Studio', 'Training', 'Wellness'];
 
   String? _countFor(int idx) => switch (idx) {
         1 => '${controller.trainers.length}',
         2 => '${controller.trainees.length}',
         3 => '${controller.workouts.length}',
+        6 => '${controller.programs.length}',
         _ => null,
       };
 
@@ -208,7 +212,7 @@ class AdaptiveAuricShell extends StatelessWidget {
       );
     }
 
-    const mobileIndices = [0, 1, 4, 5, 6];
+    const mobileIndices = [0, 4, 5, 6, 8];
     final mIdx = mobileIndices.indexOf(currentIndex);
 
     return Scaffold(

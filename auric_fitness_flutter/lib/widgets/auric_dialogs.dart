@@ -8,58 +8,6 @@ import 'gold_widgets.dart';
 class AuricDialogs {
   const AuricDialogs._();
 
-  static void showTrainerDetail(BuildContext context, FitnessController ctrl, TrainerProfile t, VoidCallback onOpenTrack) {
-    final clients = ctrl.trainees.where((c) => c.coachId == t.id).map((c) => c.name).toList();
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Row(
-          children: [
-            AuricAvatarBadge(name: t.name, size: 48, photoAsset: AuricAssets.portraitForTrainer(t.id)),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(t.name),
-                  Text('${t.title} · ${t.availability}', style: const TextStyle(fontSize: 12, color: AuricColors.goldInk)),
-                ],
-              ),
-            ),
-          ],
-        ),
-        content: SizedBox(
-          width: 480,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(t.bio, style: const TextStyle(color: AuricColors.inkSecondary, height: 1.45)),
-                const Divider(height: 22),
-                _kv('Verified Outcome', t.outcome, gold: true),
-                _kv('Certifications', t.certifications.join(', ')),
-                _kv('Programs', t.programs.join(' · ')),
-                _kv('Rating', '${t.rating.toStringAsFixed(1)} / 5.0 · ${t.experienceYears} yrs exp'),
-                _kv('Assigned Trainees (${clients.length})', clients.isEmpty ? 'Accepting new athletes' : clients.join(', ')),
-              ],
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Close')),
-          FilledButton(
-            onPressed: () {
-              Navigator.of(ctx).pop();
-              onOpenTrack();
-            },
-            child: const Text('Open Daily Track'),
-          ),
-        ],
-      ),
-    );
-  }
-
   static void showAddTrainer(BuildContext context, FitnessController ctrl) {
     final nameCtrl = TextEditingController();
     final titleCtrl = TextEditingController(text: 'Strength & Performance Coach');
@@ -122,47 +70,6 @@ class AuricDialogs {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  static void showTraineeDetail(BuildContext context, FitnessController ctrl, TraineeProfile tr) {
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Row(
-          children: [
-            AuricAvatarBadge(name: tr.name, size: 48, photoAsset: AuricAssets.portraitForTrainee(tr.id)),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(tr.name),
-                  Text('${tr.phase} · Coach ${ctrl.coachName(tr.coachId)}', style: const TextStyle(fontSize: 12, color: AuricColors.goldInk)),
-                ],
-              ),
-            ),
-          ],
-        ),
-        content: SizedBox(
-          width: 480,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('${tr.goal} — ${tr.notes}', style: const TextStyle(color: AuricColors.inkSecondary, height: 1.45)),
-              const Divider(height: 22),
-              _kv('Weight / Body Fat', '${tr.weightKg} kg · ${tr.bodyFatPct}% BF', gold: true),
-              _kv('Measurements (cm)', 'Waist ${tr.waistCm} · Chest ${tr.chestCm} · Hip ${tr.hipCm} · Arm ${tr.armCm}'),
-              _kv('Strength PRs', 'Bench ${tr.benchKg} kg · Squat ${tr.squatKg} kg · Deadlift ${tr.deadliftKg} kg'),
-              _kv('5K Time / Streak', '${tr.run5k} · ${tr.streakDays} days · ${tr.adherencePct}% adherence'),
-            ],
-          ),
-        ),
-        actions: [
-          FilledButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Done')),
-        ],
       ),
     );
   }
@@ -323,54 +230,98 @@ class AuricDialogs {
     final setsCtrl = TextEditingController(text: '3');
     final repsCtrl = TextEditingController(text: '10');
     final weightCtrl = TextEditingController(text: '40');
+    String primaryMuscle = 'Chest';
+    final secondaryMuscles = <String>{};
+    const muscles = ['Chest', 'Back', 'Legs', 'Shoulders', 'Biceps', 'Triceps', 'Arms', 'Core', 'Glutes', 'Cardio'];
 
     showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Add Exercise to Daily Track'),
-        content: SizedBox(
-          width: 420,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'Exercise Name')),
-                const SizedBox(height: 12),
-                Row(children: [
-                  Expanded(child: TextField(controller: tempoCtrl, decoration: const InputDecoration(labelText: 'Tempo'))),
-                  const SizedBox(width: 10),
-                  Expanded(child: TextField(controller: restCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Rest (sec)'))),
-                ]),
-                const SizedBox(height: 12),
-                Row(children: [
-                  Expanded(child: TextField(controller: setsCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Sets'))),
-                  const SizedBox(width: 10),
-                  Expanded(child: TextField(controller: repsCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Reps'))),
-                  const SizedBox(width: 10),
-                  Expanded(child: TextField(controller: weightCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Weight (kg)'))),
-                ]),
-              ],
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) => AlertDialog(
+          title: const Text('Add Custom Exercise to Track'),
+          content: SizedBox(
+            width: 460,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'Exercise Name')),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<String>(
+                    initialValue: primaryMuscle,
+                    decoration: const InputDecoration(labelText: 'Primary Muscle Group'),
+                    items: muscles.map((m) => DropdownMenuItem(value: m, child: Text(m))).toList(),
+                    onChanged: (v) {
+                      if (v != null) {
+                        setState(() {
+                          primaryMuscle = v;
+                          secondaryMuscles.remove(v);
+                        });
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  const Text('Secondary Muscles (optional multi-muscle)', style: TextStyle(fontSize: 11.5, color: AuricColors.inkMuted)),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: muscles.where((m) => m != primaryMuscle).map((m) {
+                      final on = secondaryMuscles.contains(m);
+                      return FilterChip(
+                        label: Text(m, style: const TextStyle(fontSize: 11.5)),
+                        selected: on,
+                        showCheckmark: false,
+                        onSelected: (sel) => setState(() {
+                          if (sel) {
+                            secondaryMuscles.add(m);
+                          } else {
+                            secondaryMuscles.remove(m);
+                          }
+                        }),
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(children: [
+                    Expanded(child: TextField(controller: tempoCtrl, decoration: const InputDecoration(labelText: 'Tempo'))),
+                    const SizedBox(width: 10),
+                    Expanded(child: TextField(controller: restCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Rest (sec)'))),
+                  ]),
+                  const SizedBox(height: 12),
+                  Row(children: [
+                    Expanded(child: TextField(controller: setsCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Sets'))),
+                    const SizedBox(width: 10),
+                    Expanded(child: TextField(controller: repsCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Reps'))),
+                    const SizedBox(width: 10),
+                    Expanded(child: TextField(controller: weightCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Weight (kg)'))),
+                  ]),
+                ],
+              ),
             ),
           ),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),
+            FilledButton(
+              onPressed: () {
+                if (nameCtrl.text.trim().isEmpty) return;
+                ctrl.addExerciseToActiveDay(
+                  name: nameCtrl.text.trim(),
+                  tempo: tempoCtrl.text.trim(),
+                  restSec: int.tryParse(restCtrl.text) ?? 90,
+                  setsCount: int.tryParse(setsCtrl.text) ?? 3,
+                  reps: int.tryParse(repsCtrl.text) ?? 10,
+                  weightKg: double.tryParse(weightCtrl.text) ?? 20,
+                  primaryMuscle: primaryMuscle,
+                  secondaryMuscles: secondaryMuscles.toList(),
+                );
+                Navigator.of(ctx).pop();
+              },
+              child: const Text('Add Exercise'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),
-          FilledButton(
-            onPressed: () {
-              if (nameCtrl.text.trim().isEmpty) return;
-              ctrl.addExerciseToActiveDay(
-                name: nameCtrl.text.trim(),
-                tempo: tempoCtrl.text.trim(),
-                restSec: int.tryParse(restCtrl.text) ?? 90,
-                setsCount: int.tryParse(setsCtrl.text) ?? 3,
-                reps: int.tryParse(repsCtrl.text) ?? 10,
-                weightKg: double.tryParse(weightCtrl.text) ?? 20,
-              );
-              Navigator.of(ctx).pop();
-            },
-            child: const Text('Add Exercise'),
-          ),
-        ],
       ),
     );
   }

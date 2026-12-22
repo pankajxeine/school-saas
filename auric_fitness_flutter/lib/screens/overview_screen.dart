@@ -34,7 +34,7 @@ class OverviewScreen extends StatelessWidget {
           primaryLabel: 'Start Today\'s Workout',
           onPrimary: () => onNavigate(4),
           secondaryLabel: 'Review Daily Goals',
-          onSecondary: () => onNavigate(5),
+          onSecondary: () => onNavigate(8),
           footnote: '${controller.activeTrainee.name}  ·  ${controller.activeTrainee.phase}  ·  Coach ${controller.coachName(controller.activeTrainee.coachId)}',
         ),
         const SizedBox(height: 18),

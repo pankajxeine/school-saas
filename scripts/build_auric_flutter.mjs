@@ -3,8 +3,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import { addAuricExerciseCatalog } from './auric_exercise_catalog.mjs';
 import { addAuricWidgets } from './auric_widgets.mjs';
 import { addAuricScreens } from './auric_screens.mjs';
+import { addAuricExtraScreens } from './auric_extra_screens.mjs';
 
 const ROOT = process.cwd();
 const OUT_DIR = path.join(ROOT, 'auric_fitness_flutter');
@@ -799,6 +801,11 @@ class TrackExercise {
     required this.tempo,
     required this.cue,
     required this.sets,
+    this.catalogId = '',
+    this.primaryMuscle = 'Chest',
+    this.secondaryMuscles = const [],
+    this.equipment = 'Barbell',
+    this.alternativeIds = const [],
   });
 
   final String id;
@@ -807,6 +814,13 @@ class TrackExercise {
   final String tempo;
   final String cue;
   final List<ExerciseSet> sets;
+  final String catalogId;
+  final String primaryMuscle;
+  final List<String> secondaryMuscles;
+  final String equipment;
+  final List<String> alternativeIds;
+
+  List<String> get allMuscles => [primaryMuscle, ...secondaryMuscles];
 
   factory TrackExercise.fromJson(Map<String, dynamic> j) => TrackExercise(
         id: _s(j['id']),
@@ -814,10 +828,49 @@ class TrackExercise {
         restSec: _i(j['restSec'], 90),
         tempo: _s(j['tempo'], '3-1-1-0'),
         cue: _s(j['cue']),
+        catalogId: _s(j['catalogId']),
+        primaryMuscle: _s(j['primaryMuscle'], 'Chest'),
+        secondaryMuscles: (j['secondaryMuscles'] as List? ?? const []).map((e) => e.toString()).toList(),
+        equipment: _s(j['equipment'], 'Barbell'),
+        alternativeIds: (j['alternativeIds'] as List? ?? const []).map((e) => e.toString()).toList(),
         sets: (j['sets'] as List? ?? const [])
             .map((e) => ExerciseSet.fromJson(Map<String, dynamic>.from(e as Map)))
             .toList(),
       );
+}
+
+class ProgramDay {
+  const ProgramDay({
+    required this.title,
+    required this.modality,
+    required this.targetMin,
+    required this.targetMuscles,
+    required this.exerciseIds,
+  });
+
+  final String title;
+  final String modality;
+  final int targetMin;
+  final List<String> targetMuscles;
+  final List<String> exerciseIds;
+}
+
+class CustomProgram {
+  const CustomProgram({
+    required this.id,
+    required this.name,
+    required this.level,
+    required this.weeks,
+    required this.description,
+    required this.days,
+  });
+
+  final String id;
+  final String name;
+  final String level;
+  final int weeks;
+  final String description;
+  final List<ProgramDay> days;
 }
 
 class DailyTrackDay {
@@ -1254,6 +1307,23 @@ class FitRules {
     final avg = (pcts.fold<int>(0, (a, b) => a + b) / pcts.length).round();
     return GoalEvaluation(overallPct: avg, metCount: met, totalCount: pcts.length);
   }
+
+  static double calculateEpley1rm(double weightKg, int reps) {
+    if (weightKg <= 0) return 0;
+    final r = reps < 1 ? 1 : reps;
+    if (r == 1) return ((weightKg * 10).round()) / 10.0;
+    final est = weightKg * (1.0 + (r / 30.0));
+    return ((est * 10).round()) / 10.0;
+  }
+
+  static double estimateExercise1rm(TrackExercise ex) {
+    double best = 0;
+    for (final s in ex.sets) {
+      final est = calculateEpley1rm(s.weightKg, s.reps);
+      if (est > best) best = est;
+    }
+    return best;
+  }
 }
 `);
 
@@ -1277,6 +1347,7 @@ class MockFitnessApi {
 /* ---------- State Controller ---------- */
 add('lib/state/fitness_controller.dart', 'core', 'dart', 'ChangeNotifier state store backed by MockFitnessApi with full CRUD & daily track mutations', `
 import 'package:flutter/foundation.dart';
+import '../data/exercise_catalog.dart';
 import '../domain/fit_rules.dart';
 import '../models/fitness_models.dart';
 import '../services/mock_fitness_api.dart';
@@ -1300,6 +1371,8 @@ class FitnessController extends ChangeNotifier {
   List<DailyTrackDay> dailyTracks = [];
   List<MealEntry> meals = [];
   List<SupplementItem> supplements = [];
+  final Set<String> trackMuscleFilters = {};
+  List<CustomProgram> programs = [];
 
   DailyGoalsModel goals = DailyGoalsModel(
     stepsCurrent: 0,
@@ -1358,7 +1431,9 @@ class FitnessController extends ChangeNotifier {
         .toList();
     dailyTracks = (json['dailyTracks'] as List? ?? const [])
         .map((e) => DailyTrackDay.fromJson(Map<String, dynamic>.from(e as Map)))
+        .map(_enrichDay)
         .toList();
+    programs = _seedPrograms();
     if (json['dailyGoals'] is Map) {
       goals = DailyGoalsModel.fromJson(Map<String, dynamic>.from(json['dailyGoals'] as Map));
     }
@@ -1379,6 +1454,81 @@ class FitnessController extends ChangeNotifier {
     loaded = true;
     notifyListeners();
   }
+
+  DailyTrackDay _enrichDay(DailyTrackDay d) {
+    final enriched = d.exercises.map((ex) {
+      final meta = ExerciseCatalog.inferFromName(ex.name);
+      if (meta == null) return ex;
+      return TrackExercise(
+        id: ex.id,
+        name: ex.name,
+        restSec: ex.restSec,
+        tempo: ex.tempo,
+        cue: ex.cue.isEmpty ? meta.cue : ex.cue,
+        sets: ex.sets,
+        catalogId: ex.catalogId.isEmpty ? meta.id : ex.catalogId,
+        primaryMuscle: meta.primaryMuscle,
+        secondaryMuscles: meta.secondaryMuscles,
+        equipment: meta.equipment,
+        alternativeIds: meta.alternativeIds,
+      );
+    }).toList();
+    return DailyTrackDay(
+      dayKey: d.dayKey,
+      dow: d.dow,
+      num: d.num,
+      tag: d.tag,
+      sessionTitle: d.sessionTitle,
+      modality: d.modality,
+      coachId: d.coachId,
+      targetMin: d.targetMin,
+      trainerCue: d.trainerCue,
+      feedback: d.feedback,
+      completed: d.completed,
+      exercises: enriched,
+    );
+  }
+
+  List<CustomProgram> _seedPrograms() => const [
+        CustomProgram(
+          id: 'prog-ppl',
+          name: 'Auric Push / Pull / Legs',
+          level: 'Intermediate · Hypertrophy',
+          weeks: 8,
+          description: 'Classic high-frequency 6-day or rotating split balancing chest, back, shoulders, legs, glutes, biceps, and triceps.',
+          days: [
+            ProgramDay(title: 'Push Power', modality: 'Weight Training', targetMin: 65, targetMuscles: ['Chest', 'Shoulders', 'Triceps'], exerciseIds: ['ch-bench', 'ch-incline-db', 'sh-db-press', 'sh-lateral', 'tr-overhead', 'tr-pushdown']),
+            ProgramDay(title: 'Pull Strength', modality: 'Weight Training', targetMin: 60, targetMuscles: ['Back', 'Biceps', 'Shoulders'], exerciseIds: ['bk-pullup', 'bk-bb-row', 'bk-cable-row', 'sh-face-pull', 'bi-bb-curl', 'bi-hammer-curl']),
+            ProgramDay(title: 'Legs & Glutes', modality: 'Weight Training', targetMin: 70, targetMuscles: ['Legs', 'Glutes', 'Core'], exerciseIds: ['lg-squat', 'gl-rdl', 'gl-hip-thrust', 'lg-bulgarian', 'lg-leg-ext', 'co-hanging-raise']),
+            ProgramDay(title: 'Arms & Conditioning', modality: 'Cross-Training', targetMin: 55, targetMuscles: ['Arms', 'Biceps', 'Triceps', 'Cardio'], exerciseIds: ['ar-close-bench', 'bi-incline-curl', 'tr-skull', 'bi-cable-curl', 'tr-dips', 'co-kb-swing']),
+          ],
+        ),
+        CustomProgram(
+          id: 'prog-arnold',
+          name: 'Sculpt & Arms (Chest/Back + Shoulders/Arms)',
+          level: 'Intermediate–Advanced',
+          weeks: 6,
+          description: 'Antagonist pairing maximizing arm hypertrophy with dedicated Biceps + Triceps supersets alongside Chest/Back and Lower.',
+          days: [
+            ProgramDay(title: 'Chest & Back Antagonist', modality: 'Weight Training', targetMin: 65, targetMuscles: ['Chest', 'Back'], exerciseIds: ['ch-incline-db', 'bk-pullup', 'ch-cable-fly', 'bk-db-row', 'ch-machine-press', 'bk-lat-pull']),
+            ProgramDay(title: 'Shoulders, Biceps & Triceps', modality: 'Weight Training', targetMin: 60, targetMuscles: ['Shoulders', 'Biceps', 'Triceps', 'Arms'], exerciseIds: ['sh-ohp', 'sh-lateral', 'ar-close-bench', 'bi-bb-curl', 'tr-overhead', 'bi-hammer-curl', 'tr-pushdown']),
+            ProgramDay(title: 'Lower Sculpt', modality: 'Weight Training', targetMin: 65, targetMuscles: ['Legs', 'Glutes', 'Core'], exerciseIds: ['lg-front-squat', 'gl-hip-thrust', 'gl-rdl', 'lg-ham-curl', 'co-cable-crunch']),
+          ],
+        ),
+        CustomProgram(
+          id: 'prog-upper-lower',
+          name: 'Upper / Lower Athletic',
+          level: 'All Levels · 4 Days/Wk',
+          weeks: 12,
+          description: 'Sustainable four-day block delivering balanced strength progression, joint-friendly alternatives, and core stability.',
+          days: [
+            ProgramDay(title: 'Upper A (Strength)', modality: 'Weight Training', targetMin: 60, targetMuscles: ['Chest', 'Back', 'Shoulders', 'Arms'], exerciseIds: ['ch-bench', 'bk-bb-row', 'sh-db-press', 'bi-bb-curl', 'tr-pushdown']),
+            ProgramDay(title: 'Lower A (Quad & Glute)', modality: 'Weight Training', targetMin: 60, targetMuscles: ['Legs', 'Glutes', 'Core'], exerciseIds: ['lg-squat', 'gl-rdl', 'lg-leg-press', 'lg-leg-ext', 'co-pallof']),
+            ProgramDay(title: 'Upper B (Hypertrophy)', modality: 'Cross-Training', targetMin: 55, targetMuscles: ['Chest', 'Back', 'Biceps', 'Triceps'], exerciseIds: ['ch-incline-db', 'bk-lat-pull', 'sh-face-pull', 'bi-incline-curl', 'tr-overhead']),
+            ProgramDay(title: 'Lower B & Conditioning', modality: 'HIIT', targetMin: 50, targetMuscles: ['Glutes', 'Legs', 'Cardio', 'Core'], exerciseIds: ['gl-hip-thrust', 'lg-bulgarian', 'co-kb-swing', 'cd-sled', 'co-hanging-raise']),
+          ],
+        ),
+      ];
 
   Future<void> resetDemo() => initialize();
 
@@ -1558,6 +1708,20 @@ class FitnessController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void toggleTrackMuscleFilter(String muscle) {
+    if (trackMuscleFilters.contains(muscle)) {
+      trackMuscleFilters.remove(muscle);
+    } else {
+      trackMuscleFilters.add(muscle);
+    }
+    notifyListeners();
+  }
+
+  void clearTrackMuscleFilter() {
+    trackMuscleFilters.clear();
+    notifyListeners();
+  }
+
   void addExerciseToActiveDay({
     required String name,
     required String tempo,
@@ -1565,19 +1729,207 @@ class FitnessController extends ChangeNotifier {
     required int setsCount,
     required int reps,
     required double weightKg,
+    String primaryMuscle = 'Chest',
+    List<String> secondaryMuscles = const [],
+    String equipment = 'Custom',
   }) {
     final sets = List.generate(
       setsCount.clamp(1, 10).toInt(),
       (i) => ExerciseSet(setNo: i + 1, weightKg: weightKg, reps: reps, done: false),
     );
+    final meta = ExerciseCatalog.inferFromName(name);
     activeDay.exercises.add(
       TrackExercise(
         id: 'ex-\${DateTime.now().microsecondsSinceEpoch}',
         name: name,
         restSec: restSec,
         tempo: tempo,
-        cue: 'Maintain controlled tempo and full range of motion.',
+        cue: meta?.cue ?? 'Maintain controlled tempo and full range of motion.',
+        catalogId: meta?.id ?? '',
+        primaryMuscle: primaryMuscle == 'Chest' && meta != null ? meta.primaryMuscle : primaryMuscle,
+        secondaryMuscles: secondaryMuscles.isEmpty && meta != null ? meta.secondaryMuscles : secondaryMuscles,
+        equipment: equipment == 'Custom' && meta != null ? meta.equipment : equipment,
+        alternativeIds: meta?.alternativeIds ?? const [],
         sets: sets,
+      ),
+    );
+    notifyListeners();
+  }
+
+  void addExerciseFromCatalog(ExerciseCatalogItem item) {
+    final sets = List.generate(
+      item.defaultSets.clamp(1, 8).toInt(),
+      (i) => ExerciseSet(setNo: i + 1, weightKg: item.defaultWeightKg, reps: item.defaultReps, done: false),
+    );
+    activeDay.exercises.add(
+      TrackExercise(
+        id: 'ex-\${DateTime.now().microsecondsSinceEpoch}-\${item.id}',
+        name: item.name,
+        restSec: item.restSec,
+        tempo: item.tempo,
+        cue: item.cue,
+        catalogId: item.id,
+        primaryMuscle: item.primaryMuscle,
+        secondaryMuscles: item.secondaryMuscles,
+        equipment: item.equipment,
+        alternativeIds: item.alternativeIds,
+        sets: sets,
+      ),
+    );
+    notifyListeners();
+  }
+
+  void swapExerciseAlternative(String exId, ExerciseCatalogItem alt) {
+    final idx = activeDay.exercises.indexWhere((e) => e.id == exId);
+    if (idx < 0) return;
+    final old = activeDay.exercises[idx];
+    final nextSets = old.sets.isNotEmpty
+        ? old.sets
+            .map((s) => ExerciseSet(setNo: s.setNo, weightKg: alt.defaultWeightKg, reps: s.reps, done: s.done))
+            .toList()
+        : List.generate(
+            alt.defaultSets,
+            (i) => ExerciseSet(setNo: i + 1, weightKg: alt.defaultWeightKg, reps: alt.defaultReps, done: false),
+          );
+    activeDay.exercises[idx] = TrackExercise(
+      id: old.id,
+      name: alt.name,
+      restSec: alt.restSec,
+      tempo: alt.tempo,
+      cue: alt.cue,
+      catalogId: alt.id,
+      primaryMuscle: alt.primaryMuscle,
+      secondaryMuscles: alt.secondaryMuscles,
+      equipment: alt.equipment,
+      alternativeIds: alt.alternativeIds,
+      sets: nextSets,
+    );
+    notifyListeners();
+  }
+
+  void removeExercise(String exId) {
+    activeDay.exercises.removeWhere((e) => e.id == exId);
+    notifyListeners();
+  }
+
+  void moveExercise(String exId, int delta) {
+    final idx = activeDay.exercises.indexWhere((e) => e.id == exId);
+    if (idx < 0) return;
+    final next = (idx + delta).clamp(0, activeDay.exercises.length - 1).toInt();
+    if (next == idx) return;
+    final item = activeDay.exercises.removeAt(idx);
+    activeDay.exercises.insert(next, item);
+    notifyListeners();
+  }
+
+  void addSetToExercise(String exId) {
+    final ex = activeDay.exercises.firstWhere((e) => e.id == exId);
+    final last = ex.sets.isNotEmpty ? ex.sets.last : ExerciseSet(setNo: 0, weightKg: 20, reps: 10, done: false);
+    ex.sets.add(ExerciseSet(setNo: ex.sets.length + 1, weightKg: last.weightKg, reps: last.reps, done: false));
+    notifyListeners();
+  }
+
+  void removeSetFromExercise(String exId) {
+    final ex = activeDay.exercises.firstWhere((e) => e.id == exId);
+    if (ex.sets.length > 1) {
+      ex.sets.removeLast();
+      notifyListeners();
+    }
+  }
+
+  void applySplitCombo(SplitComboPreset combo, {bool replaceDay = true}) {
+    final idx = activeDayIndex.clamp(0, dailyTracks.length - 1).toInt();
+    final old = dailyTracks[idx];
+    final built = <TrackExercise>[];
+    var seq = 0;
+    for (final id in combo.exerciseIds) {
+      final item = ExerciseCatalog.byId(id);
+      if (item == null) continue;
+      seq += 1;
+      built.add(
+        TrackExercise(
+          id: 'ex-\${DateTime.now().microsecondsSinceEpoch}-\$seq',
+          name: item.name,
+          restSec: item.restSec,
+          tempo: item.tempo,
+          cue: item.cue,
+          catalogId: item.id,
+          primaryMuscle: item.primaryMuscle,
+          secondaryMuscles: item.secondaryMuscles,
+          equipment: item.equipment,
+          alternativeIds: item.alternativeIds,
+          sets: List.generate(
+            item.defaultSets,
+            (i) => ExerciseSet(setNo: i + 1, weightKg: item.defaultWeightKg, reps: item.defaultReps, done: false),
+          ),
+        ),
+      );
+    }
+    if (replaceDay) {
+      dailyTracks[idx] = DailyTrackDay(
+        dayKey: old.dayKey,
+        dow: old.dow,
+        num: old.num,
+        tag: combo.targetMuscles.take(2).join('/'),
+        sessionTitle: combo.name,
+        modality: combo.modality,
+        coachId: old.coachId,
+        targetMin: combo.targetMin,
+        trainerCue: combo.subtitle,
+        feedback: '',
+        completed: false,
+        exercises: built,
+      );
+      trackMuscleFilters.clear();
+    } else {
+      old.exercises.addAll(built);
+    }
+    notifyListeners();
+  }
+
+  void applyProgramDayToTrack(ProgramDay day) {
+    applySplitCombo(
+      SplitComboPreset(
+        id: 'prog-\${DateTime.now().microsecondsSinceEpoch}',
+        name: day.title,
+        subtitle: 'Deployed from Weekly Programs · \${day.targetMuscles.join(" + ")}',
+        targetMuscles: day.targetMuscles,
+        modality: day.modality,
+        targetMin: day.targetMin,
+        exerciseIds: day.exerciseIds,
+      ),
+      replaceDay: true,
+    );
+  }
+
+  void createCustomProgram({
+    required String name,
+    required String description,
+    required int weeks,
+    required List<String> focusMuscles,
+  }) {
+    final matching = ExerciseCatalog.exercises
+        .where((e) => focusMuscles.contains(e.primaryMuscle) || e.secondaryMuscles.any(focusMuscles.contains))
+        .take(6)
+        .map((e) => e.id)
+        .toList();
+    programs.insert(
+      0,
+      CustomProgram(
+        id: 'prog-\${DateTime.now().microsecondsSinceEpoch}',
+        name: name,
+        level: 'Custom Studio Split',
+        weeks: weeks,
+        description: description,
+        days: [
+          ProgramDay(
+            title: '\${focusMuscles.join(" + ")} Session',
+            modality: 'Weight Training',
+            targetMin: 60,
+            targetMuscles: focusMuscles,
+            exerciseIds: matching.isEmpty ? ['ch-bench', 'bk-bb-row', 'bi-bb-curl', 'tr-pushdown'] : matching,
+          ),
+        ],
       ),
     );
     notifyListeners();
@@ -1655,19 +2007,27 @@ class FitnessController extends ChangeNotifier {
 }
 `);
 
-/* ---------- Widgets & All 8 Interactive Screens ---------- */
+/* ---------- Catalog, Widgets & All 13 Interactive Screens ---------- */
+addAuricExerciseCatalog(add);
 addAuricWidgets(add);
 addAuricScreens(add);
+addAuricExtraScreens(add);
 
 /* ---------- App Entrypoint ---------- */
-add('lib/main.dart', 'core', 'dart', 'Flutter entrypoint loading bundled mock JSON dataset into adaptive black & gold shell', `
+add('lib/main.dart', 'core', 'dart', 'Flutter entrypoint loading bundled mock JSON dataset into adaptive black & gold shell with full-page inspect routes', `
 import 'package:flutter/material.dart';
+import 'models/fitness_models.dart';
 import 'screens/daily_track_screen.dart';
+import 'screens/exercise_library_screen.dart';
 import 'screens/goals_screen.dart';
 import 'screens/health_screen.dart';
 import 'screens/nutrition_screen.dart';
 import 'screens/overview_screen.dart';
+import 'screens/programs_screen.dart';
+import 'screens/records_screen.dart';
+import 'screens/trainee_detail_screen.dart';
 import 'screens/trainees_screen.dart';
+import 'screens/trainer_detail_screen.dart';
 import 'screens/trainers_screen.dart';
 import 'screens/training_screen.dart';
 import 'state/fitness_controller.dart';
@@ -1689,6 +2049,8 @@ class AuricAthleticsApp extends StatefulWidget {
 class _AuricAthleticsAppState extends State<AuricAthleticsApp> {
   final FitnessController _controller = FitnessController();
   int _index = 0;
+  TrainerProfile? _inspectedTrainer;
+  TraineeProfile? _inspectedTrainee;
 
   @override
   void initState() {
@@ -1702,19 +2064,70 @@ class _AuricAthleticsAppState extends State<AuricAthleticsApp> {
     super.dispose();
   }
 
-  void _go(int idx) => setState(() => _index = idx);
+  void _go(int idx) => setState(() {
+        _index = idx;
+        _inspectedTrainer = null;
+        _inspectedTrainee = null;
+      });
 
-  Widget _screen() => switch (_index) {
-        0 => OverviewScreen(controller: _controller, onNavigate: _go),
-        1 => TrainersScreen(controller: _controller, onOpenTrack: () => _go(4)),
-        2 => TraineesScreen(controller: _controller),
-        3 => TrainingScreen(controller: _controller),
-        4 => DailyTrackScreen(controller: _controller),
-        5 => GoalsScreen(controller: _controller),
-        6 => NutritionScreen(controller: _controller),
-        7 => HealthScreen(controller: _controller),
-        _ => OverviewScreen(controller: _controller, onNavigate: _go),
-      };
+  void _inspectTrainer(TrainerProfile t) => setState(() {
+        _index = 1;
+        _inspectedTrainer = t;
+        _inspectedTrainee = null;
+      });
+
+  void _inspectTrainee(TraineeProfile tr) => setState(() {
+        _index = 2;
+        _inspectedTrainee = tr;
+      });
+
+  Widget _screen() {
+    if (_inspectedTrainee != null) {
+      return TraineeDetailScreen(
+        controller: _controller,
+        trainee: _inspectedTrainee!,
+        onBack: () => setState(() {
+          _inspectedTrainee = null;
+          if (_inspectedTrainer != null) _index = 1;
+        }),
+        onOpenTrack: () => _go(4),
+      );
+    }
+    if (_inspectedTrainer != null) {
+      return TrainerDetailScreen(
+        controller: _controller,
+        trainer: _inspectedTrainer!,
+        onBack: () => setState(() => _inspectedTrainer = null),
+        onOpenTrack: () => _go(4),
+        onInspectTrainee: _inspectTrainee,
+      );
+    }
+    return switch (_index) {
+      0 => OverviewScreen(controller: _controller, onNavigate: _go),
+      1 => TrainersScreen(
+          controller: _controller,
+          onOpenTrack: () => _go(4),
+          onInspectTrainer: _inspectTrainer,
+        ),
+      2 => TraineesScreen(
+          controller: _controller,
+          onInspectTrainee: _inspectTrainee,
+        ),
+      3 => TrainingScreen(controller: _controller),
+      4 => DailyTrackScreen(
+          controller: _controller,
+          onOpenLibrary: () => _go(5),
+          onOpenPrograms: () => _go(6),
+        ),
+      5 => ExerciseLibraryScreen(controller: _controller, onOpenTrack: () => _go(4)),
+      6 => ProgramsScreen(controller: _controller, onOpenTrack: () => _go(4)),
+      7 => RecordsScreen(controller: _controller),
+      8 => GoalsScreen(controller: _controller),
+      9 => NutritionScreen(controller: _controller),
+      10 => HealthScreen(controller: _controller),
+      _ => OverviewScreen(controller: _controller, onNavigate: _go),
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1830,6 +2243,11 @@ void main() {
     expect(summary.completionPct, 50);
     expect(summary.doneVolumeKg, 400);
     expect(summary.totalVolumeKg, 800);
+  });
+
+  test('Epley 1RM calculator computes single and rep maxes accurately', () {
+    expect(FitRules.calculateEpley1rm(100, 1), 100.0);
+    expect(FitRules.calculateEpley1rm(100, 6), 120.0);
   });
 }
 `);

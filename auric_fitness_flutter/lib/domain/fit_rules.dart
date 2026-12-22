@@ -200,4 +200,21 @@ class FitRules {
     final avg = (pcts.fold<int>(0, (a, b) => a + b) / pcts.length).round();
     return GoalEvaluation(overallPct: avg, metCount: met, totalCount: pcts.length);
   }
+
+  static double calculateEpley1rm(double weightKg, int reps) {
+    if (weightKg <= 0) return 0;
+    final r = reps < 1 ? 1 : reps;
+    if (r == 1) return ((weightKg * 10).round()) / 10.0;
+    final est = weightKg * (1.0 + (r / 30.0));
+    return ((est * 10).round()) / 10.0;
+  }
+
+  static double estimateExercise1rm(TrackExercise ex) {
+    double best = 0;
+    for (final s in ex.sets) {
+      final est = calculateEpley1rm(s.weightKg, s.reps);
+      if (est > best) best = est;
+    }
+    return best;
+  }
 }

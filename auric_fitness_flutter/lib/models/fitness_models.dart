@@ -228,6 +228,11 @@ class TrackExercise {
     required this.tempo,
     required this.cue,
     required this.sets,
+    this.catalogId = '',
+    this.primaryMuscle = 'Chest',
+    this.secondaryMuscles = const [],
+    this.equipment = 'Barbell',
+    this.alternativeIds = const [],
   });
 
   final String id;
@@ -236,6 +241,13 @@ class TrackExercise {
   final String tempo;
   final String cue;
   final List<ExerciseSet> sets;
+  final String catalogId;
+  final String primaryMuscle;
+  final List<String> secondaryMuscles;
+  final String equipment;
+  final List<String> alternativeIds;
+
+  List<String> get allMuscles => [primaryMuscle, ...secondaryMuscles];
 
   factory TrackExercise.fromJson(Map<String, dynamic> j) => TrackExercise(
         id: _s(j['id']),
@@ -243,10 +255,49 @@ class TrackExercise {
         restSec: _i(j['restSec'], 90),
         tempo: _s(j['tempo'], '3-1-1-0'),
         cue: _s(j['cue']),
+        catalogId: _s(j['catalogId']),
+        primaryMuscle: _s(j['primaryMuscle'], 'Chest'),
+        secondaryMuscles: (j['secondaryMuscles'] as List? ?? const []).map((e) => e.toString()).toList(),
+        equipment: _s(j['equipment'], 'Barbell'),
+        alternativeIds: (j['alternativeIds'] as List? ?? const []).map((e) => e.toString()).toList(),
         sets: (j['sets'] as List? ?? const [])
             .map((e) => ExerciseSet.fromJson(Map<String, dynamic>.from(e as Map)))
             .toList(),
       );
+}
+
+class ProgramDay {
+  const ProgramDay({
+    required this.title,
+    required this.modality,
+    required this.targetMin,
+    required this.targetMuscles,
+    required this.exerciseIds,
+  });
+
+  final String title;
+  final String modality;
+  final int targetMin;
+  final List<String> targetMuscles;
+  final List<String> exerciseIds;
+}
+
+class CustomProgram {
+  const CustomProgram({
+    required this.id,
+    required this.name,
+    required this.level,
+    required this.weeks,
+    required this.description,
+    required this.days,
+  });
+
+  final String id;
+  final String name;
+  final String level;
+  final int weeks;
+  final String description;
+  final List<ProgramDay> days;
 }
 
 class DailyTrackDay {

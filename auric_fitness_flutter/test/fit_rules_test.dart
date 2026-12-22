@@ -36,4 +36,9 @@ void main() {
     expect(summary.doneVolumeKg, 400);
     expect(summary.totalVolumeKg, 800);
   });
+
+  test('Epley 1RM calculator computes single and rep maxes accurately', () {
+    expect(FitRules.calculateEpley1rm(100, 1), 100.0);
+    expect(FitRules.calculateEpley1rm(100, 6), 120.0);
+  });
 }

@@ -1,12 +1,18 @@
 import 'package:flutter/material.dart';
+import '../models/fitness_models.dart';
 import '../state/fitness_controller.dart';
 import '../theme/auric_theme.dart';
 import '../widgets/auric_dialogs.dart';
 import '../widgets/gold_widgets.dart';
 
 class TraineesScreen extends StatelessWidget {
-  const TraineesScreen({super.key, required this.controller});
+  const TraineesScreen({
+    super.key,
+    required this.controller,
+    required this.onInspectTrainee,
+  });
   final FitnessController controller;
+  final ValueChanged<TraineeProfile> onInspectTrainee;
 
   @override
   Widget build(BuildContext context) {
@@ -149,7 +155,7 @@ class TraineesScreen extends StatelessWidget {
                           runSpacing: 8,
                           children: [
                             FilledButton(
-                              onPressed: () => AuricDialogs.showTraineeDetail(context, controller, tr),
+                              onPressed: () => onInspectTrainee(tr),
                               child: const Text('Inspect Portfolio'),
                             ),
                             OutlinedButton(

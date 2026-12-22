@@ -1,13 +1,20 @@
 import 'package:flutter/material.dart';
+import '../models/fitness_models.dart';
 import '../state/fitness_controller.dart';
 import '../theme/auric_theme.dart';
 import '../widgets/auric_dialogs.dart';
 import '../widgets/gold_widgets.dart';
 
 class TrainersScreen extends StatefulWidget {
-  const TrainersScreen({super.key, required this.controller, required this.onOpenTrack});
+  const TrainersScreen({
+    super.key,
+    required this.controller,
+    required this.onOpenTrack,
+    required this.onInspectTrainer,
+  });
   final FitnessController controller;
   final VoidCallback onOpenTrack;
+  final ValueChanged<TrainerProfile> onInspectTrainer;
 
   @override
   State<TrainersScreen> createState() => _TrainersScreenState();
@@ -140,8 +147,8 @@ class _TrainersScreenState extends State<TrainersScreen> {
                           SizedBox(
                             width: double.infinity,
                             child: FilledButton(
-                              onPressed: () => AuricDialogs.showTrainerDetail(context, ctrl, t, widget.onOpenTrack),
-                              child: const Text('Inspect Coach'),
+                              onPressed: () => widget.onInspectTrainer(t),
+                              child: const Text('Inspect Coach Portfolio'),
                             ),
                           ),
                         ],

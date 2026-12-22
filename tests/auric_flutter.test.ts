@@ -57,6 +57,7 @@ test('auric_fitness_flutter manifest includes Web, Android, iOS, and Windows run
     'windows/CMakeLists.txt',
     'windows/runner/main.cpp',
     'lib/theme/auric_theme.dart',
+    'lib/data/exercise_catalog.dart',
     'lib/models/fitness_models.dart',
     'lib/domain/fit_rules.dart',
     'lib/services/mock_fitness_api.dart',
@@ -64,6 +65,11 @@ test('auric_fitness_flutter manifest includes Web, Android, iOS, and Windows run
     'lib/widgets/gold_widgets.dart',
     'lib/widgets/auric_dialogs.dart',
     'lib/widgets/adaptive_auric_shell.dart',
+    'lib/screens/trainer_detail_screen.dart',
+    'lib/screens/trainee_detail_screen.dart',
+    'lib/screens/exercise_library_screen.dart',
+    'lib/screens/programs_screen.dart',
+    'lib/screens/records_screen.dart',
     'lib/main.dart',
     'assets/data/auric_seed.json',
     'assets/images/hero_studio.jpg',
@@ -80,10 +86,10 @@ test('auric_fitness_flutter manifest includes Web, Android, iOS, and Windows run
   }
 });
 
-test('all 8 Auric Flutter screens exist, match disk, and use Flutter 3.27+ safe Dart', () => {
+test('all 13 Auric Flutter screens exist, match disk, and use Flutter 3.27+ safe Dart', () => {
   const { project } = loadGlobals();
   const screens = project.FILES.filter((f) => f.path.startsWith('lib/screens/'));
-  assert.equal(screens.length, 8);
+  assert.equal(screens.length, 13);
 
   for (const f of project.FILES) {
     const diskBuf = readFileSync(resolve('auric_fitness_flutter', f.path));
@@ -107,6 +113,8 @@ test('all 8 Auric Flutter screens exist, match disk, and use Flutter 3.27+ safe 
     assert.equal(depth, 0, `Unclosed brace in ${f.path}`);
     assert.doesNotMatch(f.content, /\b(CardTheme|DialogTheme|TabBarTheme)\s*\(/, `Deprecated theme class in ${f.path}`);
     assert.doesNotMatch(f.content, /\\\$\{/, `Unexpected escaped interpolation in ${f.path}`);
+    assert.doesNotMatch(f.content, /\.withOpacity\s*\(/, `Deprecated withOpacity in ${f.path}`);
+    assert.doesNotMatch(f.content, /\.clamp\([^)]*\)(?!\s*\.(?:toInt|toDouble)\()/, `Missing .toInt()/.toDouble() after .clamp() in ${f.path}`);
 
     // Catch literal newlines inside single/double-quoted Dart strings (e.g. unescaped \n in JS template literals)
     const lines = f.content.split('\n');
