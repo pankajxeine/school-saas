@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
-import '../state/auth_controller.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../bloc/auth_bloc.dart';
+import '../bloc/auth_event.dart';
+import '../bloc/auth_state.dart';
 import '../theme/auth_theme.dart';
 import '../widgets/auth_ui.dart';
 import '../widgets/status_text.dart';
 
 class EventsSchemaScreen extends StatefulWidget {
-  const EventsSchemaScreen({super.key, required this.controller});
-  final AuthController controller;
+  const EventsSchemaScreen({super.key});
 
   @override
   State<EventsSchemaScreen> createState() => _EventsSchemaScreenState();
@@ -26,149 +28,137 @@ class _EventsSchemaScreenState extends State<EventsSchemaScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final c = widget.controller;
-    final pendingOutbox = c.outboxEvents.where((o) => !o.published).length;
+    return BlocBuilder<AuthBloc, AuthState>(
+      builder: (context, st) {
+        final bloc = context.read<AuthBloc>();
+        final pendingOutbox = st.outboxEvents.where((o) => !o.published).length;
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 32),
-      children: [
-        AuthPageHeader(
-          schemaRef: 'auth_schema v4 · 37 tables · 1 view · 52 functions',
-          title: 'Events, Outbox & Schema Explorer',
-          subtitle: 'Inspect append-only login attempts and security events, relay transactional outbox events to CRM, and explore the full 37-table PostgreSQL schema.',
-          accent: AuthPalette.cyan,
-          icon: Icons.storage_rounded,
-          actions: [
-            OutlinedButton.icon(
-              onPressed: () {
-                final id = 'crm-msg-${DateTime.now().millisecondsSinceEpoch % 10000}';
-                c.simulateCrmSync(
-                  messageId: id,
-                  appCode: c.applications.first.code,
-                  code: 'synced_${DateTime.now().second}',
-                  name: 'CRM Synced Workspace ${DateTime.now().second}',
-                  slug: 'crm-ws-${DateTime.now().second}',
-                );
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Simulated CRM tenant upsert & outbox event.')),
-                );
-              },
-              icon: const Icon(Icons.sync_rounded, size: 16),
-              label: const Text('Simulate CRM Sync'),
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 32),
+          children: [
+            AuthPageHeader(
+              schemaRef: 'auth_schema v4 · 37 tables · 1 view · 52 functions',
+              title: 'Events, Outbox & Schema Explorer',
+              subtitle: 'Inspect append-only login attempts and security events, relay transactional outbox events to CRM, and explore the full 37-table PostgreSQL schema.',
+              icon: Icons.storage_outlined,
+              actions: [
+                OutlinedButton.icon(
+                  onPressed: () {
+                    final now = DateTime.now();
+                    final id = 'crm-msg-${now.millisecondsSinceEpoch % 10000}';
+                    bloc.add(CrmSyncSimulated(
+                      messageId: id,
+                      appCode: st.applications.first.code,
+                      code: 'synced_${now.second}',
+                      name: 'CRM Synced Workspace ${now.second}',
+                      slug: 'crm-ws-${now.second}',
+                    ));
+                  },
+                  icon: const Icon(Icons.sync_outlined, size: 16),
+                  label: const Text('Simulate CRM Sync'),
+                ),
+                FilledButton.icon(
+                  onPressed: () => bloc.add(const OutboxRelayRequested()),
+                  icon: const Icon(Icons.send_outlined, size: 16),
+                  label: Text('Relay Pending ($pendingOutbox)'),
+                ),
+              ],
             ),
-            FilledButton.icon(
-              style: FilledButton.styleFrom(backgroundColor: AuthPalette.cyan),
-              onPressed: () {
-                final n = c.publishOutboxAll();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Relayed $n pending outbox events.')),
-                );
-              },
-              icon: const Icon(Icons.send_rounded, size: 16),
-              label: Text('Relay Pending ($pendingOutbox)'),
+            const SizedBox(height: 16),
+            AuthFilterBar(
+              tabs: const ['Security Events', 'Login Attempts', 'Outbox & Sync', '37-Table Schema'],
+              selected: _tab,
+              onSelected: (v) => setState(() => _tab = v),
             ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        AuthFilterBar(
-          tabs: const ['Security Events', 'Login Attempts', 'Outbox & Sync', '37-Table Schema'],
-          selected: _tab,
-          accent: AuthPalette.cyan,
-          onSelected: (v) => setState(() => _tab = v),
-        ),
-        const SizedBox(height: 16),
-        if (_tab == 'Security Events')
-          AuthSectionCard(
-            title: 'Append-Only Security Event Stream',
-            icon: Icons.shield_outlined,
-            accent: AuthPalette.indigo,
-            child: Column(
-              children: c.securityEvents.map((e) => Container(
-                    padding: const EdgeInsets.symmetric(vertical: 9),
-                    decoration: BoxDecoration(border: Border(bottom: BorderSide(color: Theme.of(context).dividerColor.withValues(alpha: 0.6)))),
-                    child: Row(
-                      children: [
-                        AuthTagPill(
-                          label: e.eventType,
-                          color: e.eventType.contains('blocked') || e.eventType.contains('revoked') || e.eventType.contains('locked')
-                              ? AuthPalette.rose
-                              : AuthPalette.sky,
+            const SizedBox(height: 16),
+            if (_tab == 'Security Events')
+              AuthSectionCard(
+                title: 'Append-Only Security Event Stream',
+                icon: Icons.shield_outlined,
+                child: Column(
+                  children: st.securityEvents.map((e) {
+                    final isAlert = e.eventType.contains('blocked') || e.eventType.contains('revoked') || e.eventType.contains('locked');
+                    return Container(
+                      padding: const EdgeInsets.symmetric(vertical: 9),
+                      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: Theme.of(context).dividerColor.withValues(alpha: 0.6)))),
+                      child: Row(
+                        children: [
+                          AuthTagPill(label: e.eventType, color: isAlert ? AuthPalette.danger : null),
+                          const SizedBox(width: 10),
+                          Expanded(child: Text('${e.userLabel}: ${e.details}', style: const TextStyle(fontSize: 12.5))),
+                          Text(e.occurredAt, style: TextStyle(fontSize: 11, fontFamily: 'monospace', color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                        ],
+                      ),
+                    );
+                  }).toList(),
+                ),
+              )
+            else if (_tab == 'Login Attempts')
+              AuthSectionCard(
+                title: 'Login Attempts Audit Log',
+                icon: Icons.login_outlined,
+                child: Column(
+                  children: st.loginAttempts.map((l) => Container(
+                        padding: const EdgeInsets.symmetric(vertical: 9),
+                        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: Theme.of(context).dividerColor.withValues(alpha: 0.6)))),
+                        child: Wrap(
+                          spacing: 10,
+                          runSpacing: 6,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            StatusText(status: l.succeeded ? 'succeeded' : 'denied', compact: true),
+                            Text(l.email, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5)),
+                            AuthTagPill(label: l.method),
+                            AuthTagPill(label: l.clientId),
+                            if (l.failureReason != null) Text(l.failureReason!, style: const TextStyle(fontSize: 11.5, color: AuthPalette.danger)),
+                          ],
                         ),
-                        const SizedBox(width: 10),
-                        Expanded(child: Text('${e.userLabel}: ${e.details}', style: const TextStyle(fontSize: 12.5))),
-                        Text(e.occurredAt, style: TextStyle(fontSize: 11, fontFamily: 'monospace', color: Theme.of(context).colorScheme.onSurfaceVariant)),
-                      ],
-                    ),
-                  )).toList(),
-            ),
-          )
-        else if (_tab == 'Login Attempts')
-          AuthSectionCard(
-            title: 'Login Attempts Audit Log',
-            icon: Icons.login_rounded,
-            accent: AuthPalette.emerald,
-            child: Column(
-              children: c.loginAttempts.map((l) => Container(
-                    padding: const EdgeInsets.symmetric(vertical: 9),
-                    decoration: BoxDecoration(border: Border(bottom: BorderSide(color: Theme.of(context).dividerColor.withValues(alpha: 0.6)))),
-                    child: Wrap(
-                      spacing: 10,
-                      runSpacing: 6,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        StatusText(status: l.succeeded ? 'succeeded' : 'denied', compact: true),
-                        Text(l.email, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5)),
-                        AuthTagPill(label: l.method, color: AuthPalette.violet),
-                        AuthTagPill(label: l.clientId, color: AuthPalette.sky),
-                        if (l.failureReason != null) Text(l.failureReason!, style: const TextStyle(fontSize: 11.5, color: AuthPalette.rose)),
-                      ],
-                    ),
-                  )).toList(),
-            ),
-          )
-        else if (_tab == 'Outbox & Sync')
-          AuthSectionCard(
-            title: 'Transactional Outbox Events',
-            icon: Icons.outbox_rounded,
-            accent: AuthPalette.amber,
-            child: Column(
-              children: c.outboxEvents.map((o) => Container(
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    decoration: BoxDecoration(border: Border(bottom: BorderSide(color: Theme.of(context).dividerColor.withValues(alpha: 0.6)))),
-                    child: Wrap(
-                      spacing: 10,
-                      runSpacing: 6,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        StatusText(status: o.published ? 'published' : 'pending', compact: true),
-                        AuthTagPill(label: o.eventType, color: AuthPalette.indigo),
-                        Text('${o.aggregateType} v${o.version} · ${o.payload}', style: const TextStyle(fontSize: 12, fontFamily: 'monospace')),
-                      ],
-                    ),
-                  )).toList(),
-            ),
-          )
-        else
-          AuthSectionCard(
-            title: 'auth_schema v4 Domain Catalog (37 Tables)',
-            icon: Icons.schema_rounded,
-            accent: AuthPalette.teal,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: _schemaGroups.map((g) => Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(g['domain']!, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AuthPalette.teal)),
-                        const SizedBox(height: 4),
-                        Text(g['tables']!, style: const TextStyle(fontFamily: 'monospace', fontSize: 12, height: 1.5)),
-                      ],
-                    ),
-                  )).toList(),
-            ),
-          ),
-      ],
+                      )).toList(),
+                ),
+              )
+            else if (_tab == 'Outbox & Sync')
+              AuthSectionCard(
+                title: 'Transactional Outbox Events',
+                icon: Icons.outbox_outlined,
+                child: Column(
+                  children: st.outboxEvents.map((o) => Container(
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: Theme.of(context).dividerColor.withValues(alpha: 0.6)))),
+                        child: Wrap(
+                          spacing: 10,
+                          runSpacing: 6,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            StatusText(status: o.published ? 'published' : 'pending', compact: true),
+                            AuthTagPill(label: o.eventType),
+                            Text('${o.aggregateType} v${o.version} · ${o.payload}', style: const TextStyle(fontSize: 12, fontFamily: 'monospace')),
+                          ],
+                        ),
+                      )).toList(),
+                ),
+              )
+            else
+              AuthSectionCard(
+                title: 'auth_schema v4 Domain Catalog (37 Tables)',
+                icon: Icons.schema_outlined,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: _schemaGroups.map((g) => Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(g['domain']!, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.primary)),
+                            const SizedBox(height: 4),
+                            Text(g['tables']!, style: const TextStyle(fontFamily: 'monospace', fontSize: 12, height: 1.5)),
+                          ],
+                        ),
+                      )).toList(),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }

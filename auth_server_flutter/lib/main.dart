@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'bloc/auth_bloc.dart';
+import 'bloc/auth_state.dart';
 import 'screens/apis_screen.dart';
 import 'screens/applications_screen.dart';
 import 'screens/clients_screen.dart';
@@ -14,7 +17,6 @@ import 'screens/sso_screen.dart';
 import 'screens/tenants_screen.dart';
 import 'screens/users_screen.dart';
 import 'screens/workflows_screen.dart';
-import 'state/auth_controller.dart';
 import 'theme/auth_theme.dart';
 import 'widgets/adaptive_auth_shell.dart';
 
@@ -23,74 +25,63 @@ void main() {
   runApp(const KeylineAuthApp());
 }
 
-class KeylineAuthApp extends StatefulWidget {
+class KeylineAuthApp extends StatelessWidget {
   const KeylineAuthApp({super.key});
 
-  @override
-  State<KeylineAuthApp> createState() => _KeylineAuthAppState();
-}
-
-class _KeylineAuthAppState extends State<KeylineAuthApp> {
-  final AuthController _controller = AuthController();
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  Widget _screen() {
-    switch (_controller.activeRoute) {
+  Widget _screen(String route) {
+    switch (route) {
       case '/applications':
-        return ApplicationsScreen(controller: _controller);
+        return const ApplicationsScreen();
       case '/tenants':
-        return TenantsScreen(controller: _controller);
+        return const TenantsScreen();
       case '/domains':
-        return DomainsScreen(controller: _controller);
+        return const DomainsScreen();
       case '/sso':
-        return SsoScreen(controller: _controller);
+        return const SsoScreen();
       case '/clients':
-        return ClientsScreen(controller: _controller);
+        return const ClientsScreen();
       case '/apis':
-        return ApisScreen(controller: _controller);
+        return const ApisScreen();
       case '/oidc':
-        return OidcConfigScreen(controller: _controller);
+        return const OidcConfigScreen();
       case '/users':
-        return UsersScreen(controller: _controller);
+        return const UsersScreen();
       case '/mfa':
-        return MfaCredentialsScreen(controller: _controller);
+        return const MfaCredentialsScreen();
       case '/signin':
-        return SessionsScreen(controller: _controller);
+        return const SessionsScreen();
       case '/operators':
-        return OperatorsScreen(controller: _controller);
+        return const OperatorsScreen();
       case '/keys':
-        return KeysScreen(controller: _controller);
+        return const KeysScreen();
       case '/workflows':
-        return WorkflowsScreen(controller: _controller);
+        return const WorkflowsScreen();
       case '/events':
-        return EventsSchemaScreen(controller: _controller);
+        return const EventsSchemaScreen();
       default:
-        return OverviewScreen(controller: _controller);
+        return const OverviewScreen();
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, _) {
-        return MaterialApp(
-          title: 'Keyline Auth Server',
-          debugShowCheckedModeBanner: false,
-          themeMode: _controller.themeMode,
-          theme: AuthTheme.light(),
-          darkTheme: AuthTheme.dark(),
-          home: AdaptiveAuthShell(
-            controller: _controller,
-            child: _screen(),
-          ),
-        );
-      },
+    return BlocProvider<AuthBloc>(
+      create: (_) => AuthBloc(),
+      child: BlocBuilder<AuthBloc, AuthState>(
+        buildWhen: (prev, curr) => prev.themeMode != curr.themeMode || prev.activeRoute != curr.activeRoute,
+        builder: (context, state) {
+          return MaterialApp(
+            title: 'Keyline Auth Server',
+            debugShowCheckedModeBanner: false,
+            themeMode: state.themeMode,
+            theme: AuthTheme.light(),
+            darkTheme: AuthTheme.dark(),
+            home: AdaptiveAuthShell(
+              child: _screen(state.activeRoute),
+            ),
+          );
+        },
+      ),
     );
   }
 }

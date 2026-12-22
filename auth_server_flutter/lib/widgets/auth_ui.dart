@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../theme/auth_theme.dart';
 
 class AuthPageHeader extends StatelessWidget {
   const AuthPageHeader({
@@ -7,7 +6,6 @@ class AuthPageHeader extends StatelessWidget {
     required this.title,
     required this.subtitle,
     this.schemaRef,
-    this.accent = AuthPalette.indigo,
     this.icon,
     this.actions = const [],
   });
@@ -15,12 +13,12 @@ class AuthPageHeader extends StatelessWidget {
   final String title;
   final String subtitle;
   final String? schemaRef;
-  final Color accent;
   final IconData? icon;
   final List<Widget> actions;
 
   @override
   Widget build(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
     final tt = Theme.of(context).textTheme;
     return Wrap(
       spacing: 14,
@@ -36,22 +34,16 @@ class AuthPageHeader extends StatelessWidget {
             children: [
               if (icon != null) ...[
                 Container(
-                  width: 42,
-                  height: 42,
+                  width: 40,
+                  height: 40,
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [accent, accent.withValues(alpha: 0.72)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    borderRadius: BorderRadius.circular(11),
-                    boxShadow: [
-                      BoxShadow(color: accent.withValues(alpha: 0.28), blurRadius: 12, offset: const Offset(0, 4)),
-                    ],
+                    color: primary.withValues(alpha: 0.10),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: primary.withValues(alpha: 0.24)),
                   ),
-                  child: Icon(icon, size: 21, color: Colors.white),
+                  child: Icon(icon, size: 20, color: primary),
                 ),
-                const SizedBox(width: 14),
+                const SizedBox(width: 12),
               ],
               Flexible(
                 child: Column(
@@ -60,11 +52,11 @@ class AuthPageHeader extends StatelessWidget {
                     if (schemaRef != null) ...[
                       Text(
                         schemaRef!,
-                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: accent, fontFamily: 'monospace'),
+                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: primary, fontFamily: 'monospace'),
                       ),
                       const SizedBox(height: 2),
                     ],
-                    Text(title, style: tt.headlineSmall?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.5)),
+                    Text(title, style: tt.headlineSmall?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.4)),
                     const SizedBox(height: 3),
                     Text(subtitle, style: tt.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.4)),
                   ],
@@ -97,7 +89,6 @@ class AuthHeroCard extends StatelessWidget {
     this.tertiaryLabel,
     this.onTertiary,
     this.badges = const [],
-    this.gradient = AuthPalette.heroIndigoViolet,
   });
 
   final String kicker;
@@ -110,142 +101,105 @@ class AuthHeroCard extends StatelessWidget {
   final String? tertiaryLabel;
   final VoidCallback? onTertiary;
   final List<String> badges;
-  final LinearGradient gradient;
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(18),
-      child: Container(
-        decoration: BoxDecoration(
-          gradient: gradient,
-          borderRadius: BorderRadius.circular(18),
-          boxShadow: [
-            BoxShadow(
-              color: AuthPalette.indigo.withValues(alpha: 0.25),
-              blurRadius: 24,
-              offset: const Offset(0, 10),
-            ),
-          ],
-        ),
-        child: Stack(
-          children: [
-            Positioned(
-              right: -46,
-              top: -46,
-              child: Container(
-                width: 210,
-                height: 210,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.white.withValues(alpha: 0.08),
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bg = isDark ? const Color(0xFF13222F) : const Color(0xFF1B4E6B);
+    final border = isDark ? const Color(0xFF284357) : const Color(0xFF143C53);
+    return Container(
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: border),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.shield_outlined, size: 15, color: Color(0xFFBBD7E6)),
+              const SizedBox(width: 7),
+              Flexible(
+                child: Text(
+                  kicker,
+                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFFBBD7E6), letterSpacing: 0.7),
                 ),
               ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 660),
+            child: Text(
+              title,
+              style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: Colors.white, height: 1.12, letterSpacing: -0.5),
             ),
-            Positioned(
-              right: 82,
-              bottom: -70,
-              child: Container(
-                width: 170,
-                height: 170,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AuthPalette.cyan.withValues(alpha: 0.16),
+          ),
+          const SizedBox(height: 8),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 620),
+            child: Text(
+              subtitle,
+              style: TextStyle(fontSize: 13.5, color: Colors.white.withValues(alpha: 0.86), height: 1.48),
+            ),
+          ),
+          const SizedBox(height: 18),
+          Wrap(
+            spacing: 10,
+            runSpacing: 8,
+            children: [
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: Colors.white,
+                  foregroundColor: const Color(0xFF143C53),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
                 ),
+                onPressed: onPrimary,
+                icon: const Icon(Icons.account_tree_outlined, size: 17),
+                label: Text(primaryLabel, style: const TextStyle(fontWeight: FontWeight.w700)),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 26),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+              if (secondaryLabel != null && onSecondary != null)
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.white,
+                    side: BorderSide(color: Colors.white.withValues(alpha: 0.42)),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+                  ),
+                  onPressed: onSecondary,
+                  icon: const Icon(Icons.verified_user_outlined, size: 16),
+                  label: Text(secondaryLabel!, style: const TextStyle(fontWeight: FontWeight.w600)),
+                ),
+              if (tertiaryLabel != null && onTertiary != null)
+                TextButton.icon(
+                  style: TextButton.styleFrom(
+                    foregroundColor: const Color(0xFFD5E7F1),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                  ),
+                  onPressed: onTertiary,
+                  icon: const Icon(Icons.tune_rounded, size: 16),
+                  label: Text(tertiaryLabel!, style: const TextStyle(fontWeight: FontWeight.w600)),
+                ),
+            ],
+          ),
+          if (badges.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            Wrap(
+              spacing: 14,
+              runSpacing: 6,
+              children: badges.map((b) => Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.shield_outlined, size: 15, color: Color(0xFFE0E7FF)),
-                      const SizedBox(width: 7),
-                      Flexible(
-                        child: Text(
-                          kicker,
-                          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFFE0E7FF), letterSpacing: 0.7),
-                        ),
-                      ),
+                      Container(width: 5, height: 5, decoration: const BoxDecoration(color: Color(0xFF93C5DF), shape: BoxShape.circle)),
+                      const SizedBox(width: 6),
+                      Text(b, style: TextStyle(fontSize: 11.5, color: Colors.white.withValues(alpha: 0.84), fontWeight: FontWeight.w500)),
                     ],
-                  ),
-                  const SizedBox(height: 12),
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 660),
-                    child: Text(
-                      title,
-                      style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: Colors.white, height: 1.08, letterSpacing: -0.7),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 620),
-                    child: Text(
-                      subtitle,
-                      style: TextStyle(fontSize: 13.8, color: Colors.white.withValues(alpha: 0.88), height: 1.48),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  Wrap(
-                    spacing: 10,
-                    runSpacing: 8,
-                    children: [
-                      FilledButton.icon(
-                        style: FilledButton.styleFrom(
-                          backgroundColor: Colors.white,
-                          foregroundColor: AuthPalette.indigoDeep,
-                          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                        ),
-                        onPressed: onPrimary,
-                        icon: const Icon(Icons.bolt, size: 17),
-                        label: Text(primaryLabel, style: const TextStyle(fontWeight: FontWeight.w700)),
-                      ),
-                      if (secondaryLabel != null && onSecondary != null)
-                        OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: Colors.white,
-                            side: BorderSide(color: Colors.white.withValues(alpha: 0.45)),
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                          ),
-                          onPressed: onSecondary,
-                          icon: const Icon(Icons.account_tree_outlined, size: 16),
-                          label: Text(secondaryLabel!, style: const TextStyle(fontWeight: FontWeight.w600)),
-                        ),
-                      if (tertiaryLabel != null && onTertiary != null)
-                        TextButton.icon(
-                          style: TextButton.styleFrom(
-                            foregroundColor: const Color(0xFFE0E7FF),
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                          ),
-                          onPressed: onTertiary,
-                          icon: const Icon(Icons.verified_user_outlined, size: 16),
-                          label: Text(tertiaryLabel!, style: const TextStyle(fontWeight: FontWeight.w600)),
-                        ),
-                    ],
-                  ),
-                  if (badges.isNotEmpty) ...[
-                    const SizedBox(height: 18),
-                    Wrap(
-                      spacing: 14,
-                      runSpacing: 6,
-                      children: badges.map((b) => Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Container(width: 5, height: 5, decoration: const BoxDecoration(color: Color(0xFF67E8F9), shape: BoxShape.circle)),
-                              const SizedBox(width: 6),
-                              Text(b, style: TextStyle(fontSize: 11.5, color: Colors.white.withValues(alpha: 0.82), fontWeight: FontWeight.w600)),
-                            ],
-                          )).toList(),
-                    ),
-                  ],
-                ],
-              ),
+                  )).toList(),
             ),
           ],
-        ),
+        ],
       ),
     );
   }
@@ -257,7 +211,7 @@ class AuthStatItem {
     required this.value,
     required this.sub,
     required this.icon,
-    required this.color,
+    this.statusColor,
     this.onTap,
   });
 
@@ -265,7 +219,7 @@ class AuthStatItem {
   final String value;
   final String sub;
   final IconData icon;
-  final Color color;
+  final Color? statusColor;
   final VoidCallback? onTap;
 }
 
@@ -278,10 +232,10 @@ class AuthStatsGrid extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, c) {
         final cols = c.maxWidth >= 980 ? 4 : (c.maxWidth >= 560 ? 2 : 1);
-        final w = (c.maxWidth - (cols - 1) * 14) / cols;
+        final w = (c.maxWidth - (cols - 1) * 12) / cols;
         return Wrap(
-          spacing: 14,
-          runSpacing: 14,
+          spacing: 12,
+          runSpacing: 12,
           children: items.map((item) => SizedBox(
                 width: w,
                 child: _StatTile(item: item),
@@ -298,62 +252,52 @@ class _StatTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final accent = item.statusColor ?? Theme.of(context).colorScheme.primary;
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(8),
         onTap: item.onTap,
         child: Container(
-          padding: const EdgeInsets.all(18),
+          padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: Theme.of(context).colorScheme.surface,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: isDark ? item.color.withValues(alpha: 0.28) : Theme.of(context).dividerColor,
-            ),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                item.color.withValues(alpha: isDark ? 0.14 : 0.06),
-                Theme.of(context).colorScheme.surface,
-              ],
-            ),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: Theme.of(context).dividerColor),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
-                width: 42,
-                height: 42,
+                width: 38,
+                height: 38,
                 decoration: BoxDecoration(
-                  color: item.color.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: item.color.withValues(alpha: 0.3)),
+                  color: accent.withValues(alpha: 0.09),
+                  borderRadius: BorderRadius.circular(7),
+                  border: Border.all(color: accent.withValues(alpha: 0.22)),
                 ),
-                child: Icon(item.icon, size: 20, color: item.color),
+                child: Icon(item.icon, size: 19, color: accent),
               ),
-              const SizedBox(width: 13),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       item.label,
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Theme.of(context).colorScheme.onSurfaceVariant),
                     ),
                     const SizedBox(height: 3),
                     Text(
                       item.value,
-                      style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w800, letterSpacing: -0.6, fontFeatures: [FontFeature.tabularFigures()]),
+                      style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w700, letterSpacing: -0.5, fontFeatures: [FontFeature.tabularFigures()]),
                     ),
-                    const SizedBox(height: 3),
+                    const SizedBox(height: 2),
                     Text(
                       item.sub,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 11.5, color: item.color, fontWeight: FontWeight.w600),
+                      style: TextStyle(fontSize: 11.2, color: item.statusColor ?? Theme.of(context).colorScheme.onSurfaceVariant, fontWeight: FontWeight.w500),
                     ),
                   ],
                 ),
@@ -372,16 +316,14 @@ class AuthSectionCard extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.icon,
-    this.accent = AuthPalette.indigo,
     this.trailing,
     required this.child,
-    this.padding = const EdgeInsets.all(18),
+    this.padding = const EdgeInsets.all(16),
   });
 
   final String title;
   final String? subtitle;
   final IconData? icon;
-  final Color accent;
   final Widget? trailing;
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -389,20 +331,16 @@ class AuthSectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final div = Theme.of(context).dividerColor;
+    final primary = Theme.of(context).colorScheme.primary;
     return Card(
       clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
               border: Border(bottom: BorderSide(color: div)),
-              gradient: LinearGradient(
-                colors: [accent.withValues(alpha: 0.08), Colors.transparent],
-                begin: Alignment.centerLeft,
-                end: Alignment.centerRight,
-              ),
             ),
             child: Wrap(
               spacing: 12,
@@ -414,18 +352,18 @@ class AuthSectionCard extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (icon != null) ...[
-                      Icon(icon, size: 18, color: accent),
-                      const SizedBox(width: 9),
+                      Icon(icon, size: 17, color: primary),
+                      const SizedBox(width: 8),
                     ],
                     Flexible(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                          Text(title, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700)),
                           if (subtitle != null)
                             Text(
                               subtitle!,
-                              style: TextStyle(fontSize: 11.8, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                              style: TextStyle(fontSize: 11.5, color: Theme.of(context).colorScheme.onSurfaceVariant),
                             ),
                         ],
                       ),
@@ -485,16 +423,15 @@ class AuthFilterBar extends StatelessWidget {
     required this.tabs,
     required this.selected,
     required this.onSelected,
-    this.accent = AuthPalette.indigo,
   });
 
   final List<String> tabs;
   final String selected;
   final ValueChanged<String> onSelected;
-  final Color accent;
 
   @override
   Widget build(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(
@@ -503,25 +440,22 @@ class AuthFilterBar extends StatelessWidget {
           return Padding(
             padding: const EdgeInsets.only(right: 8),
             child: InkWell(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(7),
               onTap: () => onSelected(t),
               child: AnimatedContainer(
-                duration: const Duration(milliseconds: 160),
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                duration: const Duration(milliseconds: 140),
+                padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7.5),
                 decoration: BoxDecoration(
-                  color: active ? accent : Theme.of(context).colorScheme.surface,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: active ? accent : Theme.of(context).dividerColor),
-                  boxShadow: active
-                      ? [BoxShadow(color: accent.withValues(alpha: 0.25), blurRadius: 10, offset: const Offset(0, 3))]
-                      : null,
+                  color: active ? primary : Theme.of(context).colorScheme.surface,
+                  borderRadius: BorderRadius.circular(7),
+                  border: Border.all(color: active ? primary : Theme.of(context).dividerColor),
                 ),
                 child: Text(
                   t,
                   style: TextStyle(
                     fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                    color: active ? Colors.white : Theme.of(context).colorScheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w600,
+                    color: active ? Theme.of(context).colorScheme.onPrimary : Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
               ),
@@ -534,13 +468,13 @@ class AuthFilterBar extends StatelessWidget {
 }
 
 class AuthMiniBarChart extends StatelessWidget {
-  const AuthMiniBarChart({super.key, required this.labels, required this.values, required this.colors});
+  const AuthMiniBarChart({super.key, required this.labels, required this.values});
   final List<String> labels;
   final List<int> values;
-  final List<Color> colors;
 
   @override
   Widget build(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
     final peak = values.fold<int>(1, (m, v) => v > m ? v : m);
     return SizedBox(
       height: 150,
@@ -548,8 +482,7 @@ class AuthMiniBarChart extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.end,
         children: List.generate(labels.length, (i) {
           final v = values[i];
-          final c = colors[i % colors.length];
-          final factor = (v / peak).clamp(0.12, 1.0).toDouble();
+          final factor = (v / peak).clamp(0.10, 1.0).toDouble();
           return Expanded(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 6),
@@ -558,21 +491,17 @@ class AuthMiniBarChart extends StatelessWidget {
                 children: [
                   Text(
                     '$v',
-                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: c, fontFeatures: const [FontFeature.tabularFigures()]),
+                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: primary, fontFeatures: const [FontFeature.tabularFigures()]),
                   ),
                   const SizedBox(height: 6),
                   Flexible(
                     child: FractionallySizedBox(
                       heightFactor: factor,
-                      widthFactor: 0.72,
+                      widthFactor: 0.68,
                       child: Container(
                         decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [c, c.withValues(alpha: 0.45)],
-                          ),
-                          borderRadius: const BorderRadius.vertical(top: Radius.circular(8), bottom: Radius.circular(3)),
+                          color: primary.withValues(alpha: i % 2 == 0 ? 0.90 : 0.56),
+                          borderRadius: const BorderRadius.vertical(top: Radius.circular(5), bottom: Radius.circular(2)),
                         ),
                       ),
                     ),
@@ -582,7 +511,7 @@ class AuthMiniBarChart extends StatelessWidget {
                     labels[i],
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: Theme.of(context).colorScheme.onSurfaceVariant),
                   ),
                 ],
               ),

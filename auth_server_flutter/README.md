@@ -1,6 +1,6 @@
 # Keyline Auth — Multi-Channel Flutter Identity Server Console
 
-Stylish, responsive, multi-color Flutter 3.27+ application modeled on `auth_schema` v4 (37 tables, 1 view, 52 functions, 32 trigger definitions) plus an interactive visual Workflow Builder.
+Stylish monochrome Steel-Teal Flutter 3.27+ application powered by the **BLoC pattern** (`flutter_bloc`), adaptive **right slide-over sheets** (desktop/tablet) and **bottom sheets** (mobile), modeled on `auth_schema` v4 plus an interactive visual Workflow Builder.
 
 ## Supported Channels
 - **Web (PWA / Chrome / Edge)**: `flutter run -d chrome` / `flutter build web --release`

@@ -1,3 +1,5 @@
+import 'package:auth_server_flutter/bloc/auth_bloc.dart';
+import 'package:auth_server_flutter/bloc/auth_event.dart';
 import 'package:auth_server_flutter/domain/auth_rules.dart';
 import 'package:auth_server_flutter/models/auth_models.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -50,5 +52,25 @@ void main() {
 
     wf.edges.add(WorkflowEdge(id: 'e3', from: 'b1', to: 'c1', port: 'next'));
     expect(AuthRules.validateWorkflow(wf), isNotEmpty);
+  });
+
+  test('AuthBloc registers apps, guards platform tenants and runs workflows', () async {
+    final bloc = AuthBloc();
+    addTearDown(bloc.close);
+
+    final initialApps = bloc.state.applications.length;
+    bloc.add(const ApplicationCreated(name: 'HR Suite', slug: 'hr-suite', tenantMode: TenantMode.single));
+    await Future<void>.delayed(Duration.zero);
+    expect(bloc.state.applications.length, initialApps + 1);
+    expect(bloc.state.isErrorNotice, isFalse);
+
+    bloc.add(const TenantCreated(appId: 'app-platform', slug: 'bad-tenant', name: 'Bad Tenant'));
+    await Future<void>.delayed(Duration.zero);
+    expect(bloc.state.isErrorNotice, isTrue);
+
+    final wfId = bloc.state.workflows.first.id;
+    bloc.add(WorkflowSimulationExecuted(wfId: wfId, payload: const {'mfa_enrolled': false, 'role': 'operator'}));
+    await Future<void>.delayed(Duration.zero);
+    expect(bloc.state.lastWorkflowRun, isNotNull);
   });
 }

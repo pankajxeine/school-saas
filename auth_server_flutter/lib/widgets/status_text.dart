@@ -8,7 +8,7 @@ class StatusText extends StatelessWidget {
   final String? label;
   final bool compact;
 
-  Color _color() {
+  Color _color(BuildContext context) {
     switch (status.toLowerCase()) {
       case 'active':
       case 'verified':
@@ -19,7 +19,7 @@ class StatusText extends StatelessWidget {
       case 'enrolled':
       case 'clear':
       case 'ok':
-        return AuthPalette.emerald;
+        return AuthPalette.ok;
       case 'suspended':
       case 'revoked':
       case 'locked':
@@ -29,7 +29,7 @@ class StatusText extends StatelessWidget {
       case 'error':
       case 'retired':
       case 'critical':
-        return AuthPalette.rose;
+        return AuthPalette.danger;
       case 'next':
       case 'retiring':
       case 'decrypt_only':
@@ -38,34 +38,22 @@ class StatusText extends StatelessWidget {
       case 'warn':
       case 'warning':
       case 'optional':
-        return AuthPalette.amber;
-      case 'tenant':
-      case 'web':
-      case 'oidc':
-        return AuthPalette.sky;
-      case 'platform':
-      case 'native':
-      case 'passkey':
-      case 'mfa':
-        return AuthPalette.violet;
-      case 'api':
-      case 'saml':
-        return AuthPalette.teal;
+        return AuthPalette.warn;
       default:
-        return AuthPalette.indigo;
+        return Theme.of(context).colorScheme.primary;
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final c = _color();
+    final c = _color(context);
     final txt = label ?? status.replaceAll('_', ' ');
     return Container(
       padding: EdgeInsets.symmetric(horizontal: compact ? 7 : 9, vertical: compact ? 3 : 4),
       decoration: BoxDecoration(
-        color: c.withValues(alpha: 0.13),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: c.withValues(alpha: 0.32)),
+        color: c.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: c.withValues(alpha: 0.28)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -80,7 +68,7 @@ class StatusText extends StatelessWidget {
             txt,
             style: TextStyle(
               fontSize: compact ? 10.5 : 11.5,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
               color: c,
               height: 1.1,
             ),
@@ -92,31 +80,38 @@ class StatusText extends StatelessWidget {
 }
 
 class AuthTagPill extends StatelessWidget {
-  const AuthTagPill({super.key, required this.label, required this.color, this.icon});
+  const AuthTagPill({super.key, required this.label, this.color, this.icon});
 
   final String label;
-  final Color color;
+  final Color? color;
   final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
+    final c = color ?? Theme.of(context).colorScheme.onSurfaceVariant;
+    final bg = color != null
+        ? c.withValues(alpha: 0.09)
+        : Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.55);
+    final border = color != null
+        ? c.withValues(alpha: 0.25)
+        : Theme.of(context).dividerColor;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: color.withValues(alpha: 0.28)),
+        color: bg,
+        borderRadius: BorderRadius.circular(5),
+        border: Border.all(color: border),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 12, color: color),
+            Icon(icon, size: 12, color: c),
             const SizedBox(width: 4),
           ],
           Text(
             label,
-            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: color, height: 1.1),
+            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: c, height: 1.1),
           ),
         ],
       ),

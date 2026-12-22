@@ -36,7 +36,7 @@ function loadGlobals() {
   };
 }
 
-test('auth_server_flutter manifest includes Web, Android, iOS, and Windows runners plus new E2E modules', () => {
+test('auth_server_flutter manifest includes runners, BLoC layer, adaptive sheets, and 15 screens', () => {
   const { project } = loadGlobals();
   const ids = Array.from(project.PLATFORMS.map((p) => p.id)).sort();
   assert.deepEqual(ids, ['android', 'ios', 'web', 'windows']);
@@ -60,12 +60,15 @@ test('auth_server_flutter manifest includes Web, Android, iOS, and Windows runne
     'lib/theme/auth_theme.dart',
     'lib/models/auth_models.dart',
     'lib/domain/auth_rules.dart',
-    'lib/state/auth_controller.dart',
+    'lib/bloc/auth_event.dart',
+    'lib/bloc/auth_state.dart',
+    'lib/bloc/auth_seed.dart',
+    'lib/bloc/auth_bloc.dart',
     'lib/platform/channel_info.dart',
     'lib/widgets/adaptive_auth_shell.dart',
     'lib/widgets/status_text.dart',
     'lib/widgets/auth_ui.dart',
-    'lib/widgets/auth_dialogs.dart',
+    'lib/widgets/auth_sheets.dart',
     'lib/screens/oidc_config_screen.dart',
     'lib/screens/mfa_credentials_screen.dart',
     'lib/screens/workflows_screen.dart',
@@ -76,9 +79,20 @@ test('auth_server_flutter manifest includes Web, Android, iOS, and Windows runne
     assert.ok(paths.has(rel), `Missing manifest entry: ${rel}`);
     assert.ok(existsSync(resolve('auth_server_flutter', rel)), `Missing file on disk: auth_server_flutter/${rel}`);
   }
+
+  // Old controller & dialog files must be removed
+  assert.ok(!paths.has('lib/state/auth_controller.dart'));
+  assert.ok(!paths.has('lib/widgets/auth_dialogs.dart'));
+  assert.ok(!existsSync(resolve('auth_server_flutter/lib/state/auth_controller.dart')));
+  assert.ok(!existsSync(resolve('auth_server_flutter/lib/widgets/auth_dialogs.dart')));
+
+  const pubspec = project.FILES.find((f) => f.path === 'pubspec.yaml');
+  assert.ok(pubspec);
+  assert.match(pubspec.content, /flutter_bloc:/);
+  assert.match(pubspec.content, /equatable:/);
 });
 
-test('all 15 Auth Server Flutter screens exist, match disk, and use Flutter 3.27+ safe Dart with clean imports', () => {
+test('all 15 screens use BLoC, adaptive right/bottom sheets (zero showDialog), monochrome Steel-Teal, and safe Dart', () => {
   const { project } = loadGlobals();
   const screens = project.FILES.filter((f) => f.path.startsWith('lib/screens/'));
   assert.equal(screens.length, 15);
@@ -115,7 +129,12 @@ test('all 15 Auth Server Flutter screens exist, match disk, and use Flutter 3.27
     assert.doesNotMatch(f.content, /\\\$\{/, `Unexpected escaped interpolation in ${f.path}`);
     assert.doesNotMatch(f.content, /\.clamp\([^)]+\)(?!\s*\.(?:toInt|toDouble)\(\))/, `Missing .toInt()/.toDouble() after .clamp(...) in ${f.path}`);
 
-    // Unclosed single-line Dart string guard (ignores multiline triple quotes and comments)
+    // Enforce zero showDialog, zero AuthController/ChangeNotifier, zero rainbow palette
+    assert.doesNotMatch(f.content, /\bshowDialog\s*[<(]/, `Replace showDialog with showAuthAdaptiveSheet in ${f.path}`);
+    assert.doesNotMatch(f.content, /\b(AuthController|ChangeNotifier|AuthDialogs)\b/, `Found legacy non-BLoC/dialog reference in ${f.path}`);
+    assert.doesNotMatch(f.content, /\b(heroIndigoViolet|AuthPalette\.(indigo|indigoDeep|violet|sky|cyan|teal|emerald|amber|rose))\b/, `Found multi-color token in ${f.path}`);
+
+    // Unclosed single-line Dart string guard
     const lines = f.content.split(/\r?\n/);
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];
@@ -131,7 +150,7 @@ test('all 15 Auth Server Flutter screens exist, match disk, and use Flutter 3.27
       assert.equal(inSingle || inDouble, false, `Unclosed single-line string in ${f.path}:${i + 1}: ${line}`);
     }
 
-    // Cross-file import check for auth_models.dart, auth_rules.dart, auth_dialogs.dart, auth_ui.dart, status_text.dart
+    // Cross-file import checks
     if (f.path.startsWith('lib/') && f.path !== 'lib/models/auth_models.dart') {
       const usedModel = modelSymbols.find((sym) => new RegExp(`\\b${sym}\\b`).test(f.content));
       if (usedModel) {
@@ -139,11 +158,13 @@ test('all 15 Auth Server Flutter screens exist, match disk, and use Flutter 3.27
       }
     }
     if (f.path.startsWith('lib/screens/')) {
+      assert.match(f.content, /auth_bloc\.dart/, `${f.path} must use AuthBloc`);
+      assert.match(f.content, /auth_state\.dart/, `${f.path} must use AuthState`);
       if (/\bAuthRules\b|\bAccessDecision\b/.test(f.content)) {
         assert.match(f.content, /auth_rules\.dart/, `${f.path} missing import for auth_rules.dart`);
       }
-      if (/\bAuthDialogs\b/.test(f.content)) {
-        assert.match(f.content, /auth_dialogs\.dart/, `${f.path} missing import for auth_dialogs.dart`);
+      if (/\bAuthSheets\b/.test(f.content)) {
+        assert.match(f.content, /auth_sheets\.dart/, `${f.path} missing import for auth_sheets.dart`);
       }
       if (/\b(AuthPageHeader|AuthHeroCard|AuthStatsGrid|AuthSectionCard|AuthKvRow|AuthFilterBar|AuthMiniBarChart)\b/.test(f.content)) {
         assert.match(f.content, /auth_ui\.dart/, `${f.path} missing import for auth_ui.dart`);
@@ -159,6 +180,13 @@ test('all 15 Auth Server Flutter screens exist, match disk, and use Flutter 3.27
   assert.equal((themeFile.content.match(/\bCardThemeData\(/g) || []).length, 2);
   assert.equal((themeFile.content.match(/\bDialogThemeData\(/g) || []).length, 2);
   assert.equal((themeFile.content.match(/\bTabBarThemeData\(/g) || []).length, 2);
+  assert.match(themeFile.content, /0xFF1B4E6B/);
+
+  const sheetsFile = project.FILES.find((f) => f.path === 'lib/widgets/auth_sheets.dart');
+  assert.ok(sheetsFile);
+  assert.match(sheetsFile.content, /showModalBottomSheet/);
+  assert.match(sheetsFile.content, /Alignment\.centerRight/);
+  assert.match(sheetsFile.content, /SlideTransition/);
 
   const wfFile = project.FILES.find((f) => f.path === 'lib/screens/workflows_screen.dart');
   assert.ok(wfFile);
