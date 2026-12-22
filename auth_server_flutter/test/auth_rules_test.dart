@@ -26,4 +26,29 @@ void main() {
     expect(eff.lockoutThreshold, 4);
     expect(eff.passwordMaxAgeDays, 90);
   });
+
+  test('workflow validator detects cycles and simulator blocks policy violations', () {
+    final wf = AuthWorkflow(
+      id: 'wf-test',
+      name: 'MFA Guard',
+      description: 'Block operator without MFA',
+      entity: 'auth_sessions',
+      event: 'beforeCreate',
+      nodes: [
+        WorkflowNode(id: 't1', type: 'trigger', label: 'Start', subtitle: '', x: 0, y: 0),
+        WorkflowNode(id: 'c1', type: 'condition', label: 'No MFA?', subtitle: '', x: 200, y: 0, field: 'mfa_enrolled', op: 'eq', compareValue: 'false'),
+        WorkflowNode(id: 'b1', type: 'block', label: 'Block', subtitle: 'MFA required', x: 400, y: 0),
+      ],
+      edges: [
+        WorkflowEdge(id: 'e1', from: 't1', to: 'c1', port: 'next'),
+        WorkflowEdge(id: 'e2', from: 'c1', to: 'b1', port: 'yes'),
+      ],
+    );
+    expect(AuthRules.validateWorkflow(wf), isEmpty);
+    final blockedRun = AuthRules.simulateWorkflow(wf, {'mfa_enrolled': false});
+    expect(blockedRun.blocked, isTrue);
+
+    wf.edges.add(WorkflowEdge(id: 'e3', from: 'b1', to: 'c1', port: 'next'));
+    expect(AuthRules.validateWorkflow(wf), isNotEmpty);
+  });
 }

@@ -1,5 +1,5 @@
 name: auth_server_flutter
-description: Keyline Auth — Central multi-tenant OAuth 2.0 / OIDC identity server console supporting Web, Android, iOS, and Windows modeled on auth_schema v4.
+description: Keyline Auth — Central multi-tenant OAuth 2.0 / OIDC identity server console with visual workflows builder supporting Web, Android, iOS, and Windows modeled on auth_schema v4.
 publish_to: 'none'
 version: 1.0.0+1
 
