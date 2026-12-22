@@ -69,6 +69,7 @@ test('auth_server_flutter manifest includes runners, BLoC layer, adaptive sheets
     'lib/widgets/status_text.dart',
     'lib/widgets/auth_ui.dart',
     'lib/widgets/auth_sheets.dart',
+    'lib/widgets/splash_screen.dart',
     'lib/screens/oidc_config_screen.dart',
     'lib/screens/mfa_credentials_screen.dart',
     'lib/screens/workflows_screen.dart',
@@ -172,6 +173,56 @@ test('all 15 screens use BLoC, adaptive right/bottom sheets (zero showDialog), m
       if (/\b(StatusText|AuthTagPill)\b/.test(f.content)) {
         assert.match(f.content, /status_text\.dart/, `${f.path} missing import for status_text.dart`);
       }
+    }
+  }
+
+  // Full cross-file Dart symbol-to-import check across all lib/**/*.dart files
+  const libDart = project.FILES.filter((f) => f.path.startsWith('lib/') && f.path.endsWith('.dart'));
+  const declsByPath = new Map<string, Set<string>>();
+  const allDecls = new Map<string, string[]>();
+  for (const f of libDart) {
+    const stripped = f.content.replace(/\/\/[^\n]*/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
+    const set = new Set<string>();
+    const re = /^\s*(?:abstract\s+|base\s+|sealed\s+|final\s+|interface\s+)?(?:class|enum|mixin|typedef|extension)\s+([A-Z]\w*)\b/gm;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(stripped))) {
+      if (m[1].startsWith('_')) continue;
+      set.add(m[1]);
+      allDecls.set(m[1], [...(allDecls.get(m[1]) || []), f.path]);
+    }
+    declsByPath.set(f.path, set);
+  }
+  for (const f of libDart) {
+    const importedSymbols = new Set<string>();
+    const impRe = /^\s*import\s+'([^']+)'/gm;
+    let im: RegExpExecArray | null;
+    while ((im = impRe.exec(f.content))) {
+      const spec = im[1];
+      if (spec.startsWith('dart:') || spec.startsWith('package:')) continue;
+      const dir = f.path.slice(0, f.path.lastIndexOf('/'));
+      const parts = `${dir}/${spec}`.split('/');
+      const norm: string[] = [];
+      for (const p of parts) {
+        if (p === '.' || p === '') continue;
+        if (p === '..') norm.pop();
+        else norm.push(p);
+      }
+      const target = norm.join('/');
+      assert.ok(declsByPath.has(target), `${f.path} imports missing ${spec} -> ${target}`);
+      for (const s of declsByPath.get(target)!) importedSymbols.add(s);
+    }
+    const stripped = f.content
+      .replace(/\/\/[^\n]*/g, '')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/'(?:\\.|[^'\\])*'/g, "''")
+      .replace(/"(?:\\.|[^"\\])*"/g, '""');
+    const own = declsByPath.get(f.path)!;
+    for (const [sym, files] of allDecls.entries()) {
+      if (own.has(sym) || importedSymbols.has(sym)) continue;
+      assert.ok(
+        !new RegExp(`\\b${sym}\\b`).test(stripped),
+        `${f.path} references ${sym} (declared in ${files.join(', ')}) without importing it`
+      );
     }
   }
 

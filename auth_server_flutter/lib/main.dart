@@ -19,6 +19,7 @@ import 'screens/users_screen.dart';
 import 'screens/workflows_screen.dart';
 import 'theme/auth_theme.dart';
 import 'widgets/adaptive_auth_shell.dart';
+import 'widgets/splash_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -76,8 +77,10 @@ class KeylineAuthApp extends StatelessWidget {
             themeMode: state.themeMode,
             theme: AuthTheme.light(),
             darkTheme: AuthTheme.dark(),
-            home: AdaptiveAuthShell(
-              child: _screen(state.activeRoute),
+            home: AuthSplashGate(
+              child: AdaptiveAuthShell(
+                child: _screen(state.activeRoute),
+              ),
             ),
           );
         },

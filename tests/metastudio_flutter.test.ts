@@ -47,6 +47,7 @@ test('metastudio_flutter manifest includes Web, Android, iOS, Windows runners an
     'lib/theme/meta_theme.dart',
     'lib/widgets/adaptive_meta_shell.dart',
     'lib/widgets/meta_form_dialog.dart',
+    'lib/widgets/splash_screen.dart',
     'lib/screens/module_data_screen.dart',
     'lib/screens/metadata_editor_screen.dart',
     'lib/screens/api_inspector_screen.dart',

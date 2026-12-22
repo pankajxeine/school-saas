@@ -137,10 +137,11 @@ add('web/index.html', 'Web Runner', 'html', 'Flutter Web entry HTML shell with P
   <meta name="description" content="CampusGrid — Multi-tenant School SaaS built with Flutter for Web, Android, iOS, and Windows.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="CampusGrid">
+  <meta name="theme-color" content="#2B4C7E">
   <title>CampusGrid — School SaaS</title>
   <link rel="manifest" href="manifest.json">
 </head>
-<body>
+<body style="background:#F6F7F9;margin:0;">
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
@@ -2863,6 +2864,7 @@ import 'screens/visitor_screen.dart';
 import 'state/school_controller.dart';
 import 'theme/campus_theme.dart';
 import 'widgets/adaptive_school_shell.dart';
+import 'widgets/splash_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -2962,25 +2964,15 @@ class _CampusGridAppState extends State<CampusGridApp> {
           theme: CampusTheme.light(),
           darkTheme: CampusTheme.dark(),
           themeMode: _controller.themeMode,
-          home: !_controller.loaded
-              ? const Scaffold(
-                  body: Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        CircularProgressIndicator(),
-                        SizedBox(height: 12),
-                        Text('Loading CampusGrid workspace...'),
-                      ],
-                    ),
-                  ),
-                )
-              : AdaptiveSchoolShell(
-                  controller: _controller,
-                  currentRoute: _route,
-                  onSelectRoute: _go,
-                  body: _buildScreen(),
-                ),
+          home: CampusSplashGate(
+            ready: _controller.loaded,
+            child: AdaptiveSchoolShell(
+              controller: _controller,
+              currentRoute: _route,
+              onSelectRoute: _go,
+              body: _buildScreen(),
+            ),
+          ),
         );
       },
     );

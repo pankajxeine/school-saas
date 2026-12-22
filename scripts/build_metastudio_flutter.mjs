@@ -147,7 +147,7 @@ flutter run -d windows    # Windows Desktop
   <link rel="manifest" href="manifest.json">
   <title>MetaStudio</title>
 </head>
-<body>
+<body style="background:#F5F6F8;margin:0;">
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
@@ -2348,6 +2348,157 @@ class _ApiInspectorScreenState extends State<ApiInspectorScreen> {
 `,
   },
   {
+    path: 'lib/widgets/splash_screen.dart',
+    group: 'widgets',
+    lang: 'dart',
+    summary: 'Animated MetaStudio cobalt-blue splash screen waiting for metadata schema load',
+    content: `import 'dart:async';
+import 'package:flutter/material.dart';
+import '../theme/meta_theme.dart';
+
+class MetaSplashGate extends StatefulWidget {
+  const MetaSplashGate({
+    super.key,
+    required this.ready,
+    required this.child,
+    this.minDuration = const Duration(milliseconds: 1400),
+  });
+
+  final bool ready;
+  final Widget child;
+  final Duration minDuration;
+
+  @override
+  State<MetaSplashGate> createState() => _MetaSplashGateState();
+}
+
+class _MetaSplashGateState extends State<MetaSplashGate> with SingleTickerProviderStateMixin {
+  late final AnimationController _anim;
+  late final Animation<double> _fade;
+  late final Animation<double> _scale;
+  Timer? _timer;
+  bool _minElapsed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _anim = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 760),
+    )..forward();
+    _fade = CurvedAnimation(parent: _anim, curve: Curves.easeOutCubic);
+    _scale = Tween<double>(begin: 0.90, end: 1.0).animate(
+      CurvedAnimation(parent: _anim, curve: Curves.easeOutBack),
+    );
+    _timer = Timer(widget.minDuration, () {
+      if (mounted) setState(() => _minElapsed = true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _anim.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final showSplash = !(_minElapsed && widget.ready);
+
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 420),
+      switchInCurve: Curves.easeOut,
+      switchOutCurve: Curves.easeIn,
+      child: showSplash
+          ? Scaffold(
+              key: const ValueKey('metastudio_splash'),
+              backgroundColor: MetaColors.canvas,
+              body: SafeArea(
+                child: Center(
+                  child: FadeTransition(
+                    opacity: _fade,
+                    child: ScaleTransition(
+                      scale: _scale,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 360),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 28),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 68,
+                                height: 68,
+                                decoration: BoxDecoration(
+                                  color: MetaColors.surface,
+                                  borderRadius: BorderRadius.circular(18),
+                                  border: Border.all(color: MetaColors.accent.withValues(alpha: 0.32), width: 1.5),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: MetaColors.accent.withValues(alpha: 0.12),
+                                      blurRadius: 24,
+                                      offset: const Offset(0, 10),
+                                    ),
+                                  ],
+                                ),
+                                child: const Center(
+                                  child: Icon(Icons.schema_outlined, size: 34, color: MetaColors.accent),
+                                ),
+                              ),
+                              const SizedBox(height: 22),
+                              const Text(
+                                'MetaStudio',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 24,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.3,
+                                  color: MetaColors.ink,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              const Text(
+                                'Metadata-Driven CRUD & Schema Engine',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(fontSize: 12.5, color: MetaColors.inkMuted, height: 1.4),
+                              ),
+                              const SizedBox(height: 28),
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(4),
+                                child: const SizedBox(
+                                  width: 168,
+                                  height: 3,
+                                  child: LinearProgressIndicator(
+                                    backgroundColor: MetaColors.border,
+                                    valueColor: AlwaysStoppedAnimation<Color>(MetaColors.accent),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              Text(
+                                widget.ready ? 'Launching studio...' : 'Loading module schemas...',
+                                style: const TextStyle(fontSize: 11.5, color: MetaColors.inkMuted, letterSpacing: 0.2),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            )
+          : KeyedSubtree(
+              key: const ValueKey('metastudio_app'),
+              child: widget.child,
+            ),
+    );
+  }
+}
+`,
+  },
+  {
     path: 'lib/main.dart',
     group: 'entry',
     lang: 'dart',
@@ -2359,6 +2510,7 @@ import 'screens/metadata_editor_screen.dart';
 import 'screens/module_data_screen.dart';
 import 'theme/meta_theme.dart';
 import 'widgets/adaptive_meta_shell.dart';
+import 'widgets/splash_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -2410,9 +2562,12 @@ class _MetaStudioAppState extends State<MetaStudioApp> {
           title: 'MetaStudio',
           debugShowCheckedModeBanner: false,
           theme: MetaTheme.light(),
-          home: AdaptiveMetaShell(
-            client: _client,
-            child: _buildBody(),
+          home: MetaSplashGate(
+            ready: _client.loaded,
+            child: AdaptiveMetaShell(
+              client: _client,
+              child: _buildBody(),
+            ),
           ),
         );
       },

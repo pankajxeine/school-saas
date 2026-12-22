@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'routing/app_router.dart';
 import 'state/workspace_controller.dart';
 import 'theme/app_theme.dart';
+import 'widgets/splash_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -32,6 +33,9 @@ class SaasAdminApp extends StatelessWidget {
       darkTheme: AppTheme.dark(),
       themeMode: themeMode,
       routerConfig: AppRouter.router,
+      builder: (context, child) => WorkspaceSplashGate(
+        child: child ?? const SizedBox.shrink(),
+      ),
     );
   }
 }

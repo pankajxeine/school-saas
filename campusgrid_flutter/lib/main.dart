@@ -26,6 +26,7 @@ import 'screens/visitor_screen.dart';
 import 'state/school_controller.dart';
 import 'theme/campus_theme.dart';
 import 'widgets/adaptive_school_shell.dart';
+import 'widgets/splash_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -125,25 +126,15 @@ class _CampusGridAppState extends State<CampusGridApp> {
           theme: CampusTheme.light(),
           darkTheme: CampusTheme.dark(),
           themeMode: _controller.themeMode,
-          home: !_controller.loaded
-              ? const Scaffold(
-                  body: Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        CircularProgressIndicator(),
-                        SizedBox(height: 12),
-                        Text('Loading CampusGrid workspace...'),
-                      ],
-                    ),
-                  ),
-                )
-              : AdaptiveSchoolShell(
-                  controller: _controller,
-                  currentRoute: _route,
-                  onSelectRoute: _go,
-                  body: _buildScreen(),
-                ),
+          home: CampusSplashGate(
+            ready: _controller.loaded,
+            child: AdaptiveSchoolShell(
+              controller: _controller,
+              currentRoute: _route,
+              onSelectRoute: _go,
+              body: _buildScreen(),
+            ),
+          ),
         );
       },
     );

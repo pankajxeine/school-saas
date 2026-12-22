@@ -1238,7 +1238,7 @@
       "campusId": "GW-N",
       "section": "7-B",
       "course": "MATH7",
-      "date": "2026-12-21",
+      "date": "2026-12-22",
       "period": "P1 · 08:30",
       "status": "open",
       "takenBy": "Priya Raman",
@@ -1270,7 +1270,7 @@
       "campusId": "GW-C",
       "section": "CS-2A",
       "course": "CS201",
-      "date": "2026-12-21",
+      "date": "2026-12-22",
       "period": "P2 · 10:00",
       "status": "submitted",
       "takenBy": "Prof. David Okafor",
@@ -1297,7 +1297,7 @@
       "campusId": "OR-K12",
       "section": "8-A",
       "course": "HUM8",
-      "date": "2026-12-21",
+      "date": "2026-12-22",
       "period": "P1 · 09:00",
       "status": "open",
       "takenBy": "Clara Morales",
@@ -1321,8 +1321,8 @@
       "campusId": "GW-N",
       "studentId": "stu-n-03",
       "studentName": "Noah Bennett",
-      "from": "2026-12-22",
-      "to": "2026-12-23",
+      "from": "2026-12-23",
+      "to": "2026-12-24",
       "reason": "Dental surgery follow-up",
       "status": "pending"
     },
@@ -1331,8 +1331,8 @@
       "campusId": "GW-C",
       "studentId": "stu-c-03",
       "studentName": "Zara Siddiqui",
-      "from": "2026-12-20",
-      "to": "2026-12-21",
+      "from": "2026-12-21",
+      "to": "2026-12-22",
       "reason": "Medical recovery note attached",
       "status": "approved"
     },
@@ -1341,8 +1341,8 @@
       "campusId": "OR-K12",
       "studentId": "stu-o-01",
       "studentName": "Liam Patel",
-      "from": "2026-12-25",
-      "to": "2026-12-25",
+      "from": "2026-12-26",
+      "to": "2026-12-26",
       "reason": "Family travel",
       "status": "pending"
     }
@@ -1354,8 +1354,8 @@
       "staffId": "stf-n-02",
       "staffName": "Thomas Nguyen",
       "type": "Sick Leave",
-      "from": "2026-12-21",
-      "to": "2026-12-21",
+      "from": "2026-12-22",
+      "to": "2026-12-22",
       "days": 1,
       "status": "approved",
       "note": "Lab safety substitute assigned"
@@ -1366,8 +1366,8 @@
       "staffId": "stf-n-01",
       "staffName": "Priya Raman",
       "type": "Casual Leave",
-      "from": "2026-12-28",
-      "to": "2026-12-29",
+      "from": "2026-12-29",
+      "to": "2026-12-30",
       "days": 2,
       "status": "pending",
       "note": "Family wedding travel"
@@ -1378,8 +1378,8 @@
       "staffId": "stf-c-02",
       "staffName": "Dr. Nina Kowalski",
       "type": "Conference OD",
-      "from": "2026-12-26",
-      "to": "2026-12-27",
+      "from": "2026-12-27",
+      "to": "2026-12-28",
       "days": 2,
       "status": "pending",
       "note": "Econometrics Symposium"
@@ -1392,7 +1392,7 @@
       "course": "MATH7",
       "section": "7-B",
       "title": "Linear Equations Problem Set 4",
-      "dueOn": "2026-12-23",
+      "dueOn": "2026-12-24",
       "maxPoints": 50,
       "submittedCount": 22,
       "totalCount": 28,
@@ -1404,7 +1404,7 @@
       "course": "SCI7",
       "section": "7-B",
       "title": "Ecosystems Lab Observation Report",
-      "dueOn": "2026-12-26",
+      "dueOn": "2026-12-27",
       "maxPoints": 40,
       "submittedCount": 15,
       "totalCount": 28,
@@ -1416,7 +1416,7 @@
       "course": "CS201",
       "section": "CS-2A",
       "title": "Balanced BST Implementation (C++)",
-      "dueOn": "2026-12-24",
+      "dueOn": "2026-12-25",
       "maxPoints": 100,
       "submittedCount": 39,
       "totalCount": 48,
@@ -1428,7 +1428,7 @@
       "course": "CS204",
       "section": "CS-2A",
       "title": "Multi-Tenant PostgreSQL Schema Audit",
-      "dueOn": "2026-12-27",
+      "dueOn": "2026-12-28",
       "maxPoints": 100,
       "submittedCount": 31,
       "totalCount": 46,
@@ -1440,7 +1440,7 @@
       "course": "HUM8",
       "section": "8-A",
       "title": "Primary Source Essay: Industrial Era",
-      "dueOn": "2026-12-25",
+      "dueOn": "2026-12-26",
       "maxPoints": 60,
       "submittedCount": 19,
       "totalCount": 24,
@@ -1454,7 +1454,7 @@
       "assignmentId": "asg-1",
       "studentId": "stu-n-01",
       "studentName": "Maya Chen",
-      "submittedAt": "2026-12-21 07:45",
+      "submittedAt": "2026-12-22 07:45",
       "status": "submitted",
       "score": null,
       "maxPoints": 50,
@@ -1466,7 +1466,7 @@
       "assignmentId": "asg-1",
       "studentId": "stu-n-02",
       "studentName": "Aarav Raman",
-      "submittedAt": "2026-12-21 08:10",
+      "submittedAt": "2026-12-22 08:10",
       "status": "graded",
       "score": 47,
       "maxPoints": 50,
@@ -1478,7 +1478,7 @@
       "assignmentId": "asg-1",
       "studentId": "stu-n-03",
       "studentName": "Noah Bennett",
-      "submittedAt": "2026-12-20 23:12",
+      "submittedAt": "2026-12-21 23:12",
       "status": "late",
       "score": null,
       "maxPoints": 50,
@@ -1490,7 +1490,7 @@
       "assignmentId": "asg-3",
       "studentId": "stu-c-01",
       "studentName": "Isabella Rossi",
-      "submittedAt": "2026-12-21 09:05",
+      "submittedAt": "2026-12-22 09:05",
       "status": "graded",
       "score": 96,
       "maxPoints": 100,
@@ -1502,7 +1502,7 @@
       "assignmentId": "asg-3",
       "studentId": "stu-c-02",
       "studentName": "Ethan Park",
-      "submittedAt": "2026-12-21 11:20",
+      "submittedAt": "2026-12-22 11:20",
       "status": "submitted",
       "score": null,
       "maxPoints": 100,
@@ -1514,7 +1514,7 @@
       "assignmentId": "asg-5",
       "studentId": "stu-o-01",
       "studentName": "Liam Patel",
-      "submittedAt": "2026-12-21 08:30",
+      "submittedAt": "2026-12-22 08:30",
       "status": "submitted",
       "score": null,
       "maxPoints": 60,
@@ -1542,7 +1542,7 @@
         }
       ],
       "status": "marks_entry",
-      "date": "2026-12-18"
+      "date": "2026-12-19"
     },
     {
       "id": "ex-2",
@@ -1560,7 +1560,7 @@
         }
       ],
       "status": "scheduled",
-      "date": "2026-12-30"
+      "date": "2026-12-31"
     },
     {
       "id": "ex-3",
@@ -1582,7 +1582,7 @@
         }
       ],
       "status": "published",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "ex-4",
@@ -1604,7 +1604,7 @@
         }
       ],
       "status": "marks_entry",
-      "date": "2026-12-19"
+      "date": "2026-12-20"
     },
     {
       "id": "ex-5",
@@ -1622,7 +1622,7 @@
         }
       ],
       "status": "published",
-      "date": "2026-12-15"
+      "date": "2026-12-16"
     }
   ],
   "courseResults": [
@@ -1706,7 +1706,7 @@
       "target": "Grade 6",
       "source": "Website Inquiry",
       "status": "under_review",
-      "submittedOn": "2026-12-17",
+      "submittedOn": "2026-12-18",
       "score": 86
     },
     {
@@ -1717,7 +1717,7 @@
       "target": "Grade 7",
       "source": "Referral",
       "status": "assessment_scheduled",
-      "submittedOn": "2026-12-19",
+      "submittedOn": "2026-12-20",
       "score": null
     },
     {
@@ -1728,7 +1728,7 @@
       "target": "Grade 8",
       "source": "Open House",
       "status": "offered",
-      "submittedOn": "2026-12-12",
+      "submittedOn": "2026-12-13",
       "score": 92
     },
     {
@@ -1739,7 +1739,7 @@
       "target": "BSc Computer Science",
       "source": "Transfer Portal",
       "status": "submitted",
-      "submittedOn": "2026-12-20",
+      "submittedOn": "2026-12-21",
       "score": null
     },
     {
@@ -1750,7 +1750,7 @@
       "target": "BBA Analytics",
       "source": "Education Fair",
       "status": "accepted",
-      "submittedOn": "2026-12-09",
+      "submittedOn": "2026-12-10",
       "score": 90
     },
     {
@@ -1761,7 +1761,7 @@
       "target": "Grade 7",
       "source": "Website Inquiry",
       "status": "offered",
-      "submittedOn": "2026-12-16",
+      "submittedOn": "2026-12-17",
       "score": 88
     }
   ],
@@ -1775,8 +1775,8 @@
       "item": "Term 2 Tuition & Lab Fee",
       "totalAmount": 2450,
       "paidAmount": 2450,
-      "issuedOn": "2026-12-01",
-      "dueOn": "2026-12-26",
+      "issuedOn": "2026-12-02",
+      "dueOn": "2026-12-27",
       "status": "issued"
     },
     {
@@ -1788,8 +1788,8 @@
       "item": "Term 2 Tuition & Bus Route N1",
       "totalAmount": 2720,
       "paidAmount": 1500,
-      "issuedOn": "2026-12-03",
-      "dueOn": "2026-12-29",
+      "issuedOn": "2026-12-04",
+      "dueOn": "2026-12-30",
       "status": "issued"
     },
     {
@@ -1801,8 +1801,8 @@
       "item": "Term 2 Tuition",
       "totalAmount": 2450,
       "paidAmount": 0,
-      "issuedOn": "2026-11-16",
-      "dueOn": "2026-12-16",
+      "issuedOn": "2026-11-17",
+      "dueOn": "2026-12-17",
       "status": "issued"
     },
     {
@@ -1814,8 +1814,8 @@
       "item": "Term 2 Tuition & Athletics",
       "totalAmount": 2590,
       "paidAmount": 0,
-      "issuedOn": "2026-12-06",
-      "dueOn": "2027-01-02",
+      "issuedOn": "2026-12-07",
+      "dueOn": "2027-01-03",
       "status": "issued"
     },
     {
@@ -1827,8 +1827,8 @@
       "item": "Spring Tuition & West Hall Residence",
       "totalAmount": 6850,
       "paidAmount": 4200,
-      "issuedOn": "2026-11-26",
-      "dueOn": "2026-12-31",
+      "issuedOn": "2026-11-27",
+      "dueOn": "2027-01-01",
       "status": "issued"
     },
     {
@@ -1840,8 +1840,8 @@
       "item": "Spring Tuition (Scholarship -20%)",
       "totalAmount": 4800,
       "paidAmount": 0,
-      "issuedOn": "2026-11-11",
-      "dueOn": "2026-12-13",
+      "issuedOn": "2026-11-12",
+      "dueOn": "2026-12-14",
       "status": "issued"
     },
     {
@@ -1853,8 +1853,8 @@
       "item": "Term 2 IB Tuition & Bus O1",
       "totalAmount": 3180,
       "paidAmount": 1800,
-      "issuedOn": "2026-12-09",
-      "dueOn": "2027-01-04",
+      "issuedOn": "2026-12-10",
+      "dueOn": "2027-01-05",
       "status": "issued"
     }
   ],
@@ -1866,7 +1866,7 @@
       "category": "Lab Equipment",
       "vendor": "BioTech School Supply",
       "amount": 3420,
-      "date": "2026-12-18",
+      "date": "2026-12-19",
       "status": "approved"
     },
     {
@@ -1876,7 +1876,7 @@
       "category": "Cloud Infrastructure",
       "vendor": "Northwind Cloud",
       "amount": 4890,
-      "date": "2026-12-15",
+      "date": "2026-12-16",
       "status": "paid"
     },
     {
@@ -1886,7 +1886,7 @@
       "category": "Campus Grounds",
       "vendor": "Austin Greenworks",
       "amount": 1650,
-      "date": "2026-12-19",
+      "date": "2026-12-20",
       "status": "pending"
     }
   ],
@@ -2041,7 +2041,7 @@
       "amount": 6.75,
       "channel": "pre_order",
       "status": "ready",
-      "orderedAt": "2026-12-21 11:42",
+      "orderedAt": "2026-12-22 11:42",
       "note": ""
     },
     {
@@ -2053,7 +2053,7 @@
       "amount": 7.75,
       "channel": "pos",
       "status": "served",
-      "orderedAt": "2026-12-21 12:15",
+      "orderedAt": "2026-12-22 12:15",
       "note": ""
     }
   ],
@@ -2117,8 +2117,8 @@
       "title": "The Alchemist",
       "studentId": "stu-n-01",
       "borrower": "Maya Chen",
-      "issuedOn": "2026-12-03",
-      "dueOn": "2026-12-17",
+      "issuedOn": "2026-12-04",
+      "dueOn": "2026-12-18",
       "returnedOn": null,
       "finePerDay": 0.5
     },
@@ -2129,8 +2129,8 @@
       "title": "The Fault in Our Stars",
       "studentId": "stu-n-02",
       "borrower": "Aarav Raman",
-      "issuedOn": "2026-12-16",
-      "dueOn": "2026-12-30",
+      "issuedOn": "2026-12-17",
+      "dueOn": "2026-12-31",
       "returnedOn": null,
       "finePerDay": 0.5
     },
@@ -2141,8 +2141,8 @@
       "title": "Introduction to Algorithms (CLRS)",
       "studentId": "stu-c-01",
       "borrower": "Isabella Rossi",
-      "issuedOn": "2026-12-11",
-      "dueOn": "2027-01-01",
+      "issuedOn": "2026-12-12",
+      "dueOn": "2027-01-02",
       "returnedOn": null,
       "finePerDay": 1
     },
@@ -2153,8 +2153,8 @@
       "title": "A Short History of Nearly Everything",
       "studentId": "stu-o-01",
       "borrower": "Liam Patel",
-      "issuedOn": "2026-12-13",
-      "dueOn": "2026-12-27",
+      "issuedOn": "2026-12-14",
+      "dueOn": "2026-12-28",
       "returnedOn": null,
       "finePerDay": 0.5
     }
@@ -2168,8 +2168,8 @@
       "driver": "Robert Hayes",
       "capacity": 42,
       "assigned": 36,
-      "insuranceDue": "2027-01-02",
-      "fitnessDue": "2027-05-10",
+      "insuranceDue": "2027-01-03",
+      "fitnessDue": "2027-05-11",
       "status": "in_progress",
       "lastStop": "SE 39th & Division (07:54)"
     },
@@ -2181,8 +2181,8 @@
       "driver": "Diane Morales",
       "capacity": 42,
       "assigned": 40,
-      "insuranceDue": "2027-06-24",
-      "fitnessDue": "2027-01-11",
+      "insuranceDue": "2027-06-25",
+      "fitnessDue": "2027-01-12",
       "status": "completed",
       "lastStop": "Greenwood North Gate (08:16)"
     },
@@ -2194,8 +2194,8 @@
       "driver": "Victor Cruz",
       "capacity": 28,
       "assigned": 24,
-      "insuranceDue": "2027-03-26",
-      "fitnessDue": "2027-07-09",
+      "insuranceDue": "2027-03-27",
+      "fitnessDue": "2027-07-10",
       "status": "in_progress",
       "lastStop": "Capitol Hill Station (09:41)"
     },
@@ -2207,8 +2207,8 @@
       "driver": "Samir Haddad",
       "capacity": 36,
       "assigned": 31,
-      "insuranceDue": "2026-12-30",
-      "fitnessDue": "2027-05-30",
+      "insuranceDue": "2026-12-31",
+      "fitnessDue": "2027-05-31",
       "status": "in_progress",
       "lastStop": "S Lamar & Barton (07:48)"
     }
@@ -2221,8 +2221,8 @@
       "studentName": "Isabella Rossi",
       "hostel": "West Hall · 304-B",
       "reason": "Weekend visit to family home",
-      "departOn": "2026-12-22 17:00",
-      "returnOn": "2026-12-24 20:00",
+      "departOn": "2026-12-23 17:00",
+      "returnOn": "2026-12-25 20:00",
       "status": "requested"
     },
     {
@@ -2232,8 +2232,8 @@
       "studentName": "Zara Siddiqui",
       "hostel": "West Hall · 212-A",
       "reason": "Dental appointment downtown",
-      "departOn": "2026-12-21 14:00",
-      "returnOn": "2026-12-21 17:30",
+      "departOn": "2026-12-22 14:00",
+      "returnOn": "2026-12-22 17:30",
       "status": "approved"
     },
     {
@@ -2243,8 +2243,8 @@
       "studentName": "Dev Mehta",
       "hostel": "North Tower · 118-A",
       "reason": "Hackathon in Bellevue",
-      "departOn": "2026-12-20 09:00",
-      "returnOn": "2026-12-21 19:00",
+      "departOn": "2026-12-21 09:00",
+      "returnOn": "2026-12-22 19:00",
       "status": "checked_out"
     }
   ],
@@ -2300,7 +2300,7 @@
       "campusId": "GW-N",
       "studentId": "stu-n-01",
       "studentName": "Maya Chen",
-      "date": "2026-12-15",
+      "date": "2026-12-16",
       "complaint": "Mild headache after PE",
       "action": "Rest 20 min, hydrated, returned to class",
       "weightKg": 44,
@@ -2312,7 +2312,7 @@
       "campusId": "GW-N",
       "studentId": "stu-n-03",
       "studentName": "Noah Bennett",
-      "date": "2026-12-19",
+      "date": "2026-12-20",
       "complaint": "Scraped knee (soccer field)",
       "action": "Cleaned, dressed bandage, guardian notified",
       "weightKg": 46,
@@ -2324,7 +2324,7 @@
       "campusId": "GW-C",
       "studentId": "stu-c-02",
       "studentName": "Ethan Park",
-      "date": "2026-12-20",
+      "date": "2026-12-21",
       "complaint": "Seasonal allergy congestion",
       "action": "Antihistamine administered with consent",
       "weightKg": 68,
@@ -2336,7 +2336,7 @@
       "campusId": "OR-K12",
       "studentId": "stu-o-01",
       "studentName": "Liam Patel",
-      "date": "2026-12-11",
+      "date": "2026-12-12",
       "complaint": "Routine EpiPen expiry check",
       "action": "Verified valid until Nov 2027",
       "weightKg": 51,
@@ -2353,7 +2353,7 @@
       "kind": "merit",
       "category": "Peer Mentoring",
       "points": 10,
-      "date": "2026-12-19",
+      "date": "2026-12-20",
       "status": "closed",
       "note": "Tutored Grade 6 robotics cohort"
     },
@@ -2365,7 +2365,7 @@
       "kind": "merit",
       "category": "Science Fair",
       "points": 15,
-      "date": "2026-12-16",
+      "date": "2026-12-17",
       "status": "closed",
       "note": "First place solar purifier prototype"
     },
@@ -2377,7 +2377,7 @@
       "kind": "incident",
       "category": "Repeated Tardiness",
       "points": -5,
-      "date": "2026-12-18",
+      "date": "2026-12-19",
       "status": "under_review",
       "note": "Parent meeting scheduled Friday"
     },
@@ -2389,7 +2389,7 @@
       "kind": "merit",
       "category": "Community Service",
       "points": 12,
-      "date": "2026-12-17",
+      "date": "2026-12-18",
       "status": "closed",
       "note": "Organized neighborhood book drive"
     }
@@ -2402,7 +2402,7 @@
       "studentName": "Aarav Raman",
       "guardian": "Priya Raman",
       "reason": "Orthodontist appointment",
-      "exitAt": "2026-12-21 13:30",
+      "exitAt": "2026-12-22 13:30",
       "status": "approved"
     },
     {
@@ -2412,7 +2412,7 @@
       "studentName": "Maya Chen",
       "guardian": "Daniel Chen",
       "reason": "Early family pickup",
-      "exitAt": "2026-12-21 15:00",
+      "exitAt": "2026-12-22 15:00",
       "status": "requested"
     },
     {
@@ -2422,7 +2422,7 @@
       "studentName": "Liam Patel",
       "guardian": "Raj Patel",
       "reason": "Regional chess tournament",
-      "exitAt": "2026-12-22 11:00",
+      "exitAt": "2026-12-23 11:00",
       "status": "approved"
     }
   ],
@@ -2464,7 +2464,7 @@
       "campusId": "GW-N",
       "title": "Spring Parent-Teacher Conferences",
       "type": "ptm",
-      "date": "2026-12-25",
+      "date": "2026-12-26",
       "location": "Main Auditorium & Classrooms",
       "rsvp": 184,
       "capacity": 240,
@@ -2475,7 +2475,7 @@
       "campusId": "GW-N",
       "title": "Annual Inter-House Science Expo",
       "type": "academic",
-      "date": "2027-01-01",
+      "date": "2027-01-02",
       "location": "Innovation Wing",
       "rsvp": 142,
       "capacity": 200,
@@ -2486,7 +2486,7 @@
       "campusId": "GW-C",
       "title": "TechNova Engineering Tech Talk",
       "type": "academic",
-      "date": "2026-12-23",
+      "date": "2026-12-24",
       "location": "CS-100 Lecture Hall",
       "rsvp": 98,
       "capacity": 120,
@@ -2497,7 +2497,7 @@
       "campusId": "OR-K12",
       "title": "IB Personal Project Showcase",
       "type": "cultural",
-      "date": "2026-12-29",
+      "date": "2026-12-30",
       "location": "Oakridge Commons",
       "rsvp": 112,
       "capacity": 160,
@@ -2509,7 +2509,7 @@
       "id": "ptm-1",
       "campusId": "GW-N",
       "teacher": "Priya Raman",
-      "date": "2026-12-25",
+      "date": "2026-12-26",
       "time": "14:00–14:15",
       "room": "B-204",
       "status": "available",
@@ -2519,7 +2519,7 @@
       "id": "ptm-2",
       "campusId": "GW-N",
       "teacher": "Priya Raman",
-      "date": "2026-12-25",
+      "date": "2026-12-26",
       "time": "14:20–14:35",
       "room": "B-204",
       "status": "booked",
@@ -2529,7 +2529,7 @@
       "id": "ptm-3",
       "campusId": "GW-N",
       "teacher": "Thomas Nguyen",
-      "date": "2026-12-25",
+      "date": "2026-12-26",
       "time": "15:00–15:15",
       "room": "Lab-102",
       "status": "available",
@@ -2539,7 +2539,7 @@
       "id": "ptm-4",
       "campusId": "OR-K12",
       "teacher": "Clara Morales",
-      "date": "2026-12-27",
+      "date": "2026-12-28",
       "time": "13:30–13:45",
       "room": "R-108",
       "status": "available",
@@ -2553,7 +2553,7 @@
       "title": "Term 2 PTM Slot Booking Now Open",
       "audience": "role:guardian · Grade 6–8",
       "author": "Dr. Marcus Vance",
-      "date": "2026-12-21",
+      "date": "2026-12-22",
       "status": "published",
       "body": "Families may reserve 15-minute conference slots with homeroom and subject teachers through Thursday."
     },
@@ -2563,7 +2563,7 @@
       "title": "Nut-Free Reminder for Grade 7 Field Trip",
       "audience": "section:7-B",
       "author": "Dr. Sara Lindholm",
-      "date": "2026-12-20",
+      "date": "2026-12-21",
       "status": "published",
       "body": "Please pack allergen-safe lunches. The canteen hard-blocks anaphylaxis items on student wallets automatically."
     },
@@ -2573,7 +2573,7 @@
       "title": "Spring Placement Drive Registration Open",
       "audience": "program:BSc CS & BBA",
       "author": "Career Cell",
-      "date": "2026-12-21",
+      "date": "2026-12-22",
       "status": "published",
       "body": "Eligible students meeting the 3.00 CGPA threshold may apply to TechNova Solutions and Northwind Analytics."
     },
@@ -2583,7 +2583,7 @@
       "title": "Zilker Loop Morning Pickup Adjustment",
       "audience": "campus:OR-K12",
       "author": "Hannah Lindqvist",
-      "date": "2026-12-19",
+      "date": "2026-12-20",
       "status": "published",
       "body": "Stop S Lamar & Barton departs 5 minutes earlier starting Monday due to lane resurfacing."
     }
@@ -2647,7 +2647,7 @@
       "minCgpa": 3,
       "eligibleCount": 64,
       "applicants": 41,
-      "deadline": "2026-12-28",
+      "deadline": "2026-12-29",
       "status": "open"
     },
     {
@@ -2659,7 +2659,7 @@
       "minCgpa": 3.2,
       "eligibleCount": 38,
       "applicants": 22,
-      "deadline": "2027-01-02",
+      "deadline": "2027-01-03",
       "status": "open"
     },
     {
@@ -2671,7 +2671,7 @@
       "minCgpa": 3.5,
       "eligibleCount": 19,
       "applicants": 11,
-      "deadline": "2026-12-24",
+      "deadline": "2026-12-25",
       "status": "in_progress"
     }
   ],
@@ -2682,7 +2682,7 @@
       "serial": "GW-BON-2026-081",
       "studentName": "Maya Chen",
       "type": "Bonafide Enrollment",
-      "issuedOn": "2026-12-07",
+      "issuedOn": "2026-12-08",
       "status": "issued",
       "verifyCode": "VR-883K-29"
     },
@@ -2692,7 +2692,7 @@
       "serial": "GWC-TRN-2026-019",
       "studentName": "Isabella Rossi",
       "type": "Official Transcript Copy",
-      "issuedOn": "2026-12-15",
+      "issuedOn": "2026-12-16",
       "status": "issued",
       "verifyCode": "VR-441M-77"
     },
@@ -2792,5 +2792,5 @@
       "time": "08:25"
     }
   ],
-  "today": "2026-12-21"
+  "today": "2026-12-22"
 }

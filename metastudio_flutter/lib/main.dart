@@ -5,6 +5,7 @@ import 'screens/metadata_editor_screen.dart';
 import 'screens/module_data_screen.dart';
 import 'theme/meta_theme.dart';
 import 'widgets/adaptive_meta_shell.dart';
+import 'widgets/splash_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -56,9 +57,12 @@ class _MetaStudioAppState extends State<MetaStudioApp> {
           title: 'MetaStudio',
           debugShowCheckedModeBanner: false,
           theme: MetaTheme.light(),
-          home: AdaptiveMetaShell(
-            client: _client,
-            child: _buildBody(),
+          home: MetaSplashGate(
+            ready: _client.loaded,
+            child: AdaptiveMetaShell(
+              client: _client,
+              child: _buildBody(),
+            ),
           ),
         );
       },

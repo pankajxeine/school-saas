@@ -66,6 +66,7 @@ test('project manifest includes Web, Android, iOS, and Windows runner files', ()
     'lib/widgets/adaptive_shell.dart',
     'lib/widgets/workspace_top_bar.dart',
     'lib/widgets/responsive_data_view.dart',
+    'lib/widgets/splash_screen.dart',
     'lib/screens/applications_screen.dart',
     'lib/screens/users_screen.dart',
     'lib/routing/app_router.dart',

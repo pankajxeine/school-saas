@@ -109,10 +109,11 @@ add('web/index.html', 'Web Runner', 'html', 'Flutter Web entry HTML shell', `
   <meta name="description" content="Keyline Auth — Central multi-tenant OAuth 2.0 / OIDC identity server console.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Keyline Auth">
+  <meta name="theme-color" content="#1B4E6B">
   <title>Keyline Auth — Identity Server</title>
   <link rel="manifest" href="manifest.json">
 </head>
-<body>
+<body style="background:#F5F7FA;margin:0;">
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
@@ -1406,6 +1407,7 @@ import 'screens/users_screen.dart';
 import 'screens/workflows_screen.dart';
 import 'theme/auth_theme.dart';
 import 'widgets/adaptive_auth_shell.dart';
+import 'widgets/splash_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -1463,8 +1465,10 @@ class KeylineAuthApp extends StatelessWidget {
             themeMode: state.themeMode,
             theme: AuthTheme.light(),
             darkTheme: AuthTheme.dark(),
-            home: AdaptiveAuthShell(
-              child: _screen(state.activeRoute),
+            home: AuthSplashGate(
+              child: AdaptiveAuthShell(
+                child: _screen(state.activeRoute),
+              ),
             ),
           );
         },

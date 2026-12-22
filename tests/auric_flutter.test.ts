@@ -65,6 +65,7 @@ test('auric_fitness_flutter manifest includes Web, Android, iOS, and Windows run
     'lib/widgets/gold_widgets.dart',
     'lib/widgets/auric_dialogs.dart',
     'lib/widgets/adaptive_auric_shell.dart',
+    'lib/widgets/splash_screen.dart',
     'lib/screens/trainer_detail_screen.dart',
     'lib/screens/trainee_detail_screen.dart',
     'lib/screens/exercise_library_screen.dart',

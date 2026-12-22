@@ -69,6 +69,7 @@ test('campusgrid_flutter manifest includes Web, Android, iOS, Windows runners & 
     'lib/widgets/bar_chart_card.dart',
     'lib/widgets/donut_chart_card.dart',
     'lib/widgets/action_dialogs.dart',
+    'lib/widgets/splash_screen.dart',
     'lib/screens/events_screen.dart',
     'lib/screens/alumni_screen.dart',
     'lib/screens/partners_screen.dart',
@@ -97,7 +98,7 @@ test('all 24 School SaaS Flutter screens exist, match manifest on disk, and use 
   assert.equal(screens.length, 24);
 
   const widgets = project.FILES.filter((f) => f.path.startsWith('lib/widgets/'));
-  assert.equal(widgets.length, 7);
+  assert.equal(widgets.length, 8);
 
   for (const f of project.FILES) {
     if (!f.path.endsWith('.dart')) continue;
@@ -170,9 +171,9 @@ test('all campusgrid_flutter lib Dart files import every referenced project type
   }
 });
 
-test('campusgrid_flutter builds a valid PKZip archive matching all 55 entries', () => {
+test('campusgrid_flutter builds a valid PKZip archive matching all 56 entries', () => {
   const { project, zip } = loadGlobals();
-  assert.equal(project.FILES.length, 55);
+  assert.equal(project.FILES.length, 56);
   const bytes = zip.buildZipBytes(project.FILES, { rootFolder: project.PROJECT_NAME });
   const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   assert.equal(dv.getUint32(0, true), 0x04034B50);
