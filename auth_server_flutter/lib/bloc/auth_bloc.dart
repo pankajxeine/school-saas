@@ -14,6 +14,20 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthActiveAppChanged>((e, emit) => emit(state.copyWith(activeAppId: e.appId, clearNotice: true)));
     on<AuthDemoReset>(_onDemoReset);
     on<AuthNoticeCleared>((e, emit) => emit(state.copyWith(clearNotice: true)));
+    on<AuthSignedIn>((e, emit) => emit(state.copyWith(
+          isAuthenticated: true,
+          signedInUser: e.displayName,
+          signedInEmail: e.email,
+          signedInRole: e.role,
+          activeRoute: '/overview',
+          noticeMessage: 'Welcome back, ${e.displayName}.',
+        )));
+    on<AuthSignedOut>((e, emit) => emit(state.copyWith(
+          isAuthenticated: false,
+          clearSignedIn: true,
+          activeRoute: '/overview',
+          clearNotice: true,
+        )));
 
     on<ApplicationCreated>(_onApplicationCreated);
     on<ApplicationStatusChanged>(_onApplicationStatusChanged);

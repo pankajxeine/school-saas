@@ -6,6 +6,7 @@ import vm from 'node:vm';
 import { addCampusGridWidgets } from './campusgrid_widgets.mjs';
 import { addCampusGridCoreScreens } from './campusgrid_screens_core.mjs';
 import { addCampusGridCampusScreens } from './campusgrid_screens_campus.mjs';
+import { generateAuthModuleFiles } from './auth_pages_generator.mjs';
 
 const ROOT = process.cwd();
 const OUT_DIR = path.join(ROOT, 'campusgrid_flutter');
@@ -2834,9 +2835,33 @@ addCampusGridWidgets(add);
 addCampusGridCoreScreens(add);
 addCampusGridCampusScreens(add);
 
+/* ---------- Authentication Flow (Login / Forgot Password / Forgot Username) ---------- */
+for (const af of generateAuthModuleFiles({
+  prefix: 'Campus',
+  group: 'Auth',
+  appTitle: 'CampusGrid',
+  appSubtitle: 'Multi-Campus School Operations & SIS',
+  featureBullets: [
+    'Unified student profiles, attendance, grading, LMS & admissions.',
+    'Finance ledgers, canteen allergy blocks, transport & hostel ops.',
+    'Role-aware portals for Staff, Teachers, Parents & Students.',
+  ],
+  brandIcon: 'Icons.school_outlined',
+  demoUsername: 'campus.admin',
+  demoEmail: 'principal@campusgrid.edu',
+  demoPassword: 'Campus@2026',
+  demoDisplayName: 'Dr. Clara Hayes',
+  demoRole: 'School Administrator',
+  themeImport: '../theme/campus_theme.dart',
+  paletteMode: 'campus',
+})) {
+  add(af.path, af.group, af.lang, af.summary, af.content);
+}
+
 /* ---------- App Entrypoint ---------- */
-add('lib/main.dart', 'Core & State', 'dart', 'Flutter entrypoint wiring CampusGrid theme, async seed loader, adaptive shell & all 24 screens', `
+add('lib/main.dart', 'Core & State', 'dart', 'Flutter entrypoint wiring CampusGrid theme, splash screen, login gate & all 24 screens', `
 import 'package:flutter/material.dart';
+import 'auth/auth_gate.dart';
 import 'screens/academics_screen.dart';
 import 'screens/admissions_screen.dart';
 import 'screens/alumni_screen.dart';
@@ -2881,6 +2906,7 @@ class CampusGridApp extends StatefulWidget {
 class _CampusGridAppState extends State<CampusGridApp> {
   final SchoolController _controller = SchoolController();
   String _route = '/dashboard';
+  bool _authenticated = false;
 
   @override
   void initState() {
@@ -2966,11 +2992,22 @@ class _CampusGridAppState extends State<CampusGridApp> {
           themeMode: _controller.themeMode,
           home: CampusSplashGate(
             ready: _controller.loaded,
-            child: AdaptiveSchoolShell(
-              controller: _controller,
-              currentRoute: _route,
-              onSelectRoute: _go,
-              body: _buildScreen(),
+            child: CampusAuthGate(
+              isAuthenticated: _authenticated,
+              onAuthenticated: (_) => setState(() {
+                _authenticated = true;
+                _route = '/dashboard';
+              }),
+              child: AdaptiveSchoolShell(
+                controller: _controller,
+                currentRoute: _route,
+                onSelectRoute: _go,
+                onSignOut: () => setState(() {
+                  _authenticated = false;
+                  _route = '/dashboard';
+                }),
+                body: _buildScreen(),
+              ),
             ),
           ),
         );

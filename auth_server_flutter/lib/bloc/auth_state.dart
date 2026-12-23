@@ -30,6 +30,10 @@ class AuthState extends Equatable {
     required this.workflows,
     required this.workflowRuns,
     required this.platformPolicy,
+    this.isAuthenticated = false,
+    this.signedInUser,
+    this.signedInEmail,
+    this.signedInRole,
     this.lastAccessDecision,
     this.lastWorkflowRun,
     this.lastSelectedWorkflowId,
@@ -42,6 +46,10 @@ class AuthState extends Equatable {
   final ThemeMode themeMode;
   final String activeRoute;
   final String activeAppId;
+  final bool isAuthenticated;
+  final String? signedInUser;
+  final String? signedInEmail;
+  final String? signedInRole;
   final List<AuthApplication> applications;
   final List<AuthTenant> tenants;
   final List<TenantDomain> domains;
@@ -99,6 +107,11 @@ class AuthState extends Equatable {
     ThemeMode? themeMode,
     String? activeRoute,
     String? activeAppId,
+    bool? isAuthenticated,
+    String? signedInUser,
+    String? signedInEmail,
+    String? signedInRole,
+    bool clearSignedIn = false,
     List<AuthApplication>? applications,
     List<AuthTenant>? tenants,
     List<TenantDomain>? domains,
@@ -134,6 +147,10 @@ class AuthState extends Equatable {
       themeMode: themeMode ?? this.themeMode,
       activeRoute: activeRoute ?? this.activeRoute,
       activeAppId: activeAppId ?? this.activeAppId,
+      isAuthenticated: isAuthenticated ?? this.isAuthenticated,
+      signedInUser: clearSignedIn ? null : (signedInUser ?? this.signedInUser),
+      signedInEmail: clearSignedIn ? null : (signedInEmail ?? this.signedInEmail),
+      signedInRole: clearSignedIn ? null : (signedInRole ?? this.signedInRole),
       applications: applications ?? this.applications,
       tenants: tenants ?? this.tenants,
       domains: domains ?? this.domains,
@@ -171,6 +188,10 @@ class AuthState extends Equatable {
         themeMode,
         activeRoute,
         activeAppId,
+        isAuthenticated,
+        signedInUser,
+        signedInEmail,
+        signedInRole,
         lastAccessDecision,
         lastWorkflowRun,
         lastSelectedWorkflowId,

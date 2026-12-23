@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'auth/auth_gate.dart';
 import 'data/meta_api_client.dart';
 import 'screens/api_inspector_screen.dart';
 import 'screens/metadata_editor_screen.dart';
@@ -21,6 +22,7 @@ class MetaStudioApp extends StatefulWidget {
 
 class _MetaStudioAppState extends State<MetaStudioApp> {
   final MetaApiClient _client = MetaApiClient();
+  bool _authenticated = false;
 
   @override
   void initState() {
@@ -59,9 +61,20 @@ class _MetaStudioAppState extends State<MetaStudioApp> {
           theme: MetaTheme.light(),
           home: MetaSplashGate(
             ready: _client.loaded,
-            child: AdaptiveMetaShell(
-              client: _client,
-              child: _buildBody(),
+            child: MetaAuthGate(
+              isAuthenticated: _authenticated,
+              onAuthenticated: (_) {
+                _client.setNavIndex(0);
+                setState(() => _authenticated = true);
+              },
+              child: AdaptiveMetaShell(
+                client: _client,
+                onSignOut: () {
+                  _client.setNavIndex(0);
+                  setState(() => _authenticated = false);
+                },
+                child: _buildBody(),
+              ),
             ),
           ),
         );

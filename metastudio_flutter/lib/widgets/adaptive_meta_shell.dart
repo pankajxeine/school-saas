@@ -7,10 +7,12 @@ class AdaptiveMetaShell extends StatelessWidget {
     super.key,
     required this.client,
     required this.child,
+    this.onSignOut,
   });
 
   final MetaApiClient client;
   final Widget child;
+  final VoidCallback? onSignOut;
 
   @override
   Widget build(BuildContext context) {
@@ -52,6 +54,14 @@ class AdaptiveMetaShell extends StatelessWidget {
                           client.apiMode == 'remote' ? 'Remote API' : 'Local REST',
                           style: const TextStyle(color: MetaColors.inkMuted, fontSize: 12),
                         ),
+                        if (onSignOut != null) ...[
+                          const SizedBox(width: 10),
+                          IconButton(
+                            tooltip: 'Sign Out',
+                            icon: const Icon(Icons.logout_rounded, size: 18),
+                            onPressed: onSignOut,
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -67,6 +77,14 @@ class AdaptiveMetaShell extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+        actions: [
+          if (onSignOut != null)
+            IconButton(
+              tooltip: 'Sign Out',
+              icon: const Icon(Icons.logout_rounded, size: 19),
+              onPressed: onSignOut,
+            ),
+        ],
         bottom: const PreferredSize(
           preferredSize: Size.fromHeight(1),
           child: Divider(height: 1),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -11,17 +12,20 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final prefs = await SharedPreferences.getInstance();
   final controller = WorkspaceController(prefs);
+  final router = AppRouter.createRouter(controller);
 
   runApp(
     ChangeNotifierProvider.value(
       value: controller,
-      child: const SaasAdminApp(),
+      child: SaasAdminApp(router: router),
     ),
   );
 }
 
 class SaasAdminApp extends StatelessWidget {
-  const SaasAdminApp({super.key});
+  const SaasAdminApp({super.key, required this.router});
+
+  final GoRouter router;
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +36,7 @@ class SaasAdminApp extends StatelessWidget {
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       themeMode: themeMode,
-      routerConfig: AppRouter.router,
+      routerConfig: router,
       builder: (context, child) => WorkspaceSplashGate(
         child: child ?? const SizedBox.shrink(),
       ),

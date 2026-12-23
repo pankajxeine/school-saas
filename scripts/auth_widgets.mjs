@@ -1975,13 +1975,31 @@ class AdaptiveAuthShell extends StatelessWidget {
             const Divider(height: 1),
             Padding(
               padding: const EdgeInsets.all(12),
-              child: SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: () => bloc.add(const AuthDemoReset()),
-                  icon: const Icon(Icons.restore_rounded, size: 16),
-                  label: const Text('Reset Demo Data', style: TextStyle(fontSize: 12)),
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (state.signedInUser != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8, left: 4, right: 4),
+                      child: Text(
+                        '\${state.signedInUser!} · \${state.signedInRole ?? "Admin"}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  OutlinedButton.icon(
+                    onPressed: () => bloc.add(const AuthDemoReset()),
+                    icon: const Icon(Icons.restore_rounded, size: 16),
+                    label: const Text('Reset Demo Data', style: TextStyle(fontSize: 12)),
+                  ),
+                  const SizedBox(height: 6),
+                  TextButton.icon(
+                    onPressed: () => bloc.add(const AuthSignedOut()),
+                    icon: const Icon(Icons.logout_rounded, size: 16),
+                    label: const Text('Sign Out', style: TextStyle(fontSize: 12)),
+                  ),
+                ],
               ),
             ),
           ],
@@ -2036,6 +2054,11 @@ class AdaptiveAuthShell extends StatelessWidget {
                 tooltip: 'Toggle light / dark theme',
                 icon: Icon(state.themeMode == ThemeMode.dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined),
                 onPressed: () => bloc.add(const AuthThemeToggled()),
+              ),
+              IconButton(
+                tooltip: 'Sign out',
+                icon: const Icon(Icons.logout_rounded, size: 19),
+                onPressed: () => bloc.add(const AuthSignedOut()),
               ),
               const SizedBox(width: 6),
             ],

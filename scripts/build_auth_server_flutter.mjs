@@ -7,6 +7,7 @@ import { addAuthWidgets } from './auth_widgets.mjs';
 import { addAuthCoreScreens } from './auth_screens_core.mjs';
 import { addAuthSecurityScreens } from './auth_screens_security.mjs';
 import { addAuthWorkflowsScreen } from './auth_workflows_screen.mjs';
+import { generateAuthModuleFiles } from './auth_pages_generator.mjs';
 
 const ROOT = process.cwd();
 const OUT_DIR = path.join(ROOT, 'auth_server_flutter');
@@ -1384,11 +1385,36 @@ addAuthCoreScreens(add);
 addAuthSecurityScreens(add);
 addAuthWorkflowsScreen(add);
 
+/* ---------- Authentication Flow (Login / Forgot Password / Forgot Username) ---------- */
+for (const af of generateAuthModuleFiles({
+  prefix: 'AuthApp',
+  group: 'Auth',
+  appTitle: 'Keyline Auth',
+  appSubtitle: 'Multi-Tenant OAuth 2.0 & OIDC Control Plane',
+  featureBullets: [
+    'Centralized applications, tenants, domains & upstream SSO federation.',
+    'OAuth client profiles, Resource APIs, MFA factors & key rotation.',
+    'Visual policy workflow builder with dry-run simulator & audit logs.',
+  ],
+  brandIcon: 'Icons.shield_outlined',
+  demoUsername: 'keyline.admin',
+  demoEmail: 'admin@keyline.io',
+  demoPassword: 'Keyline@2026',
+  demoDisplayName: 'Elena Vance',
+  demoRole: 'Platform Super Admin',
+  themeImport: '../theme/auth_theme.dart',
+  paletteMode: 'auth',
+})) {
+  add(af.path, af.group, af.lang, af.summary, af.content);
+}
+
 /* ---------- App Entrypoint ---------- */
 add('lib/main.dart', 'Core & State', 'dart', 'App entrypoint wiring AuthBloc, monochrome Steel-Teal theme & all 15 responsive screens', `
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'auth/auth_gate.dart';
 import 'bloc/auth_bloc.dart';
+import 'bloc/auth_event.dart';
 import 'bloc/auth_state.dart';
 import 'screens/apis_screen.dart';
 import 'screens/applications_screen.dart';
@@ -1457,7 +1483,10 @@ class KeylineAuthApp extends StatelessWidget {
     return BlocProvider<AuthBloc>(
       create: (_) => AuthBloc(),
       child: BlocBuilder<AuthBloc, AuthState>(
-        buildWhen: (prev, curr) => prev.themeMode != curr.themeMode || prev.activeRoute != curr.activeRoute,
+        buildWhen: (prev, curr) =>
+            prev.themeMode != curr.themeMode ||
+            prev.activeRoute != curr.activeRoute ||
+            prev.isAuthenticated != curr.isAuthenticated,
         builder: (context, state) {
           return MaterialApp(
             title: 'Keyline Auth Server',
@@ -1466,8 +1495,18 @@ class KeylineAuthApp extends StatelessWidget {
             theme: AuthTheme.light(),
             darkTheme: AuthTheme.dark(),
             home: AuthSplashGate(
-              child: AdaptiveAuthShell(
-                child: _screen(state.activeRoute),
+              child: AuthAppAuthGate(
+                isAuthenticated: state.isAuthenticated,
+                onAuthenticated: (session) => context.read<AuthBloc>().add(
+                      AuthSignedIn(
+                        displayName: session.displayName,
+                        email: session.email,
+                        role: session.role,
+                      ),
+                    ),
+                child: AdaptiveAuthShell(
+                  child: _screen(state.activeRoute),
+                ),
               ),
             ),
           );
@@ -1554,6 +1593,15 @@ void main() {
     bloc.add(WorkflowSimulationExecuted(wfId: wfId, payload: const {'mfa_enrolled': false, 'role': 'operator'}));
     await Future<void>.delayed(Duration.zero);
     expect(bloc.state.lastWorkflowRun, isNotNull);
+
+    expect(bloc.state.isAuthenticated, isFalse);
+    bloc.add(const AuthSignedIn(displayName: 'Elena Vance', email: 'admin@keyline.io', role: 'Platform Super Admin'));
+    await Future<void>.delayed(Duration.zero);
+    expect(bloc.state.isAuthenticated, isTrue);
+    expect(bloc.state.activeRoute, '/overview');
+    bloc.add(const AuthSignedOut());
+    await Future<void>.delayed(Duration.zero);
+    expect(bloc.state.isAuthenticated, isFalse);
   });
 }
 `);

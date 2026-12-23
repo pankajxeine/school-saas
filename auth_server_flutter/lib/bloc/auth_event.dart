@@ -35,6 +35,24 @@ class AuthNoticeCleared extends AuthEvent {
   const AuthNoticeCleared();
 }
 
+/* Session Auth */
+class AuthSignedIn extends AuthEvent {
+  const AuthSignedIn({
+    required this.displayName,
+    required this.email,
+    required this.role,
+  });
+  final String displayName;
+  final String email;
+  final String role;
+  @override
+  List<Object?> get props => [displayName, email, role];
+}
+
+class AuthSignedOut extends AuthEvent {
+  const AuthSignedOut();
+}
+
 /* Applications */
 class ApplicationCreated extends AuthEvent {
   const ApplicationCreated({

@@ -72,5 +72,14 @@ void main() {
     bloc.add(WorkflowSimulationExecuted(wfId: wfId, payload: const {'mfa_enrolled': false, 'role': 'operator'}));
     await Future<void>.delayed(Duration.zero);
     expect(bloc.state.lastWorkflowRun, isNotNull);
+
+    expect(bloc.state.isAuthenticated, isFalse);
+    bloc.add(const AuthSignedIn(displayName: 'Elena Vance', email: 'admin@keyline.io', role: 'Platform Super Admin'));
+    await Future<void>.delayed(Duration.zero);
+    expect(bloc.state.isAuthenticated, isTrue);
+    expect(bloc.state.activeRoute, '/overview');
+    bloc.add(const AuthSignedOut());
+    await Future<void>.delayed(Duration.zero);
+    expect(bloc.state.isAuthenticated, isFalse);
   });
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'auth/auth_gate.dart';
 import 'models/fitness_models.dart';
 import 'screens/daily_track_screen.dart';
 import 'screens/exercise_library_screen.dart';
@@ -33,6 +34,7 @@ class AuricAthleticsApp extends StatefulWidget {
 class _AuricAthleticsAppState extends State<AuricAthleticsApp> {
   final FitnessController _controller = FitnessController();
   int _index = 0;
+  bool _authenticated = false;
   TrainerProfile? _inspectedTrainer;
   TraineeProfile? _inspectedTrainee;
 
@@ -126,11 +128,26 @@ class _AuricAthleticsAppState extends State<AuricAthleticsApp> {
           themeMode: ThemeMode.dark,
           home: AuricSplashGate(
             ready: _controller.loaded,
-            child: AdaptiveAuricShell(
-              controller: _controller,
-              currentIndex: _index,
-              onSelect: _go,
-              body: _screen(),
+            child: AuricAuthGate(
+              isAuthenticated: _authenticated,
+              onAuthenticated: (_) => setState(() {
+                _authenticated = true;
+                _index = 0;
+                _inspectedTrainer = null;
+                _inspectedTrainee = null;
+              }),
+              child: AdaptiveAuricShell(
+                controller: _controller,
+                currentIndex: _index,
+                onSelect: _go,
+                onSignOut: () => setState(() {
+                  _authenticated = false;
+                  _index = 0;
+                  _inspectedTrainer = null;
+                  _inspectedTrainee = null;
+                }),
+                body: _screen(),
+              ),
             ),
           ),
         );

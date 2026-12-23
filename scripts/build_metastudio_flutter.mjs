@@ -2,6 +2,7 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import vm from 'node:vm';
+import { generateAuthModuleFiles } from './auth_pages_generator.mjs';
 
 const PROJECT_NAME = 'metastudio_flutter';
 const OUT_DIR = resolve(PROJECT_NAME);
@@ -1467,10 +1468,12 @@ class AdaptiveMetaShell extends StatelessWidget {
     super.key,
     required this.client,
     required this.child,
+    this.onSignOut,
   });
 
   final MetaApiClient client;
   final Widget child;
+  final VoidCallback? onSignOut;
 
   @override
   Widget build(BuildContext context) {
@@ -1512,6 +1515,14 @@ class AdaptiveMetaShell extends StatelessWidget {
                           client.apiMode == 'remote' ? 'Remote API' : 'Local REST',
                           style: const TextStyle(color: MetaColors.inkMuted, fontSize: 12),
                         ),
+                        if (onSignOut != null) ...[
+                          const SizedBox(width: 10),
+                          IconButton(
+                            tooltip: 'Sign Out',
+                            icon: const Icon(Icons.logout_rounded, size: 18),
+                            onPressed: onSignOut,
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -1527,6 +1538,14 @@ class AdaptiveMetaShell extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+        actions: [
+          if (onSignOut != null)
+            IconButton(
+              tooltip: 'Sign Out',
+              icon: const Icon(Icons.logout_rounded, size: 19),
+              onPressed: onSignOut,
+            ),
+        ],
         bottom: const PreferredSize(
           preferredSize: Size.fromHeight(1),
           child: Divider(height: 1),
@@ -2498,12 +2517,32 @@ class _MetaSplashGateState extends State<MetaSplashGate> with SingleTickerProvid
 }
 `,
   },
+  ...generateAuthModuleFiles({
+    prefix: 'Meta',
+    group: 'auth',
+    appTitle: 'MetaStudio',
+    appSubtitle: 'Metadata-Driven CRUD & Schema Engine',
+    featureBullets: [
+      'Dynamic forms, tables, masking & conditional views from JSON.',
+      'Live metadata editor with rule validation & field transforms.',
+      'Integrated REST API inspector, request logs & permission flags.',
+    ],
+    brandIcon: 'Icons.schema_outlined',
+    demoUsername: 'meta.admin',
+    demoEmail: 'architect@metastudio.dev',
+    demoPassword: 'Meta@2026',
+    demoDisplayName: 'Rohan Mehta',
+    demoRole: 'Schema Architect',
+    themeImport: '../theme/meta_theme.dart',
+    paletteMode: 'meta',
+  }),
   {
     path: 'lib/main.dart',
     group: 'entry',
     lang: 'dart',
-    summary: 'Flutter app entrypoint routing Data, Metadata Editor, and API Inspector',
+    summary: 'Flutter app entrypoint routing Splash, Auth Gate, Data, Metadata Editor, and API Inspector',
     content: `import 'package:flutter/material.dart';
+import 'auth/auth_gate.dart';
 import 'data/meta_api_client.dart';
 import 'screens/api_inspector_screen.dart';
 import 'screens/metadata_editor_screen.dart';
@@ -2526,6 +2565,7 @@ class MetaStudioApp extends StatefulWidget {
 
 class _MetaStudioAppState extends State<MetaStudioApp> {
   final MetaApiClient _client = MetaApiClient();
+  bool _authenticated = false;
 
   @override
   void initState() {
@@ -2564,9 +2604,20 @@ class _MetaStudioAppState extends State<MetaStudioApp> {
           theme: MetaTheme.light(),
           home: MetaSplashGate(
             ready: _client.loaded,
-            child: AdaptiveMetaShell(
-              client: _client,
-              child: _buildBody(),
+            child: MetaAuthGate(
+              isAuthenticated: _authenticated,
+              onAuthenticated: (_) {
+                _client.setNavIndex(0);
+                setState(() => _authenticated = true);
+              },
+              child: AdaptiveMetaShell(
+                client: _client,
+                onSignOut: () {
+                  _client.setNavIndex(0);
+                  setState(() => _authenticated = false);
+                },
+                child: _buildBody(),
+              ),
             ),
           ),
         );

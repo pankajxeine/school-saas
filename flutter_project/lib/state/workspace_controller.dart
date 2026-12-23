@@ -32,9 +32,17 @@ class WorkspaceController extends ChangeNotifier {
   late List<AuditEvent> _audits;
   late List<AppRecord> _applications;
   late List<AppNotification> _notifications;
+  bool _isAuthenticated = false;
+  String? _signedInName;
+  String? _signedInEmail;
+  String? _signedInRole;
 
   ThemeMode get themeMode => _themeMode;
   bool get sidebarCollapsed => _sidebarCollapsed;
+  bool get isAuthenticated => _isAuthenticated;
+  String? get signedInName => _signedInName;
+  String? get signedInEmail => _signedInEmail;
+  String? get signedInRole => _signedInRole;
   List<Tenant> get tenants => SeedData.tenants;
   List<AppRecord> get applications => List.unmodifiable(_applications);
   List<GlobalUser> get allUsers => SeedData.globalUsers;
@@ -60,6 +68,26 @@ class WorkspaceController extends ChangeNotifier {
   void toggleTheme() {
     _themeMode = _themeMode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
     _prefs.setString(_themeKey, _themeMode == ThemeMode.dark ? 'dark' : 'light');
+    notifyListeners();
+  }
+
+  void signIn({
+    required String displayName,
+    required String email,
+    required String role,
+  }) {
+    _isAuthenticated = true;
+    _signedInName = displayName;
+    _signedInEmail = email;
+    _signedInRole = role;
+    notifyListeners();
+  }
+
+  void signOut() {
+    _isAuthenticated = false;
+    _signedInName = null;
+    _signedInEmail = null;
+    _signedInRole = null;
     notifyListeners();
   }
 

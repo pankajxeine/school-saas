@@ -137,6 +137,11 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
             onPressed: ctrl.toggleTheme,
             icon: Icon(ctrl.themeMode == ThemeMode.dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined),
           ),
+          IconButton(
+            tooltip: 'Sign out',
+            onPressed: ctrl.signOut,
+            icon: const Icon(Icons.logout_rounded, size: 19),
+          ),
         ],
       ),
       drawer: Drawer(child: _WorkspaceDrawer(selectedIdx: selectedIdx)),

@@ -12,12 +12,14 @@ class AdaptiveSchoolShell extends StatelessWidget {
     required this.currentRoute,
     required this.onSelectRoute,
     required this.body,
+    this.onSignOut,
   });
 
   final SchoolController controller;
   final String currentRoute;
   final ValueChanged<String> onSelectRoute;
   final Widget body;
+  final VoidCallback? onSignOut;
 
   @override
   Widget build(BuildContext context) {
@@ -71,6 +73,12 @@ class AdaptiveSchoolShell extends StatelessWidget {
         icon: Icon(controller.themeMode == ThemeMode.dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined),
         onPressed: controller.toggleTheme,
       ),
+      if (onSignOut != null)
+        IconButton(
+          tooltip: 'Sign Out',
+          icon: const Icon(Icons.logout_rounded, size: 19),
+          onPressed: onSignOut,
+        ),
       const SizedBox(width: 6),
     ];
 

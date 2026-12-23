@@ -237,6 +237,11 @@ class WorkspaceTopBar extends StatelessWidget {
               onPressed: ctrl.toggleTheme,
               icon: Icon(ctrl.themeMode == ThemeMode.dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined),
             ),
+          IconButton(
+            tooltip: 'Sign out',
+            onPressed: ctrl.signOut,
+            icon: const Icon(Icons.logout_rounded, size: 19),
+          ),
           const SizedBox(width: 4),
           CircleAvatar(
             radius: 16,

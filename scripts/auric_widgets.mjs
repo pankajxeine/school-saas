@@ -1945,12 +1945,14 @@ class AdaptiveAuricShell extends StatelessWidget {
     required this.currentIndex,
     required this.onSelect,
     required this.body,
+    this.onSignOut,
   });
 
   final FitnessController controller;
   final int currentIndex;
   final ValueChanged<int> onSelect;
   final Widget body;
+  final VoidCallback? onSignOut;
 
   static const _items = [
     _NavItem(index: 0, group: 'Studio', label: 'Overview', shortLabel: 'Home', icon: Icons.dashboard_outlined),
@@ -2087,6 +2089,14 @@ class AdaptiveAuricShell extends StatelessWidget {
                           icon: const Icon(Icons.add, size: 17),
                           label: const Text('Log Workout'),
                         ),
+                        if (onSignOut != null) ...[
+                          const SizedBox(width: 8),
+                          IconButton(
+                            tooltip: 'Sign Out',
+                            onPressed: onSignOut,
+                            icon: const Icon(Icons.logout_rounded, size: 19, color: AuricColors.inkSecondary),
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -2105,13 +2115,19 @@ class AdaptiveAuricShell extends StatelessWidget {
           title: Text(activeItem.label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
           actions: [
             Padding(
-              padding: const EdgeInsets.only(right: 14),
+              padding: const EdgeInsets.only(right: 8),
               child: FilledButton.icon(
                 onPressed: () => AuricDialogs.showLogWorkout(context, controller),
                 icon: const Icon(Icons.add, size: 16),
                 label: const Text('Log Workout'),
               ),
             ),
+            if (onSignOut != null)
+              IconButton(
+                tooltip: 'Sign Out',
+                onPressed: onSignOut,
+                icon: const Icon(Icons.logout_rounded, size: 19),
+              ),
           ],
           bottom: const PreferredSize(preferredSize: Size.fromHeight(1), child: Divider(height: 1)),
         ),
@@ -2149,6 +2165,12 @@ class AdaptiveAuricShell extends StatelessWidget {
             onPressed: () => AuricDialogs.showLogWorkout(context, controller),
             icon: const Icon(Icons.add_circle_outline, color: AuricColors.gold),
           ),
+          if (onSignOut != null)
+            IconButton(
+              tooltip: 'Sign Out',
+              onPressed: onSignOut,
+              icon: const Icon(Icons.logout_rounded, size: 19),
+            ),
         ],
         bottom: const PreferredSize(preferredSize: Size.fromHeight(1), child: Divider(height: 1)),
       ),

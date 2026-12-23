@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'auth/auth_gate.dart';
 import 'screens/academics_screen.dart';
 import 'screens/admissions_screen.dart';
 import 'screens/alumni_screen.dart';
@@ -43,6 +44,7 @@ class CampusGridApp extends StatefulWidget {
 class _CampusGridAppState extends State<CampusGridApp> {
   final SchoolController _controller = SchoolController();
   String _route = '/dashboard';
+  bool _authenticated = false;
 
   @override
   void initState() {
@@ -128,11 +130,22 @@ class _CampusGridAppState extends State<CampusGridApp> {
           themeMode: _controller.themeMode,
           home: CampusSplashGate(
             ready: _controller.loaded,
-            child: AdaptiveSchoolShell(
-              controller: _controller,
-              currentRoute: _route,
-              onSelectRoute: _go,
-              body: _buildScreen(),
+            child: CampusAuthGate(
+              isAuthenticated: _authenticated,
+              onAuthenticated: (_) => setState(() {
+                _authenticated = true;
+                _route = '/dashboard';
+              }),
+              child: AdaptiveSchoolShell(
+                controller: _controller,
+                currentRoute: _route,
+                onSelectRoute: _go,
+                onSignOut: () => setState(() {
+                  _authenticated = false;
+                  _route = '/dashboard';
+                }),
+                body: _buildScreen(),
+              ),
             ),
           ),
         );

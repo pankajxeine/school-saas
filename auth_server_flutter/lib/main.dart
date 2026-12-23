@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'auth/auth_gate.dart';
 import 'bloc/auth_bloc.dart';
+import 'bloc/auth_event.dart';
 import 'bloc/auth_state.dart';
 import 'screens/apis_screen.dart';
 import 'screens/applications_screen.dart';
@@ -69,7 +71,10 @@ class KeylineAuthApp extends StatelessWidget {
     return BlocProvider<AuthBloc>(
       create: (_) => AuthBloc(),
       child: BlocBuilder<AuthBloc, AuthState>(
-        buildWhen: (prev, curr) => prev.themeMode != curr.themeMode || prev.activeRoute != curr.activeRoute,
+        buildWhen: (prev, curr) =>
+            prev.themeMode != curr.themeMode ||
+            prev.activeRoute != curr.activeRoute ||
+            prev.isAuthenticated != curr.isAuthenticated,
         builder: (context, state) {
           return MaterialApp(
             title: 'Keyline Auth Server',
@@ -78,8 +83,18 @@ class KeylineAuthApp extends StatelessWidget {
             theme: AuthTheme.light(),
             darkTheme: AuthTheme.dark(),
             home: AuthSplashGate(
-              child: AdaptiveAuthShell(
-                child: _screen(state.activeRoute),
+              child: AuthAppAuthGate(
+                isAuthenticated: state.isAuthenticated,
+                onAuthenticated: (session) => context.read<AuthBloc>().add(
+                      AuthSignedIn(
+                        displayName: session.displayName,
+                        email: session.email,
+                        role: session.role,
+                      ),
+                    ),
+                child: AdaptiveAuthShell(
+                  child: _screen(state.activeRoute),
+                ),
               ),
             ),
           );

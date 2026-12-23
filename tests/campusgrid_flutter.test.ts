@@ -70,6 +70,11 @@ test('campusgrid_flutter manifest includes Web, Android, iOS, Windows runners & 
     'lib/widgets/donut_chart_card.dart',
     'lib/widgets/action_dialogs.dart',
     'lib/widgets/splash_screen.dart',
+    'lib/auth/auth_service.dart',
+    'lib/auth/auth_gate.dart',
+    'lib/auth/login_page.dart',
+    'lib/auth/forgot_password_page.dart',
+    'lib/auth/forgot_username_page.dart',
     'lib/screens/events_screen.dart',
     'lib/screens/alumni_screen.dart',
     'lib/screens/partners_screen.dart',
@@ -171,9 +176,9 @@ test('all campusgrid_flutter lib Dart files import every referenced project type
   }
 });
 
-test('campusgrid_flutter builds a valid PKZip archive matching all 56 entries', () => {
+test('campusgrid_flutter builds a valid PKZip archive matching all 62 entries', () => {
   const { project, zip } = loadGlobals();
-  assert.equal(project.FILES.length, 56);
+  assert.equal(project.FILES.length, 62);
   const bytes = zip.buildZipBytes(project.FILES, { rootFolder: project.PROJECT_NAME });
   const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   assert.equal(dv.getUint32(0, true), 0x04034B50);
